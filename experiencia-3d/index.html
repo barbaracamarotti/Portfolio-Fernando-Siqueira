@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ebe6e1">
+  <title>Solar | Fernando Siqueira</title>
+  <link rel="stylesheet" href="./src/estilo.css">
+</head>
+<body>
+  <main class="peca">
+    <nav class="etapas" aria-label="Etapas do projeto">
+      <p class="projeto"><span>Dormitório e home office</span><i>Solar</i></p>
+      <ol>
+        <li><button type="button" data-cat="1" aria-pressed="false"><span>01</span>Layout</button></li>
+        <li><button type="button" data-cat="2" aria-pressed="false"><span>02</span>Marcenaria</button></li>
+        <li><button type="button" data-cat="3" aria-pressed="false"><span>03</span>Cores e revestimentos</button></li>
+        <li><button type="button" data-cat="4" aria-pressed="false"><span>04</span>Mobiliário</button></li>
+        <li><button type="button" data-cat="5" aria-pressed="false"><span>05</span>Iluminação</button></li>
+        <li><button type="button" data-cat="6" aria-pressed="false"><span>06</span>Decoração</button></li>
+        <li><button type="button" data-cat="7" aria-pressed="false"><span>07</span>Resultado</button></li>
+      </ol>
+      <div class="acoes">
+        <button type="button" id="montar">Montar tudo</button>
+        <button type="button" id="limpar">Recomeçar</button>
+      </div>
+    </nav>
+    <div class="palco">
+      <canvas id="cena" aria-label="Modelo 3D do dormitório Solar"></canvas>
+      <img id="render-final" src="./renders/solar-24.jpg" alt="Render final do dormitório Solar: cama, bancada em L, painel ripado e pendente aceso" decoding="async">
+      <div id="carregando" role="status"><span></span></div>
+    </div>
+  </main>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

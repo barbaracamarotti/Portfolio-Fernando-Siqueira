@@ -1,0 +1,113 @@
+/* Mesma linguagem do site: Georgia nos títulos, sem serifa no resto, tons papel e grafite. */
+:root {
+  --tinta: #1e1c1d;
+  --papel: #ebe6e1;
+  --papel-2: #eadfd8;
+  --linha: #d6ccc4;
+  --apagado: #8c827c;
+  --destaque: #b0643c;
+  font-family: Inter, "Segoe UI", Arial, sans-serif;
+  color: var(--tinta);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--papel); }
+.peca {
+  height: 100svh;
+  display: grid;
+  grid-template-columns: minmax(15rem, 19rem) 1fr;
+}
+.etapas {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2.2rem;
+  padding: 3rem 2rem 3rem 3rem;
+  border-right: 1px solid var(--linha);
+}
+.projeto { margin: 0; display: grid; gap: .5rem; }
+.projeto span {
+  font-size: .75rem; font-weight: 600; letter-spacing: .15em; text-transform: uppercase;
+}
+.projeto i {
+  font: italic 400 clamp(3rem, 5vw, 4.5rem)/.9 Georgia, "Times New Roman", serif;
+  letter-spacing: -.055em;
+}
+.etapas ol { list-style: none; margin: 0; padding: 0; display: grid; gap: .15rem; }
+.etapas ol button {
+  all: unset;
+  box-sizing: border-box;
+  width: 100%;
+  display: grid;
+  grid-template-columns: 2.4rem 1fr;
+  align-items: baseline;
+  padding: .55rem 0;
+  border-bottom: 1px solid var(--linha);
+  font-size: 1rem;
+  color: var(--apagado);
+  cursor: pointer;
+  transition: color .3s ease;
+}
+.etapas ol button span {
+  font: 400 .8rem Georgia, serif;
+  letter-spacing: .05em;
+}
+.etapas ol button:hover { color: var(--tinta); }
+.etapas ol button[aria-pressed="true"] { color: var(--tinta); }
+.etapas ol button[aria-pressed="true"] span { color: var(--destaque); }
+.etapas ol button:focus-visible, .acoes button:focus-visible { outline: 2px solid var(--destaque); outline-offset: 3px; }
+.acoes { display: flex; gap: .6rem; flex-wrap: wrap; }
+.acoes button {
+  all: unset;
+  cursor: pointer;
+  min-height: 44px;
+  padding: 0 1.1rem;
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--tinta);
+  border-radius: 2px;
+  font-size: .9rem;
+}
+#montar { background: var(--tinta); color: var(--papel); }
+.acoes button:hover { background: var(--papel-2); color: var(--tinta); }
+
+.palco { position: relative; overflow: hidden; min-height: 0; }
+#cena { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+#cena:active { cursor: grabbing; }
+#render-final {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 1.4s ease;
+}
+#render-final.visivel { opacity: 1; }
+#carregando {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: transparent;
+  transition: opacity .6s ease;
+}
+#carregando span { display: block; height: 100%; width: 0; background: var(--tinta); transition: width .3s ease; }
+#carregando.pronto { opacity: 0; }
+
+@media (max-width: 760px) {
+  .peca { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
+  .palco { grid-row: 1; }
+  .etapas {
+    grid-row: 2;
+    min-width: 0;
+    border-right: 0; border-top: 1px solid var(--linha);
+    padding: 1rem 1rem 1.2rem;
+    gap: .9rem;
+  }
+  .projeto { display: none; }
+  .etapas ol { display: flex; overflow-x: auto; gap: .5rem; scrollbar-width: none; }
+  .etapas ol li { flex: none; }
+  .etapas ol button {
+    display: inline-flex; gap: .45rem; width: auto;
+    padding: .55rem .8rem; border: 1px solid var(--linha); border-radius: 2rem; font-size: .9rem;
+  }
+  .etapas ol button[aria-pressed="true"] { border-color: var(--tinta); }
+  .acoes button { min-height: 40px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #render-final, .etapas ol button { transition: none; }
+}

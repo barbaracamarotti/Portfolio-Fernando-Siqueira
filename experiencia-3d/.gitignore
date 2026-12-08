@@ -1,0 +1,4 @@
+node_modules/
+dist/
+# modelo intermediário (gerado pelo conversor a partir do .dae, que não vai para o repositório)
+modelo/
