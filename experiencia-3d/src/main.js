@@ -687,7 +687,7 @@ const loader = new GLTFLoader();
 loader.setMeshoptDecoder(MeshoptDecoder);
 const urlModelo = new URL('modelos/solar.glb', document.baseURI).href;
 
-loader.load(urlModelo, (gltf) => {
+function montaCena(gltf) {
   const nos = [...gltf.scene.children];
   for (const obj of nos) {
     const ex = obj.userData || {};
@@ -709,9 +709,19 @@ loader.load(urlModelo, (gltf) => {
   requestAnimationFrame(quadro);
   if (DEBUG) expoe();
   else setTimeout(() => alterna(1, true, false), 700);
-}, (ev) => {
+}
+
+const progresso = (ev) => {
   if (ev.total) barra.firstElementChild.style.width = `${(ev.loaded / ev.total) * 100}%`;
-});
+};
+
+if (window.__solarGLB) {
+  // prévia hospedada onde .glb não é servido: o modelo vem embutido em base64 (ver ferramentas/previa.mjs)
+  const bin = Uint8Array.from(atob(window.__solarGLB), (c) => c.charCodeAt(0));
+  loader.parse(bin.buffer, '', montaCena, (e) => console.error(e));
+} else {
+  loader.load(urlModelo, montaCena, progresso);
+}
 
 // ------------------------------------------------------------------ ferramentas de calibração (?debug)
 function expoe() {
