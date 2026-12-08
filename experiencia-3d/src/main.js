@@ -11,7 +11,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
 import {
-  EffectComposer, RenderPass, EffectPass, BloomEffect, ToneMappingEffect, ToneMappingMode, SMAAEffect, HueSaturationEffect,
+  EffectComposer, RenderPass, EffectPass, BloomEffect, ToneMappingEffect, ToneMappingMode, SMAAEffect,
 } from 'postprocessing';
 import { N8AOPostPass } from 'n8ao';
 
@@ -36,8 +36,9 @@ const PALETA = {
   estofado: '#b4aa9e', pe: '#5e4634',
   exterior: '#ffffff',
   // objetos pequenos
-  bronze: '#b89a6a', esmalte: '#efece6', vermelho: '#b3261e', mostrador: '#f7f5f0',
+  bronze: '#b97c5e', esmalte: '#efece6', vermelho: '#b3261e', mostrador: '#f7f5f0',
   aluminio: '#3c3d40', tecla: '#1f1f21', monitor: '#15181c', papel: '#f6f4ef', paginas: '#ebe5d8',
+  puxador: '#a8703f', cortica: '#bf9467',
 };
 const LIVROS = ['#ebe6dc', '#b2342c', '#d8b24a', '#2f5d62', '#f1eee8', '#7c2421', '#e7e2d8', '#3a3a3a', '#c9c2b4', '#5d7b6f'];
 const PLANTA = {
@@ -51,12 +52,12 @@ const ACABAMENTO = {
   bronze: { metalness: 1, roughness: 0.32 }, esmalte: { roughness: 0.28, metalness: 0.1 },
   aluminio: { metalness: 0.6, roughness: 0.38 }, tecla: { roughness: 0.6 }, monitor: { roughness: 0.12 },
   mostrador: { roughness: 0.6 }, papel: { roughness: 0.9 },
-  madeira: { roughness: 0.62 }, piso: { roughness: 0.42 }, terracota: { roughness: 0.8 },
+  madeira: { roughness: 0.62 }, piso: { roughness: 0.42 }, terracota: { roughness: 0.8 }, puxador: { roughness: 0.5 }, cortica: { roughness: 0.95 },
   lencol: { roughness: 0.95 }, manta: { roughness: 1 }, almofada: { roughness: 1 },
   travesseiro: { roughness: 1 }, estofado: { roughness: 1 }, cortina: { roughness: 0.95 },
 };
 const EMISSIVOS = {
-  globo: '#fff4e8', letreiro: '#fff1df', led: '#ffeedd', cortina: '#000000', exterior: '#fff8ee',
+  globo: '#ffe6c4', letreiro: '#fff1df', led: '#ffb468', cortina: '#000000', exterior: '#fff8ee',
 };
 // materiais que deixam ver através: vidro, tela da cadeira e o voil (este calcula a opacidade no shader)
 const TRANSPARENTE = { vidro: 0.12, tela: 0.42, cortina: 1 };
@@ -313,8 +314,27 @@ const rebate = new THREE.PointLight('#fff0e2', 0.4, 4, 2);
 rebate.position.set(0.3, 1.75, -0.2);
 scene.add(rebate);
 
+// luz da etapa 05 em diante, calibrada no render solar-24: fim de tarde, luz quente
+// (~3000 K) dos LEDs e do pendente; o sol baixa e quase não marca mais o quarto
+const NOITE = {
+  ceu: 0.5, corCeu: new THREE.Color('#ffd8b0'), corChao: new THREE.Color('#c09070'),
+  ambiente: 0.15,                      // reflexos do ambiente (neutros): pouco, senão empalidece
+  sol: 0.5, corSol: new THREE.Color('#ffbf80'),
+  // a luz principal vem do lado da janela, atrás da câmera do render, como no Lumion
+  janela: 3, corJanela: new THREE.Color('#ffdcb8'),
+  rebate: 0.15,
+  geral: 0, corGeral: new THREE.Color('#ffd4a6'),
+  led: 11,                             // fitas (RectAreaLight), rentes ao ripado
+  ledBrilho: 9,                        // a própria fita
+  pendente: 0.18,
+};
+const DIA = {
+  corCeu: new THREE.Color('#fbf6f0'), corChao: new THREE.Color('#cdbfb1'),
+  corJanela: new THREE.Color('#f6f1ea'), corGeral: new THREE.Color('#fff0e2'),
+};
+
 // luzes da noite (etapa 05)
-const luzPendente = new THREE.PointLight('#fff2e6', 0, 3, 2);
+const luzPendente = new THREE.PointLight('#ffc994', 0, 3, 2);
 luzPendente.position.set(0.91, 0.93, -0.735 + 1.47); // corrigido ao carregar
 scene.add(luzPendente);
 const luzAmbienteNoite = new THREE.PointLight('#fff0e2', 0, 6, 2);
@@ -380,17 +400,24 @@ if (celular) {
 }
 composer.addPass(ao);
 const bloom = new BloomEffect({ luminanceThreshold: 1.5, luminanceSmoothing: 0.25, intensity: 0.9, mipmapBlur: true, radius: 0.75 });
-// leve dessaturação final: as luzes quentes deixavam madeira e porta alaranjadas demais
-const saturacao = new HueSaturationEffect({ saturation: -0.1 });
-composer.addPass(new EffectPass(camera, bloom, new ToneMappingEffect({ mode: ToneMappingMode.NEUTRAL }), saturacao, new SMAAEffect()));
+const tons = new ToneMappingEffect({ mode: ToneMappingMode.NEUTRAL });
+composer.addPass(new EffectPass(camera, bloom, tons, new SMAAEffect()));
 
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true;
 controls.dampingFactor = 0.08;
 controls.minDistance = 0.4;
 controls.maxDistance = 14;
-controls.maxPolarAngle = Math.PI * 0.49;
-controls.enablePan = false;
+// navegação livre: girar (botão esquerdo / um dedo), arrastar a câmera para os lados
+// (botão direito, Shift + arrastar / dois dedos), aproximar na direção do cursor
+controls.maxPolarAngle = Math.PI * 0.86;   // dentro do quarto dá para olhar na horizontal e para cima
+controls.enablePan = true;
+controls.screenSpacePanning = true;
+controls.panSpeed = 0.9;
+controls.zoomToCursor = true;
+// limites: o alvo fica no quarto (com folga) e a câmera não foge da cena nem entra no piso
+const LIM_ALVO = new THREE.Box3(new THREE.Vector3(-1.4, 0.05, -1.7), new THREE.Vector3(1.4, 2.5, 1.7));
+const LIM_CAM = new THREE.Box3(new THREE.Vector3(-9, 0.12, -9), new THREE.Vector3(9, 10, 9));
 
 // ------------------------------------------------------------------ peças
 const pecas = [];          // { cat, anim, pivo, ancora, atraso, duracao, mats, parede, ... }
@@ -488,7 +515,7 @@ function criaParedes() {
   const porta1 = registra(caixaMesh(-1.268, -1.232, 0.002, 2.06, 0.595, 1.215, 'terracota'),
     { cat: 1, anim: 'batente', parede: 'xmin', nome: 'porta1_folha', sombra: false });
   porta1.atraso = 0.55;
-  const porta2 = registra(caixaMesh(-1.09, -0.55, 0.002, 2.06, 1.585, 1.621, 'terracota'),
+  const porta2 = registra(caixaMesh(-1.09, -0.55, 0.002, 2.06, 1.607, 1.641, 'terracota'),   // entre as maçanetas
     { cat: 1, anim: 'batente', parede: 'ymin', nome: 'porta2_folha', sombra: false });
   porta2.atraso = 0.58;
 }
@@ -498,11 +525,13 @@ const fitas = [];
 function criaLeds() {
   const def = [
     // sob os armários da bancada, ao longo da parede
-    { a: [-0.47, 1.295, 1.488], b: [1.18, 1.295, 1.488], alvo: [0.36, 0.55, 1.545], up: [0, 0, 1] },
+    { a: [-0.47, 1.295, 1.488], b: [1.18, 1.295, 1.488], alvo: [0.36, 0.6, 1.75], up: [0, 0, 1] },
     // sob os armários, no trecho da parede da cabeceira
-    { a: [1.16, 1.295, 1.49], b: [1.16, 1.295, 0.53], alvo: [1.22, 0.55, 1.0], up: [1, 0, 0] },
+    { a: [1.16, 1.295, 1.49], b: [1.16, 1.295, 0.53], alvo: [1.45, 0.6, 1.0], up: [1, 0, 0] },
     // sob a prateleira da cabeceira
-    { a: [1.14, 1.385, 0.5], b: [1.14, 1.385, -1.06], alvo: [1.22, 0.7, -0.28], up: [1, 0, 0] },
+    { a: [1.14, 1.385, 0.5], b: [1.14, 1.385, -1.06], alvo: [1.45, 0.75, -0.28], up: [1, 0, 0] },
+    // sob os armários de cima da cabeceira: ilumina o letreiro e os livros
+    { a: [1.12, 1.607, 0.5], b: [1.12, 1.607, -1.06], alvo: [1.45, 1.45, -0.28], up: [1, 0, 0] },
   ];
   def.forEach((d, i) => {
     const a = new THREE.Vector3(...d.a);
@@ -520,7 +549,7 @@ function criaLeds() {
     p.dir = dir;
     p.atraso = 0.25 + i * 0.12;
     p.duracao = 0.45;
-    const luz = new THREE.RectAreaLight('#ffe5c8', 0, comp, 0.05);
+    const luz = new THREE.RectAreaLight('#ffb878', 0, comp, 0.05);
     luz.position.copy(a).add(b).multiplyScalar(0.5);
     luz.up.set(...d.up);
     luz.lookAt(new THREE.Vector3(...d.alvo));
@@ -538,6 +567,7 @@ function organiza() {
   pisos.forEach((p, i) => { p.atraso = (i / Math.max(1, pisos.length - 1)) * 0.12; p.duracao = 0.3; });
   por(1).filter((p) => p.nome.includes('batente') || p.nome === 'janela' || p.nome === 'interruptor')
     .forEach((p, i) => { p.atraso = 0.5 + i * 0.02; p.duracao = 0.3; });
+  por(1).filter((p) => p.nome.includes('macaneta')).forEach((p) => { p.atraso = 0.66; p.duracao = 0.25; });
   // 02: bancada, ripado e então os módulos de cima, em ordem ao longo do L
   por(2).forEach((p) => {
     if (p.nome.startsWith('bancada')) { p.atraso = 0; p.duracao = 0.25; }
@@ -723,6 +753,87 @@ controls.addEventListener('start', () => {
   escondeRender();
 });
 
+// andar com o teclado: W A S D ou setas; Q e E descem e sobem
+const teclas = new Set();
+const TECLAS = {
+  KeyW: [0, 0, 1], ArrowUp: [0, 0, 1], KeyS: [0, 0, -1], ArrowDown: [0, 0, -1],
+  KeyD: [1, 0, 0], ArrowRight: [1, 0, 0], KeyA: [-1, 0, 0], ArrowLeft: [-1, 0, 0],
+  KeyE: [0, 1, 0], PageUp: [0, 1, 0], KeyQ: [0, -1, 0], PageDown: [0, -1, 0],
+};
+addEventListener('keydown', (e) => {
+  if (!TECLAS[e.code] || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (e.target.closest && e.target.closest('input, textarea, select')) return;
+  e.preventDefault();
+  if (!teclas.size) controls.dispatchEvent({ type: 'start' });
+  teclas.add(e.code);
+});
+addEventListener('keyup', (e) => teclas.delete(e.code));
+addEventListener('blur', () => teclas.clear());
+const _frente = new THREE.Vector3();
+const _lado = new THREE.Vector3();
+const _passo = new THREE.Vector3();
+function anda(dt) {
+  if (!teclas.size) return;
+  camera.getWorldDirection(_frente);
+  _frente.y = 0;
+  if (_frente.lengthSq() < 1e-6) _frente.set(0, 0, -1);
+  _frente.normalize();
+  _lado.crossVectors(_frente, camera.up).normalize();
+  _passo.set(0, 0, 0);
+  for (const k of teclas) {
+    const [x, y, z] = TECLAS[k];
+    _passo.addScaledVector(_lado, x).addScaledVector(_frente, z);
+    _passo.y += y;
+  }
+  if (_passo.lengthSq() < 1e-6) return;
+  // mais rápido de longe, devagar dentro do quarto
+  const vel = THREE.MathUtils.clamp(camera.position.distanceTo(controls.target) * 0.8, 0.7, 3.5);
+  _passo.normalize().multiplyScalar(vel * dt);
+  camera.position.add(_passo);
+  controls.target.add(_passo);
+}
+
+// rolar para dentro quando já está colado no alvo: em vez de travar, segue em frente
+canvas.addEventListener('wheel', (e) => {
+  if (e.deltaY >= 0) return;
+  const d = camera.position.distanceTo(controls.target);
+  if (d > controls.minDistance * 1.25) return;
+  camera.getWorldDirection(_frente);
+  _frente.multiplyScalar(Math.min(0.25, Math.abs(e.deltaY) * 0.0015 + 0.04));
+  // só avança enquanto o alvo continua no quarto e a câmera não desce até o piso
+  _passo.copy(controls.target).add(_frente);
+  if (!LIM_ALVO.containsPoint(_passo) || camera.position.y + _frente.y < 0.35) return;
+  camera.position.add(_frente);
+  controls.target.copy(_passo);
+}, { passive: true });
+
+// duplo clique numa peça: voa até ela e passa a girar em volta dela
+const _raio = new THREE.Raycaster();
+const _ndc = new THREE.Vector2();
+function visivel(o) {
+  for (let x = o; x; x = x.parent) if (!x.visible) return false;
+  const u = o.material && o.material.userData && o.material.userData.u;
+  return !u || u.uFade.value > 0.5;
+}
+canvas.addEventListener('dblclick', (e) => {
+  const r = canvas.getBoundingClientRect();
+  _ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  _raio.setFromCamera(_ndc, camera);
+  const hit = _raio.intersectObject(raiz, true).find((h) => visivel(h.object) && !(h.object.material || {}).transparent);
+  if (!hit) return;
+  controls.dispatchEvent({ type: 'start' });
+  const alvo = hit.point.clone();
+  const dist = THREE.MathUtils.clamp(camera.position.distanceTo(alvo) * 0.45, 0.6, 2.2);
+  const pos = alvo.clone().addScaledVector(camera.position.clone().sub(alvo).normalize(), dist);
+  const de = { pos: camera.position.clone(), alvo: controls.target.clone(), fov: camera.fov };
+  const para = { pos, alvo, fov: camera.fov };
+  if (reduzido) {
+    camera.position.copy(pos); controls.target.copy(alvo);
+    return;
+  }
+  voo = { de, para, t: 0, duracao: 1.1, resolve: () => {} };
+});
+
 // ------------------------------------------------------------------ interface
 const botoes = [...document.querySelectorAll('[data-cat]')];
 let sequencia = 0;
@@ -863,27 +974,32 @@ function quadro() {
   // luz do dia o tempo todo, como nos renders do Lumion (dia claro pela cortina);
   // a etapa 05 acende LED, pendente e letreiro e esquenta um pouco o sol
   const n = estado.noite;
-  ceu.intensity = THREE.MathUtils.lerp(0.42, 0.36, n);
-  scene.environmentIntensity = THREE.MathUtils.lerp(0.3, 0.26, n);
-  sol.intensity = THREE.MathUtils.lerp(5.5, 4.6, n);
-  sol.color.lerpColors(SOL.corDia, SOL.corTarde, n);
+  const L = THREE.MathUtils.lerp;
+  ceu.intensity = L(0.42, NOITE.ceu, n);
+  ceu.color.lerpColors(DIA.corCeu, NOITE.corCeu, n);
+  ceu.groundColor.lerpColors(DIA.corChao, NOITE.corChao, n);
+  scene.environmentIntensity = L(0.3, NOITE.ambiente, n);
+  sol.intensity = L(5.5, NOITE.sol, n);
+  sol.color.lerpColors(SOL.corDia, NOITE.corSol, n);
   sol.position.copy(SOL.alvo).addScaledVector(dirSol.lerpVectors(SOL.dia, SOL.tarde, n).normalize(), 8);
-  luzJanela.intensity = THREE.MathUtils.lerp(1.8, 1.6, n);
-  rebate.intensity = 0.4;
-  uLuzCortina.value = 0.6;
+  luzJanela.intensity = L(1.8, NOITE.janela, n);
+  luzJanela.color.lerpColors(DIA.corJanela, NOITE.corJanela, n);
+  rebate.intensity = L(0.4, NOITE.rebate, n);
+  uLuzCortina.value = L(0.6, 0.2, n);
   const pend = pecas.find((p) => p.nome === 'pendente');
   const pendOn = pend ? cl((estado.prog[5] - pend.atraso) / pend.duracao) : 0;
   // o pendente é decorativo: globo leitoso aceso, luz baixa (antes estourava a imagem)
-  luzPendente.intensity = 0.1 * n * pendOn;
-  luzAmbienteNoite.intensity = 1.0 * n;
+  luzPendente.intensity = NOITE.pendente * n * pendOn;
+  luzAmbienteNoite.intensity = NOITE.geral * n;
+  luzAmbienteNoite.color.copy(NOITE.corGeral);
   for (const f of fitas) {
     const on = cl((estado.prog[5] - f.peca.atraso) / f.peca.duracao);
-    f.luz.intensity = 8 * n * on;
+    f.luz.intensity = NOITE.led * n * on;
   }
   for (const p of pecas) {
     for (const m of p.mats) {
       const papel = m.userData.papel;
-      if (papel === 'led') m.emissiveIntensity = 4 * n;
+      if (papel === 'led') m.emissiveIntensity = NOITE.ledBrilho * n;
       else if (papel === 'globo') m.emissiveIntensity = 1.25 * n * pendOn;
       else if (papel === 'letreiro') m.emissiveIntensity = 1.1 * n;
       else if (papel === 'exterior') m.emissiveIntensity = 1.35;
@@ -900,7 +1016,10 @@ function quadro() {
     camera.updateProjectionMatrix();
     if (voo.t >= 1) { const r = voo.resolve; voo = null; r(); }
   }
+  anda(dt);
+  controls.target.clamp(LIM_ALVO.min, LIM_ALVO.max);
   controls.update();
+  camera.position.clamp(LIM_CAM.min, LIM_CAM.max);
   composer.render(dt);
   requestAnimationFrame(quadro);
 }
@@ -989,6 +1108,30 @@ function criaMostrador({ centro, normal, raio }) {
   return disco;
 }
 
+// puxadores redondos de madeira (estão no render, não no SketchUp): na quina de baixo
+// de cada porta, nas posições medidas no render solar-24. p: centro na face da porta
+const PUXADORES = {
+  // armários da cabeceira (portas viradas para o quarto, -x; base em y = 1,65), em pares
+  marcenaria_100: { p: [0.62, 1.682, -0.735], n: [-1, 0, 0] },
+  marcenaria_99: { p: [0.62, 1.682, -0.645], n: [-1, 0, 0] },
+  marcenaria_98: { p: [0.62, 1.682, 0.065], n: [-1, 0, 0] },
+  marcenaria_101: { p: [0.62, 1.682, 0.155], n: [-1, 0, 0] },
+  // armários da bancada (base em y = 1,33)
+  marcenaria_76: { p: [0.62, 1.362, 0.915], n: [-1, 0, 0] },
+  marcenaria_85: { p: [0.28, 1.362, 0.945], n: [0, 0, -1] },
+  marcenaria_78: { p: [-0.095, 1.362, 0.945], n: [0, 0, -1] },
+  marcenaria_77: { p: [-0.16, 1.362, 0.945], n: [0, 0, -1] },
+};
+
+function criaPuxador({ p, n }) {
+  const g = new THREE.CylinderGeometry(0.0105, 0.0095, 0.016, 28);
+  const m = new THREE.Mesh(g, material('puxador', true));
+  const dir = new THREE.Vector3(...n);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+  m.position.set(...p).addScaledVector(dir, 0.008);
+  return m;
+}
+
 function montaCena(gltf) {
   emMetros(gltf.scene);
   const nos = [...gltf.scene.children];
@@ -1004,6 +1147,7 @@ function montaCena(gltf) {
     // o material do glTF traz o papel no nome; o shader é criado aqui
     obj.traverse((o) => { if (o.isMesh) o.material = material(o.material.name || 'branco', !!ex.suave); });
     if (ex.mostrador) obj.add(criaMostrador(ex.mostrador));
+    if (PUXADORES[obj.name]) obj.add(criaPuxador(PUXADORES[obj.name]));
     registra(obj, { cat: ex.cat ?? 0, anim: ex.anim || 'surge', parede: ex.parede, eixo: ex.eixo, nome: obj.name });
   }
   criaParedes();
@@ -1055,7 +1199,7 @@ Promise.all([modelo, texturas]).then(([gltf]) => montaCena(gltf)).catch((e) => c
 // ------------------------------------------------------------------ ferramentas de calibração (?debug)
 function expoe() {
   window.__solar = {
-    THREE, camera, controls, estado, pecas, POSES, scene, sol, sombras, luzJanela, ceu, ao, bloom,
+    THREE, camera, controls, estado, pecas, POSES, scene, sol, sombras, luzJanela, ceu, ao, bloom, NOITE, fitas, luzAmbienteNoite, tons, ToneMappingMode,
     tudo(noite = true) {
       for (let c = 1; c <= 6; c++) { estado.ativo[c] = true; estado.prog[c] = 1; }
       if (!noite) { estado.ativo[5] = false; estado.prog[5] = 0; }

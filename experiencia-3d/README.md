@@ -6,6 +6,11 @@ O visitante monta o dormitório Solar por categoria de entrega:
 
 Em 07, a câmera para no ângulo exato do render `solar-24` e a imagem do Lumion aparece por cima.
 
+Navegação: arrastar gira; botão direito (ou Shift + arrastar, ou dois dedos) desloca a
+câmera para os lados; a roda aproxima na direção do cursor e, colada no alvo, segue em
+frente; W A S D ou setas andam pelo quarto (Q e E descem e sobem); duplo clique numa
+peça voa até ela. Os botões das etapas trazem a câmera de volta ao enquadramento.
+
 ## Rodar
 
 ```bash
@@ -37,9 +42,14 @@ almofadas da frente que existia no arquivo é descartada.
 Objetos de perto: o relógio ganha um mostrador desenhado (números e marcas, que no
 SketchUp eram uma imagem); o pendente perde uma segunda esfera sobreposta que
 manchava o globo; nos livros, o miolo (páginas) fica creme e cada capa tem sua cor.
+O gaveteiro não é simplificado (a simplificação apagava as frentes finas das gavetas)
+e as maçanetas do lado de dentro das portas vêm do SketchUp. Onde o SketchUp tem um
+material de cada lado da mesma face (a prateleira do letreiro: madeira por fora,
+branco por dentro), fica só a face de fora (`faces_de_fora` no conversor).
 
 Feitos à parte, porque não vieram no arquivo exportado: paredes com o barrado
-terracota, folhas das portas e fitas de LED (em `src/main.js`).
+terracota, folhas das portas, fitas de LED e os puxadores redondos de madeira dos
+armários de cima, nas posições medidas no render (`PUXADORES` em `src/main.js`).
 
 ## Texturas e luz
 
@@ -61,10 +71,11 @@ tecido Campana), dá para trocá-las mantendo o mesmo formato.
 
 O sol entra pela janela e atravessa o voil; paredes, teto, caixilho e cortina têm
 "sombras fantasmas" (camada 1) que seguram a luz mesmo quando a parede visível se
-dissolve na vista de fora. Como nos renders, é dia o tempo todo: a etapa 05 acende
-LED, letreiro e pendente (globo leitoso, luz baixa, para não estourar a imagem).
-As luzes têm cor quente discreta e há uma leve dessaturação no fim (`saturacao`),
-para a madeira e a porta não ficarem alaranjadas demais.
+dissolve na vista de fora. Até a etapa 04 é dia claro, como no render solar-26.
+A etapa 05 acende LED, letreiro e pendente e leva o quarto ao fim de tarde do render
+solar-24: luz quente (~3000 K), sol baixo, a luz principal vindo do lado da janela e
+as fitas de LED rentes ao ripado (`NOITE` em `src/main.js`, calibrado região por região
+contra o render, no mesmo enquadramento).
 A cortina é um voil translúcido: de frente deixa ver a janela clara, nas dobras fica
 mais denso. Vidro e tela da cadeira também são transparentes.
 
@@ -76,7 +87,7 @@ máscaras do shader trabalham em metros.
 
 - Cores do projeto: `PALETA` em `src/main.js`.
 - Sol, claridade da janela e brilho da cortina: `SOL`, `luzJanela`, `uLuzCortina` em `src/main.js`.
-- Saturação geral da imagem: `saturacao` em `src/main.js` (0 = sem ajuste).
+- Luz da etapa 05 em diante (cor, LED, janela, céu): `NOITE` em `src/main.js`.
 - Ângulos de câmera de cada etapa: `POSES` em `src/main.js`.
 - Ordem e ritmo das animações: `organiza()` e `DURACAO` em `src/main.js`.
 - `?debug` na URL expõe `window.__solar` para calibrar câmeras.

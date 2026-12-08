@@ -129,6 +129,8 @@ def role(sk_mat, piece):
         return 'piso'
     if piece.startswith('porta') and m in ('M00_Soft_Cloud', 'material'):
         return 'terracota'
+    if piece.endswith('macaneta'):
+        return 'cromo'
     if 'Metal_Aluminum' in m or 'Corrogated' in m or 'Metal_Seamed' in m:
         return 'metal'
     if m.startswith('TOMADAS') or m == 'PVC_-_MM':
@@ -178,7 +180,7 @@ def role(sk_mat, piece):
     if piece == 'notebook':
         papeis = {'__Color_009_2': 'aluminio', '_96_96_96': 'tecla', '__Charcoal_': 'tecla',
                   '__Color_008_1': 'monitor', 'black1': 'tecla', 'Color_001': 'papel',
-                  'Color_M03': 'preto', '_150_150_150': 'tecla'}
+                  'Color_M03': 'cortica', '_150_150_150': 'tecla'}   # Color_M03: mousepad de cortiça (render)
         if m in papeis:
             return papeis[m]
         col = MATCOLOR.get(m)
@@ -237,12 +239,16 @@ for g in ('group_2', 'group_3', 'group_6'):
     add(g, 'porta1_batente_' + g, 1, 'batente', extra={'parede': 'xmin'})
 for g in ('group_23', 'group_24', 'group_27'):
     add(g, 'porta2_batente_' + g, 1, 'batente', extra={'parede': 'ymin'})
+# maçanetas do lado de dentro (as de fora não aparecem)
+add('SketchUp_Instance_2', 'porta1_macaneta', 1, 'batente', target=900, extra={'parede': 'xmin'})
+add('SketchUp_Instance_8', 'porta2_macaneta', 1, 'batente', target=900, extra={'parede': 'ymin'})
 add('SketchUp_Instance_80', 'janela', 1, 'janela', extra={'parede': 'ymax'})
 add('group_33', 'interruptor', 1, 'batente', target=120, extra={'parede': 'xmin'})
 
 # 02 marcenaria -----------------------------------------------------------
 add('group_44', 'bancada', 2, 'sobe')
-add('group_45', 'gaveteiro', 2, 'desliza', target=600)
+# sem simplificar: a simplificação apagava as frentes finas das gavetas
+add('group_45', 'gaveteiro', 2, 'desliza')
 for g in ('group_38', 'group_39', 'group_40', 'group_41', 'group_42'):
     add(g, 'bancada_' + g, 2, 'sobe')
 add('group_119', 'ripado_bancada', 2, 'ripado', extra={'eixo': 'x'})
@@ -272,7 +278,8 @@ add('SketchUp_Instance_81', 'notebook', 6, 'surge', alvos={'papel': 400})
 
 
 # peças com superfícies curvas: sombreamento suave
-SUAVES = {'cama', 'almofadas', 'cortina', 'cadeira', 'planta', 'relogio', 'pendente'}
+SUAVES = {'cama', 'almofadas', 'cortina', 'cadeira', 'planta', 'relogio', 'pendente',
+          'porta1_macaneta', 'porta2_macaneta'}
 
 # ---------------------------------------------------------------- malhas
 def build_mesh(tris, target_total, total_in, suave):
@@ -324,6 +331,43 @@ def mostrador(prims):
     return dict(centro=centro.round(5).tolist(), normal=normal.round(5).tolist(), raio=round(raio, 5))
 
 
+def faces_de_fora(by_role, nome):
+    """Peças-caixa do SketchUp com um material de cada lado da mesma face (a
+    prateleira do letreiro: madeira por fora, branco por dentro). As duas faces
+    ficavam sobrepostas e o branco aparecia; fica só a de fora, a que a normal
+    aponta para longe do centro da caixa."""
+    papeis = list(by_role)
+    if len(papeis) < 2:
+        return by_role
+    arrs = {r: np.concatenate(by_role[r]) for r in papeis}
+    pts = np.concatenate([a.reshape(-1, 3) for a in arrs.values()])
+    centro = (pts.min(0) + pts.max(0)) / 2
+    chaves = collections.defaultdict(list)
+    for r, arr in arrs.items():
+        for i, t in enumerate(arr):
+            chaves[tuple(sorted(map(tuple, np.round(t, 4))))].append((r, i, t))
+    remover = {r: set() for r in papeis}
+
+    def fora(t):
+        return np.cross(t[1] - t[0], t[2] - t[0]) @ (t.mean(0) - centro)
+    for lst in chaves.values():
+        if len({r for r, _, _ in lst}) < 2:
+            continue
+        melhor = max(lst, key=lambda x: fora(x[2]))
+        for r, i, _ in lst:
+            if (r, i) != melhor[:2]:
+                remover[r].add(i)
+    n = sum(len(v) for v in remover.values())
+    if n:
+        print(f'  {nome}: {n} faces sobrepostas descartadas', {r: len(v) for r, v in remover.items() if v})
+    novo = {}
+    for r, arr in arrs.items():
+        keep = [i for i in range(len(arr)) if i not in remover[r]]
+        if keep:
+            novo[r] = [arr[keep]]
+    return novo
+
+
 out_nodes = []
 stats = []
 for pc in PIECES:
@@ -351,6 +395,8 @@ for pc in PIECES:
             if r is None:
                 continue
             by_role[r].append(to_world(t.reshape(-1, 3)).reshape(-1, 3, 3))
+        if pc['id'].startswith(('marcenaria', 'bancada')):
+            by_role = faces_de_fora(by_role, pc['id'])
     total = sum(t.shape[0] for v in by_role.values() for t in v)
     prims = []
     for r, lst in by_role.items():
