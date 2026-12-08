@@ -27,7 +27,7 @@ const DEBUG = params.has('debug');
 // Antes da etapa 03 tudo é maquete branca; a etapa 03 leva cada material à cor do projeto.
 const BRANCO = new THREE.Color('#f2efea');
 const PALETA = {
-  base: '#e4ded6', laca: '#ece8e2', madeira: '#c59d6c', piso: '#9c7253', terracota: '#ad5f38',
+  base: '#e4ded6', laca: '#ece8e2', madeira: '#bb9162', piso: '#9c7253', terracota: '#ad5f38',
   parede: '#ede9e3', teto: '#f2efea', metal: '#bdbab4', cromo: '#d2d2cf', branco: '#f3f1ed',
   vidro: '#d6dfe2', tela: '#a5a39e', cortina: '#f3eee6', preto: '#2a2928', cinza: '#8e8c88',
   globo: '#fbf7ef', ambar: '#a85a22', letreiro: '#f8f4eb', couro: '#9a5d33', led: '#fff1dc',
@@ -317,12 +317,13 @@ scene.add(rebate);
 // luz da etapa 05 em diante, calibrada no render solar-24: fim de tarde, luz quente
 // (~3000 K) dos LEDs e do pendente; o sol baixa e quase não marca mais o quarto
 const NOITE = {
-  ceu: 0.5, corCeu: new THREE.Color('#ffd8b0'), corChao: new THREE.Color('#c09070'),
+  ceu: 0.42, corCeu: new THREE.Color('#ffcf9e'), corChao: new THREE.Color('#c09070'),
   ambiente: 0.15,                      // reflexos do ambiente (neutros): pouco, senão empalidece
   sol: 0.5, corSol: new THREE.Color('#ffbf80'),
-  // a luz principal vem do lado da janela, atrás da câmera do render, como no Lumion
-  janela: 3, corJanela: new THREE.Color('#ffdcb8'),
+  // a luz principal vem do lado da janela, atrás da câmera do render, como no Lumion (janela + frente)
+  janela: 1.3, corJanela: new THREE.Color('#ffd2a2'),
   rebate: 0.15,
+  frente: 1.2, corFrente: new THREE.Color('#ffcf9e'),   // luz difusa vinda de trás da câmera do render
   geral: 0, corGeral: new THREE.Color('#ffd4a6'),
   led: 11,                             // fitas (RectAreaLight), rentes ao ripado
   ledBrilho: 9,                        // a própria fita
@@ -332,6 +333,13 @@ const DIA = {
   corCeu: new THREE.Color('#fbf6f0'), corChao: new THREE.Color('#cdbfb1'),
   corJanela: new THREE.Color('#f6f1ea'), corGeral: new THREE.Color('#fff0e2'),
 };
+
+// preenchimento frontal da etapa 05: sem sombra e sem queda com a distância, ilumina as
+// frentes viradas para a janela (armários do canto, gavetas, porta) mais que as laterais
+const luzFrente = new THREE.DirectionalLight('#ffcf9e', 0);
+luzFrente.position.set(-0.6, 1.9, -2.6);
+luzFrente.target.position.set(0.2, 1.0, 0.8);
+scene.add(luzFrente, luzFrente.target);
 
 // luzes da noite (etapa 05)
 const luzPendente = new THREE.PointLight('#ffc994', 0, 3, 2);
@@ -985,6 +993,8 @@ function quadro() {
   luzJanela.intensity = L(1.8, NOITE.janela, n);
   luzJanela.color.lerpColors(DIA.corJanela, NOITE.corJanela, n);
   rebate.intensity = L(0.4, NOITE.rebate, n);
+  luzFrente.intensity = NOITE.frente * n;
+  luzFrente.color.copy(NOITE.corFrente);
   uLuzCortina.value = L(0.6, 0.2, n);
   const pend = pecas.find((p) => p.nome === 'pendente');
   const pendOn = pend ? cl((estado.prog[5] - pend.atraso) / pend.duracao) : 0;

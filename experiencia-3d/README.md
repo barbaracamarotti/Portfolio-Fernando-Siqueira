@@ -73,8 +73,9 @@ O sol entra pela janela e atravessa o voil; paredes, teto, caixilho e cortina t�
 "sombras fantasmas" (camada 1) que seguram a luz mesmo quando a parede visível se
 dissolve na vista de fora. Até a etapa 04 é dia claro, como no render solar-26.
 A etapa 05 acende LED, letreiro e pendente e leva o quarto ao fim de tarde do render
-solar-24: luz quente (~3000 K), sol baixo, a luz principal vindo do lado da janela e
-as fitas de LED rentes ao ripado (`NOITE` em `src/main.js`, calibrado região por região
+solar-24: luz quente (~3000 K), sol baixo, a luz principal vindo do lado da janela
+(atrás da câmera do render: `luzJanela` e `luzFrente`) e as fitas de LED rentes ao ripado,
+inclusive a que fica sob os armários de cima e ilumina o letreiro (`NOITE` em `src/main.js`, calibrado região por região
 contra o render, no mesmo enquadramento).
 A cortina é um voil translúcido: de frente deixa ver a janela clara, nas dobras fica
 mais denso. Vidro e tela da cadeira também são transparentes.
