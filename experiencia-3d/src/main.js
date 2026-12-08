@@ -1,8 +1,11 @@
-// Experiência 3D do dormitório Solar.
-// O visitante liga as categorias de entrega e o projeto vai se montando:
+// Página inicial e experiência 3D do dormitório Solar.
+// Fechado, o card mostra a maquete pronta: só gira, e 5 s depois de largada volta
+// sozinha à pose da capa (ease in-out em 18 quadros). Aberto, o card cresce no lugar e
+// o visitante liga as fases do projeto, que vão se montando:
 // 01 layout, 02 marcenaria, 03 cores, 04 mobiliário, 05 iluminação,
 // 06 decoração e 07 resultado (a câmera para no ângulo do render final
 // e a imagem do Lumion surge por cima).
+// A lâmpada da abertura (lampada.js) é o pendente do mesmo modelo.
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -14,6 +17,7 @@ import {
   EffectComposer, RenderPass, EffectPass, BloomEffect, ToneMappingEffect, ToneMappingMode, SMAAEffect,
 } from 'postprocessing';
 import { N8AOPostPass } from 'n8ao';
+import { iniciaLampada } from './lampada.js';
 
 // ------------------------------------------------------------------ medidas do quarto (m)
 // Origem no centro do piso. X aponta para a parede da cabeceira, Z para a janela é negativo.
@@ -264,6 +268,15 @@ const canvas = document.getElementById('cena');
 const palco = canvas.parentElement;
 const renderFinal = document.getElementById('render-final');
 const barra = document.getElementById('carregando');
+const cartao = document.getElementById('solar');
+const painel = cartao.querySelector('.etapas');
+const botaoAbrir = document.getElementById('abrir');
+const textoAbrir = botaoAbrir.querySelector('.abrir-texto');
+const contagem = document.getElementById('contagem');
+const dicaGirar = document.getElementById('dica-girar');
+let aberto = false;
+// no toque a capa gira deslizando o dedo para os lados (na vertical a página rola)
+if (matchMedia('(pointer: coarse)').matches) dicaGirar.lastChild.textContent = 'deslize para girar';
 
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, stencil: false, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -426,6 +439,18 @@ controls.zoomToCursor = true;
 // limites: o alvo fica no quarto (com folga) e a câmera não foge da cena nem entra no piso
 const LIM_ALVO = new THREE.Box3(new THREE.Vector3(-1.4, 0.05, -1.7), new THREE.Vector3(1.4, 2.5, 1.7));
 const LIM_CAM = new THREE.Box3(new THREE.Vector3(-9, 0.12, -9), new THREE.Vector3(9, 10, 9));
+
+// capa do card: só girar em volta da maquete (sem arrastar nem aproximar);
+// card aberto: navegação livre. Os limites de inclinação da capa entram depois do voo
+// de volta, para o voo não ser cortado no meio.
+function modoControles(limitesDaCapa = true) {
+  controls.enablePan = aberto;
+  controls.enableZoom = aberto;
+  canvas.tabIndex = aberto ? 0 : -1;
+  if (aberto) { controls.minPolarAngle = 0; controls.maxPolarAngle = Math.PI * 0.86; }
+  else if (limitesDaCapa) { controls.minPolarAngle = Math.PI * 0.08; controls.maxPolarAngle = Math.PI * 0.49; }
+  else { controls.minPolarAngle = 0; controls.maxPolarAngle = Math.PI; }
+}
 
 // ------------------------------------------------------------------ peças
 const pecas = [];          // { cat, anim, pivo, ancora, atraso, duracao, mats, parede, ... }
@@ -725,6 +750,8 @@ const POSES = {
   6: { pos: [-1.0, 1.25, 1.35], alvo: [0.0, 1.05, -1.2], fov: 55 },
   // câmera do render solar-24, calculada a partir de 8 pontos casados entre a imagem e o modelo (erro médio ~5 px)
   7: { pos: [-0.953, 1.248, -1.423], alvo: [0.53, 1.18, 0.588], fov: 53.25, render: true },
+  // capa do card: a maquete pronta vista de fora, do canto da porta com a janela
+  capa: { pos: [-4.75, 3.65, -4.2], alvo: [0.15, 0.82, 0.15], fov: 30 },
 };
 
 function fovPara(pose) {
@@ -756,9 +783,55 @@ function vaiPara(pose, duracao = 2.2) {
   return new Promise((resolve) => { voo = { de, para, t: 0, duracao, resolve }; });
 }
 
+// volta da capa: 5 s depois de largar a maquete, ela volta à pose original em
+// ease in-out de 18 quadros (contados a 30 quadros por segundo: 0,6 s em qualquer tela)
+const VOLTA = { espera: 5000, quadros: 18, qps: 30 };
+let timerVolta = 0;
+let volta = null;
+const _esf = new THREE.Spherical();
+
+function cancelaVolta() {
+  clearTimeout(timerVolta);
+  volta = null;
+}
+
+function iniciaVolta() {
+  if (aberto) return;
+  // zera a inércia que sobrou do giro (o amortecimento do OrbitControls é por quadro)
+  controls.enableDamping = false;
+  controls.update();
+  controls.enableDamping = true;
+  const alvo = new THREE.Vector3(...POSES.capa.alvo);
+  const de = new THREE.Spherical().setFromVector3(camera.position.clone().sub(alvo));
+  const para = new THREE.Spherical().setFromVector3(new THREE.Vector3(...POSES.capa.pos).sub(alvo));
+  // pelo caminho mais curto em volta da maquete
+  const d = para.theta - de.theta;
+  para.theta = de.theta + Math.atan2(Math.sin(d), Math.cos(d));
+  volta = { de, para, alvo, q: reduzido ? VOLTA.quadros : 0 };
+}
+
+function passoVolta(dt) {
+  if (!volta) return;
+  volta.q = Math.min(VOLTA.quadros, volta.q + dt * VOLTA.qps);
+  const e = ease.inOutCubic(volta.q / VOLTA.quadros);
+  const { de, para } = volta;
+  const L = THREE.MathUtils.lerp;
+  _esf.set(L(de.radius, para.radius, e), L(de.phi, para.phi, e), L(de.theta, para.theta, e));
+  camera.position.setFromSpherical(_esf).add(volta.alvo);
+  controls.target.copy(volta.alvo);
+  if (volta.q >= VOLTA.quadros) volta = null;
+}
+
 controls.addEventListener('start', () => {
   if (voo) { voo.resolve(); voo = null; }
+  cancelaVolta();
+  if (!aberto) dicaGirar.classList.add('usada');
   escondeRender();
+});
+controls.addEventListener('end', () => {
+  if (aberto) return;
+  clearTimeout(timerVolta);
+  timerVolta = setTimeout(iniciaVolta, VOLTA.espera);
 });
 
 // andar com o teclado: W A S D ou setas; Q e E descem e sobem
@@ -768,9 +841,15 @@ const TECLAS = {
   KeyD: [1, 0, 0], ArrowRight: [1, 0, 0], KeyA: [-1, 0, 0], ArrowLeft: [-1, 0, 0],
   KeyE: [0, 1, 0], PageUp: [0, 1, 0], KeyQ: [0, -1, 0], PageDown: [0, -1, 0],
 };
+// só com o card aberto e o cursor (ou o foco) na maquete: no resto da página as setas rolam
+let sobrePalco = false;
+palco.addEventListener('pointerenter', () => { sobrePalco = true; });
+palco.addEventListener('pointerleave', () => { sobrePalco = false; });
 addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && aberto) { fecha(); return; }
   if (!TECLAS[e.code] || e.altKey || e.ctrlKey || e.metaKey) return;
-  if (e.target.closest && e.target.closest('input, textarea, select')) return;
+  if (!aberto || !(sobrePalco || document.activeElement === canvas)) return;
+  if (e.target.closest && e.target.closest('input, textarea, select, button')) return;
   e.preventDefault();
   if (!teclas.size) controls.dispatchEvent({ type: 'start' });
   teclas.add(e.code);
@@ -803,7 +882,7 @@ function anda(dt) {
 
 // rolar para dentro quando já está colado no alvo: em vez de travar, segue em frente
 canvas.addEventListener('wheel', (e) => {
-  if (e.deltaY >= 0) return;
+  if (!aberto || e.deltaY >= 0) return;
   const d = camera.position.distanceTo(controls.target);
   if (d > controls.minDistance * 1.25) return;
   camera.getWorldDirection(_frente);
@@ -824,6 +903,7 @@ function visivel(o) {
   return !u || u.uFade.value > 0.5;
 }
 canvas.addEventListener('dblclick', (e) => {
+  if (!aberto) return;
   const r = canvas.getBoundingClientRect();
   _ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
   _raio.setFromCamera(_ndc, camera);
@@ -848,6 +928,18 @@ let sequencia = 0;
 
 function marca() {
   botoes.forEach((b) => b.setAttribute('aria-pressed', String(estado.ativo[+b.dataset.cat])));
+  const n = Object.values(estado.ativo).filter(Boolean).length;
+  contagem.textContent = `${n} de 7`;
+}
+
+// linha de progresso de cada fase (enche enquanto ela se monta)
+function progressoDosBotoes() {
+  for (const b of botoes) {
+    const c = +b.dataset.cat;
+    const v = c === 7 ? (renderFinal.classList.contains('visivel') ? 1 : 0) : estado.prog[c];
+    const s = v.toFixed(3);
+    if (b._p !== s) { b._p = s; b.style.setProperty('--p', s); }
+  }
 }
 
 function escondeRender() {
@@ -892,8 +984,7 @@ botoes.forEach((b) => b.addEventListener('click', () => {
 
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 
-document.getElementById('montar').addEventListener('click', async () => {
-  const token = ++sequencia;
+async function montaTudo(token) {
   for (let c = 1; c <= 6; c++) {
     if (token !== sequencia) return;
     alterna(c, true);
@@ -901,15 +992,67 @@ document.getElementById('montar').addEventListener('click', async () => {
   }
   if (token !== sequencia) return;
   mostraResultado(token);
-});
+}
 
-document.getElementById('limpar').addEventListener('click', () => {
-  sequencia++;
+function desligaTudo() {
   escondeRender();
   for (let c = 1; c <= 7; c++) estado.ativo[c] = false;
   marca();
+}
+
+document.getElementById('montar').addEventListener('click', () => montaTudo(++sequencia));
+
+document.getElementById('limpar').addEventListener('click', () => {
+  sequencia++;
+  desligaTudo();
   vaiPara(POSES[0]);
 });
+
+// ------------------------------------------------------------------ abrir e fechar o card
+// O card cresce no próprio lugar (sem outra página). Ao abrir, a maquete se desfaz e se
+// monta de novo, fase a fase; qualquer clique numa fase interrompe e deixa combinar.
+async function abre({ demonstracao = true } = {}) {
+  if (aberto) return;
+  aberto = true;
+  cancelaVolta();
+  cartao.dataset.aberto = 'true';
+  painel.inert = false;
+  botaoAbrir.setAttribute('aria-expanded', 'true');
+  textoAbrir.textContent = 'Fechar projeto';
+  modoControles();
+  document.body.classList.add('abrindo');
+  cartao.scrollIntoView({ behavior: reduzido ? 'auto' : 'smooth', block: 'start' });
+  setTimeout(() => document.body.classList.remove('abrindo'), 1300);
+  if (!demonstracao) return;
+  const token = ++sequencia;
+  desligaTudo();
+  vaiPara(POSES[0], 1.8);
+  await espera(reduzido ? 100 : 1900);
+  if (token === sequencia && aberto) montaTudo(token);
+}
+
+function fecha() {
+  if (!aberto) return;
+  aberto = false;
+  sequencia++;
+  teclas.clear();
+  cartao.dataset.aberto = 'false';
+  painel.inert = true;
+  botaoAbrir.setAttribute('aria-expanded', 'false');
+  textoAbrir.textContent = 'Abrir projeto';
+  escondeRender();
+  // a capa é sempre a maquete pronta
+  for (let c = 1; c <= 6; c++) estado.ativo[c] = true;
+  estado.ativo[7] = false;
+  marca();
+  modoControles(false);
+  vaiPara(POSES.capa, 1.4).then(() => { if (!aberto) modoControles(); });
+  if (painel.contains(document.activeElement) || document.activeElement === canvas) botaoAbrir.focus({ preventScroll: true });
+  requestAnimationFrame(() => cartao.scrollIntoView({ behavior: reduzido ? 'auto' : 'smooth', block: 'nearest' }));
+}
+
+botaoAbrir.addEventListener('click', () => (aberto ? fecha() : abre()));
+document.getElementById('fechar').addEventListener('click', fecha);
 
 // ------------------------------------------------------------------ tamanho
 function redimensiona() {
@@ -922,6 +1065,13 @@ function redimensiona() {
   camera.updateProjectionMatrix();
 }
 new ResizeObserver(redimensiona).observe(palco);
+
+// fora da tela a maquete não é desenhada (o estado continua andando)
+let naTela = true;
+new IntersectionObserver(([en]) => { naTela = en.isIntersecting; }).observe(palco);
+let primeiroQuadro = true;
+let avisaPronta = null;
+const cenaPronta = new Promise((r) => { avisaPronta = r; });
 
 // ------------------------------------------------------------------ quadro a quadro
 const relogio = new THREE.Timer();
@@ -964,13 +1114,13 @@ function quadro() {
   for (const k of Object.keys(fora)) {
     const alvo = fora[k] ? 0 : 1;
     estado.fadeParede[k] += (alvo - estado.fadeParede[k]) * Math.min(1, dt * 6);
-    if (Math.abs(alvo - estado.fadeParede[k]) < 0.02) estado.fadeParede[k] = alvo;
+    if (primeiroQuadro || Math.abs(alvo - estado.fadeParede[k]) < 0.02) estado.fadeParede[k] = alvo;
   }
   dentro.copy(cp);
   const naSala = cp.x > SALA.xMin && cp.x < SALA.xMax && cp.z > SALA.zMin && cp.z < SALA.zMax && cp.y < SALA.alt;
   const alvoTeto = naSala && estado.prog[1] >= 1 ? 1 : 0;
   estado.teto += (alvoTeto - estado.teto) * Math.min(1, dt * 6);
-  if (Math.abs(alvoTeto - estado.teto) < 0.02) estado.teto = alvoTeto;   // sem pontilhado residual
+  if (primeiroQuadro || Math.abs(alvoTeto - estado.teto) < 0.02) estado.teto = alvoTeto;   // sem pontilhado residual
   for (const p of pecas) {
     let f = 1;
     if (p.parede) f = estado.fadeParede[p.parede];
@@ -1026,11 +1176,16 @@ function quadro() {
     camera.updateProjectionMatrix();
     if (voo.t >= 1) { const r = voo.resolve; voo = null; r(); }
   }
+  passoVolta(dt);
   anda(dt);
   controls.target.clamp(LIM_ALVO.min, LIM_ALVO.max);
   controls.update();
   camera.position.clamp(LIM_CAM.min, LIM_CAM.max);
-  composer.render(dt);
+  progressoDosBotoes();
+  if (naTela || primeiroQuadro) {
+    composer.render(dt);
+    if (primeiroQuadro) { primeiroQuadro = false; avisaPronta(); }
+  }
   requestAnimationFrame(quadro);
 }
 
@@ -1142,8 +1297,7 @@ function criaPuxador({ p, n }) {
   return m;
 }
 
-function montaCena(gltf) {
-  emMetros(gltf.scene);
+async function montaCena(gltf) {
   const nos = [...gltf.scene.children];
   for (const obj of nos) {
     const ex = obj.userData || {};
@@ -1173,12 +1327,19 @@ function montaCena(gltf) {
     const c = pend.caixa.getCenter(new THREE.Vector3());
     luzPendente.position.set(c.x, pend.caixa.min.y + 0.065, c.z);   // centro do globo
   }
-  barra.classList.add('pronto');
+  // a capa já começa com a maquete pronta (fases 01 a 06; o render fica para o card aberto)
+  for (let c = 1; c <= 6; c++) { estado.ativo[c] = true; estado.prog[c] = 1; }
+  for (const p of pecas) aplica(p, 1);
+  marca();
   redimensiona();
-  vaiPara(POSES[0], 0);
+  vaiPara(POSES.capa, 0);
+  modoControles();
+  // compila os shaders antes do primeiro quadro (sem travar a lâmpada da abertura)
+  try { await renderer.compileAsync(scene, camera); } catch (e) { /* segue: compila no primeiro quadro */ }
+  barra.classList.add('pronto');
   requestAnimationFrame(quadro);
   if (DEBUG) expoe();
-  else setTimeout(() => alterna(1, true, false), 700);
+  if (params.has('aberto')) abre({ demonstracao: !DEBUG });
 }
 
 const progresso = (ev) => {
@@ -1204,12 +1365,30 @@ const modelo = window.__solarGLB
   // prévia hospedada onde .glb não é servido: o modelo vem embutido em base64 (ver ferramentas/previa.mjs)
   ? loader.parseAsync(Uint8Array.from(atob(window.__solarGLB), (c) => c.charCodeAt(0)).buffer, '')
   : loader.loadAsync(urlModelo, progresso);
-Promise.all([modelo, texturas]).then(([gltf]) => montaCena(gltf)).catch((e) => console.error(e));
+
+// assim que o modelo chega: geometria em metros e o pendente vai para a lâmpada da abertura,
+// que desce quando a maquete do card já desenhou o primeiro quadro (ou em 4 s, no máximo)
+const modeloEmMetros = modelo.then((gltf) => {
+  emMetros(gltf.scene);
+  const pend = gltf.scene.getObjectByName('pendente');
+  const tela = document.getElementById('lampada');
+  if (pend && tela) {
+    try {
+      const lampada = iniciaLampada({
+        canvas: tela, cabeca: document.getElementById('abertura'), nome: document.getElementById('nome'), pendente: pend.clone(true),
+      });
+      Promise.race([cenaPronta, espera(4000)]).then(() => setTimeout(() => lampada.desce(), 250));
+    } catch (e) { console.warn('lâmpada indisponível', e); }
+  }
+  return gltf;
+});
+Promise.all([modeloEmMetros, texturas]).then(([gltf]) => montaCena(gltf)).catch((e) => console.error(e));
 
 // ------------------------------------------------------------------ ferramentas de calibração (?debug)
 function expoe() {
   window.__solar = {
     THREE, camera, controls, estado, pecas, POSES, scene, sol, sombras, luzJanela, ceu, ao, bloom, NOITE, fitas, luzAmbienteNoite, tons, ToneMappingMode,
+    abre, fecha, iniciaVolta, VOLTA, get volta() { return volta; }, get aberto() { return aberto; },
     tudo(noite = true) {
       for (let c = 1; c <= 6; c++) { estado.ativo[c] = true; estado.prog[c] = 1; }
       if (!noite) { estado.ativo[5] = false; estado.prog[5] = 0; }

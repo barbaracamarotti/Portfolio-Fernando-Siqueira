@@ -4,34 +4,83 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#ebe6e1">
-  <title>Solar | Fernando Siqueira</title>
-  <meta name="claude:search" content="Experiência 3D interativa de um dormitório com home office, em estilo editorial minimalista. O visitante liga as etapas do projeto (layout, marcenaria, cores, mobiliário, iluminação, decoração) e a maquete branca vai se montando com animações, até a revelação do render final. Parecido com um configurador ou maquete virtual de arquitetura de interiores.">
+  <title>Fernando Siqueira | Arquitetura e interiores</title>
+  <meta name="description" content="Portfólio de Fernando Siqueira, arquitetura e interiores. Projetos em 3D que se montam fase a fase.">
+  <meta name="claude:search" content="Portfólio de arquitetura e interiores em uma página, minimalista e editorial: o nome do arquiteto com um pendente 3D aceso ao lado, um texto curto e os projetos em cards. Cada card mostra a maquete 3D pronta, que gira e volta sozinha; aberto, vira a experiência em que o visitante liga e desliga as fases do projeto (layout, marcenaria, cores, mobiliário, iluminação, decoração, resultado) e vê o quarto se montar até o render final.">
   <link rel="stylesheet" href="./src/estilo.css">
 </head>
 <body>
-  <main class="peca">
-    <nav class="etapas" aria-label="Etapas do projeto">
-      <p class="projeto"><span>Dormitório e home office</span><i>Solar</i></p>
-      <ol>
-        <li><button type="button" data-cat="1" aria-pressed="false"><span>01</span>Layout</button></li>
-        <li><button type="button" data-cat="2" aria-pressed="false"><span>02</span>Marcenaria</button></li>
-        <li><button type="button" data-cat="3" aria-pressed="false"><span>03</span>Cores e revestimentos</button></li>
-        <li><button type="button" data-cat="4" aria-pressed="false"><span>04</span>Mobiliário</button></li>
-        <li><button type="button" data-cat="5" aria-pressed="false"><span>05</span>Iluminação</button></li>
-        <li><button type="button" data-cat="6" aria-pressed="false"><span>06</span>Decoração</button></li>
-        <li><button type="button" data-cat="7" aria-pressed="false"><span>07</span>Resultado</button></li>
-      </ol>
-      <div class="acoes">
-        <button type="button" id="montar">Montar tudo</button>
-        <button type="button" id="limpar">Recomeçar</button>
+  <!-- eixos de projeto, como numa prancha: as colunas da página se alinham a eles -->
+  <div class="eixos" aria-hidden="true"><i data-eixo="A"></i><i data-eixo="B"></i><i data-eixo="C"></i></div>
+
+  <header class="abertura" id="abertura">
+    <canvas id="lampada" aria-hidden="true"></canvas>
+    <div class="abertura-texto">
+      <div class="assinatura">
+        <h1 class="nome" id="nome"><span>Fernando</span><span>Siqueira</span></h1>
+        <p class="cota"><span>Arquitetura e interiores</span></p>
       </div>
-    </nav>
-    <div class="palco">
-      <canvas id="cena" aria-label="Modelo 3D do dormitório Solar"></canvas>
-      <img id="render-final" src="./renders/solar-24.jpg" alt="Render final do dormitório Solar: cama, bancada em L, painel ripado e pendente aceso" decoding="async">
-      <div id="carregando" role="status"><span></span></div>
+      <p class="sobre">Projetos de arquitetura e interiores pensados da planta ao último detalhe da marcenaria. Materiais naturais, cores terrosas e luz quente, em espaços que equilibram proporção, conforto e o uso de cada dia.</p>
     </div>
+  </header>
+
+  <main class="projetos" id="projetos">
+    <div class="secao">
+      <h2>Projetos</h2>
+      <span>01</span>
+    </div>
+
+    <article class="cartao" id="solar" data-aberto="false" aria-labelledby="solar-titulo">
+      <div class="cartao-corpo">
+        <nav class="etapas" aria-label="Fases do projeto Solar" inert>
+          <div class="etapas-dentro">
+            <div class="etapas-cabeca">
+              <p class="etapas-titulo">Fases do projeto <span id="contagem">0 de 7</span></p>
+              <p class="dica">Observe o progresso do projeto e faça novas combinações de fases clicando nos botões.</p>
+            </div>
+            <ol>
+              <li><button type="button" class="fase" data-cat="1" aria-pressed="false"><span class="marca" aria-hidden="true"></span><span class="num">01</span><span class="rotulo">Layout</span><span class="acao" aria-hidden="true"></span></button></li>
+              <li><button type="button" class="fase" data-cat="2" aria-pressed="false"><span class="marca" aria-hidden="true"></span><span class="num">02</span><span class="rotulo">Marcenaria</span><span class="acao" aria-hidden="true"></span></button></li>
+              <li><button type="button" class="fase" data-cat="3" aria-pressed="false"><span class="marca" aria-hidden="true"></span><span class="num">03</span><span class="rotulo">Cores e revestimentos</span><span class="acao" aria-hidden="true"></span></button></li>
+              <li><button type="button" class="fase" data-cat="4" aria-pressed="false"><span class="marca" aria-hidden="true"></span><span class="num">04</span><span class="rotulo">Mobiliário</span><span class="acao" aria-hidden="true"></span></button></li>
+              <li><button type="button" class="fase" data-cat="5" aria-pressed="false"><span class="marca" aria-hidden="true"></span><span class="num">05</span><span class="rotulo">Iluminação</span><span class="acao" aria-hidden="true"></span></button></li>
+              <li><button type="button" class="fase" data-cat="6" aria-pressed="false"><span class="marca" aria-hidden="true"></span><span class="num">06</span><span class="rotulo">Decoração</span><span class="acao" aria-hidden="true"></span></button></li>
+              <li><button type="button" class="fase" data-cat="7" aria-pressed="false"><span class="marca" aria-hidden="true"></span><span class="num">07</span><span class="rotulo">Resultado</span><span class="acao" aria-hidden="true"></span></button></li>
+            </ol>
+            <div class="acoes">
+              <button type="button" id="montar">Montar tudo</button>
+              <button type="button" id="limpar">Recomeçar</button>
+            </div>
+          </div>
+        </nav>
+        <div class="palco">
+          <canvas id="cena" aria-label="Maquete 3D do dormitório Solar"></canvas>
+          <img id="render-final" src="./renders/solar-24.jpg" alt="Render final do dormitório Solar: cama, bancada em L, painel ripado e pendente aceso" decoding="async">
+          <div id="carregando" role="status"><span></span></div>
+          <p class="dica-girar" id="dica-girar" aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v4h-4" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>arraste para girar</p>
+          <button type="button" class="fechar" id="fechar">Fechar <span aria-hidden="true">×</span></button>
+        </div>
+      </div>
+      <footer class="carimbo">
+        <span class="carimbo-num">01</span>
+        <div class="carimbo-titulo">
+          <h3 id="solar-titulo">Solar</h3>
+          <small>Dormitório e home office</small>
+        </div>
+        <div class="carimbo-medidas">
+          <span>2,44 × 3,09 m</span>
+          <small>pé-direito 2,52 m</small>
+        </div>
+        <button type="button" class="abrir" id="abrir" aria-expanded="false" aria-controls="solar"><span class="abrir-texto">Abrir projeto</span><span class="abrir-sinal" aria-hidden="true"></span></button>
+      </footer>
+    </article>
   </main>
+
+  <footer class="rodape">
+    <span>Fernando Siqueira</span>
+    <span>Arquitetura e interiores</span>
+  </footer>
+
   <script type="module" src="./src/main.js"></script>
 </body>
 </html>

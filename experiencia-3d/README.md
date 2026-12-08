@@ -1,15 +1,33 @@
-# Experiência 3D: Solar
+# Página inicial e experiência 3D: Solar
 
-O visitante monta o dormitório Solar por categoria de entrega:
+Tudo numa página só:
+
+- **Abertura**: o nome "Fernando Siqueira" e, ao lado, o pendente do Solar (o mesmo
+  modelo, globo leitoso e soquete de bronze) pendurado do alto da página. Ele desce com a
+  curva e a duração do pendente na etapa 05 (`outBack`, 1,17 s), acende enquanto pousa
+  e depois balança de leve; o cursor, ao passar pelo globo, dá um empurrão
+  (`src/lampada.js`). Embaixo, a linha de cota com "Arquitetura e interiores" e o texto
+  sobre o trabalho. Os eixos A, B e C com bolhas, a cota e o carimbo dos cards são as
+  referências de prancha de arquitetura.
+- **Projetos em cards** (por enquanto só o Solar). A capa é a maquete 3D pronta: só gira
+  (não desloca nem aproxima) e, 5 s depois de largada, volta à pose original em ease
+  in-out de 18 quadros (`VOLTA` em `src/main.js`: 18 quadros a 30 por segundo = 0,6 s).
+  "Abrir projeto" faz o card crescer no próprio lugar, sem outra página; a maquete se
+  desfaz e se monta de novo, fase a fase. Esc, "Fechar" ou "Fechar projeto" voltam à capa.
+
+As fases ficam numa lista de caixas de seleção, com a dica em letras miúdas: marcada =
+a fase entra no projeto; ao passar o mouse aparece "+ incluir" ou "− retirar", e uma
+linha terracota enche enquanto a fase se monta:
 
 01 Layout · 02 Marcenaria · 03 Cores e revestimentos · 04 Mobiliário · 05 Iluminação · 06 Decoração · 07 Resultado
 
 Em 07, a câmera para no ângulo exato do render `solar-24` e a imagem do Lumion aparece por cima.
 
-Navegação: arrastar gira; botão direito (ou Shift + arrastar, ou dois dedos) desloca a
-câmera para os lados; a roda aproxima na direção do cursor e, colada no alvo, segue em
-frente; W A S D ou setas andam pelo quarto (Q e E descem e sobem); duplo clique numa
-peça voa até ela. Os botões das etapas trazem a câmera de volta ao enquadramento.
+Navegação com o card aberto: arrastar gira; botão direito (ou Shift + arrastar, ou dois
+dedos) desloca a câmera para os lados; a roda aproxima na direção do cursor e, colada no
+alvo, segue em frente; W A S D ou setas andam pelo quarto (com o cursor sobre a maquete;
+Q e E descem e sobem); duplo clique numa peça voa até ela. Os botões das etapas trazem a
+câmera de volta ao enquadramento. Na capa, a roda e as setas rolam a página normalmente.
 
 ## Rodar
 
@@ -89,6 +107,11 @@ máscaras do shader trabalham em metros.
 - Cores do projeto: `PALETA` em `src/main.js`.
 - Sol, claridade da janela e brilho da cortina: `SOL`, `luzJanela`, `uLuzCortina` em `src/main.js`.
 - Luz da etapa 05 em diante (cor, LED, janela, céu): `NOITE` em `src/main.js`.
-- Ângulos de câmera de cada etapa: `POSES` em `src/main.js`.
+- Ângulos de câmera de cada etapa e da capa do card: `POSES` em `src/main.js`.
+- Volta da capa (espera, quadros e quadros por segundo): `VOLTA` em `src/main.js`.
+- Lâmpada da abertura (tamanho ao lado do nome, balanço, tempo para acender): `TAMANHO`,
+  `PERIODO`, `ACENDE` em `src/lampada.js`.
+- Texto da abertura e dados do card (medidas, programa): `index.html`.
 - Ordem e ritmo das animações: `organiza()` e `DURACAO` em `src/main.js`.
-- `?debug` na URL expõe `window.__solar` para calibrar câmeras.
+- `?debug` na URL expõe `window.__solar` (e `window.__lampada`) para calibrar câmeras;
+  `?aberto` abre o card do Solar ao carregar.
