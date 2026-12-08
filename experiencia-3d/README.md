@@ -27,14 +27,38 @@ npm run modelo    # comprime (meshopt) para public/modelos/solar.glb
 
 O conversor separa as peças por categoria, define o papel de cada material
 (laca, madeira, terracota...), descarta o que não aparece (parafusos, dobradiças)
-e simplifica os objetos pesados (566 mil → 43 mil triângulos; 43 MB → 0,4 MB).
+e simplifica os objetos pesados (566 mil → 97 mil triângulos; 43 MB → 0,6 MB).
+Os tecidos da cama não são simplificados: o caimento vem da malha original.
+O jogo de cama chega do SketchUp como um componente só e é separado por parte
+(cabeceira, lençol, edredom, travesseiros, almofadas); a cópia duplicada das
+almofadas da frente que existia no arquivo é descartada.
 
 Feitos à parte, porque não vieram no arquivo exportado: paredes com o barrado
 terracota, folhas das portas e fitas de LED (em `src/main.js`).
 
+## Texturas e luz
+
+As texturas são geradas por código, sem imagens de terceiros
+(madeira, piso em réguas, tecido, voil e pintura):
+
+```bash
+pip install numpy opencv-python-headless
+python ferramentas/texturas.py public/texturas
+```
+
+Como o modelo não tem coordenadas UV, elas são aplicadas por projeção triplanar
+no shader (`TEXTURA` em `src/main.js`: escala, contraste e relevo por material).
+Se o escritório tiver as texturas originais do SketchUp (piso Linha Nativa Belém,
+tecido Campana), dá para trocá-las mantendo o mesmo formato.
+
+O sol entra pela janela e atravessa o voil; paredes, teto, caixilho e cortina têm
+"sombras fantasmas" (camada 1) que seguram a luz mesmo quando a parede visível se
+dissolve na vista de fora. A etapa 05 acende LED e pendente e leva o sol ao fim de tarde.
+
 ## Ajustes rápidos
 
 - Cores do projeto: `PALETA` em `src/main.js`.
+- Sol, claridade da janela e brilho da cortina: `SOL`, `luzJanela`, `uLuzCortina` em `src/main.js`.
 - Ângulos de câmera de cada etapa: `POSES` em `src/main.js`.
 - Ordem e ritmo das animações: `organiza()` e `DURACAO` em `src/main.js`.
 - `?debug` na URL expõe `window.__solar` para calibrar câmeras.

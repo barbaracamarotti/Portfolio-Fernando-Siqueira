@@ -27,11 +27,13 @@ const DEBUG = params.has('debug');
 // Antes da etapa 03 tudo é maquete branca; a etapa 03 leva cada material à cor do projeto.
 const BRANCO = new THREE.Color('#f2efea');
 const PALETA = {
-  base: '#e4ded6', laca: '#ece8e2', madeira: '#b88a5c', piso: '#a58b72', terracota: '#ad5f38',
+  base: '#e4ded6', laca: '#ece8e2', madeira: '#c18d5b', piso: '#9c7253', terracota: '#ad5f38',
   parede: '#ede9e3', teto: '#f2efea', metal: '#bdbab4', cromo: '#d2d2cf', branco: '#f3f1ed',
-  vidro: '#d6dfe2', lencol: '#f0ece6', manta: '#c9baa6', almofada: '#c4b8a8', tela: '#a5a39e',
-  cortina: '#f1ebe2', preto: '#2a2928', cinza: '#8e8c88', globo: '#fbf7ef', ambar: '#a85a22',
-  letreiro: '#f8f4eb', couro: '#9a5d33', led: '#fff1dc',
+  vidro: '#d6dfe2', tela: '#a5a39e', cortina: '#f3eee6', preto: '#2a2928', cinza: '#8e8c88',
+  globo: '#fbf7ef', ambar: '#a85a22', letreiro: '#f8f4eb', couro: '#9a5d33', led: '#fff1dc',
+  // roupa de cama (render: travesseiros areia, faixa e lençol brancos, edredom bege)
+  lencol: '#f1eee9', manta: '#cbbca7', almofada: '#c3b39e', travesseiro: '#dbd1c4',
+  estofado: '#b4aa9e', pe: '#5e4634',
 };
 const LIVROS = ['#ebe6dc', '#b2342c', '#d8b24a', '#2f5d62', '#f1eee8', '#7c2421', '#e7e2d8', '#3a3a3a', '#c9c2b4', '#5d7b6f'];
 const PLANTA = {
@@ -41,9 +43,32 @@ const PLANTA = {
 const ACABAMENTO = {
   cromo: { metalness: 1, roughness: 0.28 }, metal: { metalness: 0.9, roughness: 0.35 },
   vidro: { roughness: 0.15 }, preto: { roughness: 0.5 }, globo: { roughness: 0.4 },
-  ambar: { roughness: 0.25, metalness: 0.4 }, laca: { roughness: 0.55 }, letreiro: { roughness: 0.5 },
+  ambar: { roughness: 0.25, metalness: 0.4 }, laca: { roughness: 0.5 }, letreiro: { roughness: 0.5 },
+  madeira: { roughness: 0.62 }, piso: { roughness: 0.42 }, terracota: { roughness: 0.8 },
+  lencol: { roughness: 0.95 }, manta: { roughness: 1 }, almofada: { roughness: 1 },
+  travesseiro: { roughness: 1 }, estofado: { roughness: 1 }, cortina: { roughness: 0.95 },
 };
-const EMISSIVOS = { globo: '#ffcf96', letreiro: '#ffe2bd', led: '#ffb468', ambar: '#7a3a10' };
+const EMISSIVOS = { globo: '#ffcf96', letreiro: '#ffe2bd', led: '#ffb468', ambar: '#7a3a10', cortina: '#000000' };
+const TECIDOS = new Set(['lencol', 'manta', 'almofada', 'travesseiro', 'estofado', 'cortina']);
+
+// Texturas procedurais (ferramentas/texturas.py), aplicadas por projeção triplanar:
+// o modelo não tem coordenadas UV. escala = metros por ladrilho; contraste por canal
+// (o veio escuro da madeira fica mais quente); normal = força do relevo.
+const PINTURA = { mapa: 'pintura', escala: 0.9, contraste: [0.05, 0.05, 0.06], normal: 0.4 };
+const TEXTURA = {
+  madeira: { mapa: 'madeira', escala: 0.62, contraste: [0.62, 0.78, 0.98], normal: 0.8, rugosidade: 0.25 },
+  piso: { mapa: 'piso', escala: 1.36, contraste: [0.6, 0.74, 0.92], normal: 1, rugosidade: 0.35 },
+  lencol: { mapa: 'tecido', escala: 0.075, contraste: [0.1, 0.1, 0.11], normal: 0.55 },
+  manta: { mapa: 'tecido', escala: 0.11, contraste: [0.32, 0.34, 0.38], normal: 1 },
+  almofada: { mapa: 'tecido', escala: 0.09, contraste: [0.3, 0.32, 0.36], normal: 1 },
+  travesseiro: { mapa: 'tecido', escala: 0.08, contraste: [0.22, 0.23, 0.26], normal: 0.85 },
+  estofado: { mapa: 'tecido', escala: 0.13, contraste: [0.35, 0.36, 0.4], normal: 1.1 },
+  cortina: { mapa: 'voil', escala: 0.55, contraste: [0.16, 0.17, 0.19], normal: 0.6 },
+  parede: PINTURA, teto: PINTURA, laca: { ...PINTURA, normal: 0.12 }, base: PINTURA,
+  terracota: { ...PINTURA, contraste: [0.07, 0.08, 0.09] },
+};
+const MAPAS = {};          // nome -> { d: textura de detalhe, n: normais }
+const NOMES_MAPAS = ['madeira', 'piso', 'tecido', 'voil', 'pintura'];
 
 function corDoPapel(papel) {
   if (papel.startsWith('livro:')) {
@@ -56,10 +81,13 @@ function corDoPapel(papel) {
 
 // ------------------------------------------------------------------ material com "onda" de cor, dissolver e revelar
 const uOnda = { value: 0 };
+const uLuzCortina = { value: 0 };   // brilho da cortina contra o sol
 
 function material(papel, suave = false) {
   const ac = ACABAMENTO[papel] || {};
-  const mat = new THREE.MeshStandardMaterial({
+  const tecido = suave && TECIDOS.has(papel);
+  const Classe = tecido ? THREE.MeshPhysicalMaterial : THREE.MeshStandardMaterial;
+  const mat = new Classe({
     color: new THREE.Color(corDoPapel(papel)),
     roughness: ac.roughness ?? 0.85,
     metalness: ac.metalness ?? 0,
@@ -67,10 +95,17 @@ function material(papel, suave = false) {
     // peças retas usam a normal da própria face: imune a faces invertidas no SketchUp
     flatShading: !suave,
   });
+  if (tecido) {
+    // brilho aveludado de tecido nas bordas
+    mat.sheen = 1;
+    mat.sheenRoughness = 0.7;
+    mat.sheenColor = new THREE.Color(corDoPapel(papel)).lerp(new THREE.Color('#ffffff'), 0.35).multiplyScalar(0.45);
+  }
   if (EMISSIVOS[papel]) {
     mat.emissive = new THREE.Color(EMISSIVOS[papel]);
     mat.emissiveIntensity = 0;
   }
+  const tx = TEXTURA[papel] && MAPAS[TEXTURA[papel].mapa] ? TEXTURA[papel] : null;
   const u = {
     uBranco: { value: BRANCO.clone() },
     uCor: { value: mat.color.clone() },
@@ -84,19 +119,42 @@ function material(papel, suave = false) {
     uFaixa2: { value: new THREE.Vector2(0, 1) },
     uPasso: { value: 0.02 },
   };
+  if (tx) {
+    Object.assign(u, {
+      tDet: { value: MAPAS[tx.mapa].d },
+      tNor: { value: MAPAS[tx.mapa].n },
+      uEscala: { value: tx.escala },
+      uContraste: { value: new THREE.Vector3(...tx.contraste) },
+      uNormal: { value: tx.normal },
+      uRugVar: { value: tx.rugosidade || 0 },
+      uGiro: { value: tx.giro ? 1 : 0 },
+    });
+  }
+  if (papel === 'cortina') u.uLuzCortina = uLuzCortina;
   mat.userData.u = u;
   mat.userData.papel = papel;
+  const defs = (tx ? '#define TRIPLANAR\n' : '') + (papel === 'cortina' ? '#define CORTINA\n' : '');
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vMundo;')
-      .replace('#include <project_vertex>', '#include <project_vertex>\nvMundo = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vMundo;\nvarying vec3 vRep;\nvarying vec3 vNorR;')
+      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvNorR = objectNormal;')
+      .replace('#include <project_vertex>', `#include <project_vertex>
+vMundo = (modelMatrix * vec4(transformed, 1.0)).xyz;
+vRep = transformed;`);
+    sh.fragmentShader = defs + sh.fragmentShader
       .replace('#include <common>', `#include <common>
-varying vec3 vMundo;
+varying vec3 vMundo; varying vec3 vRep; varying vec3 vNorR;
 uniform vec3 uBranco; uniform vec3 uCor; uniform float uOnda; uniform float uFade;
 uniform int uModo; uniform float uRevela; uniform vec3 uEixo; uniform vec2 uFaixa;
 uniform vec3 uEixo2; uniform vec2 uFaixa2; uniform float uPasso;
+#ifdef TRIPLANAR
+uniform sampler2D tDet; uniform sampler2D tNor; uniform float uEscala; uniform vec3 uContraste;
+uniform float uNormal; uniform float uRugVar; uniform float uGiro;
+#endif
+#ifdef CORTINA
+uniform float uLuzCortina;
+#endif
 float bayer4(vec2 p) {
   ivec2 q = ivec2(mod(p, 4.0));
   int i = q.x + q.y * 4;
@@ -120,9 +178,62 @@ float bayer4(vec2 p) {
   float w = clamp((dot(vMundo, vec3(0.62, 0.0, -0.78)) + 2.1) / 4.2, 0.0, 1.0);
   float f = uOnda * 1.3 - 0.15;
   float k = 1.0 - smoothstep(f - 0.12, f + 0.02, w);
-  vec4 diffuseColor = vec4( mix(uBranco, uCor, k), opacity );`);
+  vec3 corProjeto = uCor;
+  float gDet = 0.5;
+#ifdef TRIPLANAR
+  // coordenadas da peça montada (a textura acompanha a peça enquanto ela se move)
+  #ifdef FLAT_SHADED
+    vec3 nB = normalize(cross(dFdx(vRep), dFdy(vRep)));
+  #else
+    vec3 nB = normalize(vNorR);
+  #endif
+  vec3 bw = pow(abs(nB), vec3(4.0));
+  bw /= (bw.x + bw.y + bw.z);
+  vec3 P = vRep / uEscala;
+  vec2 uvX = P.zy;
+  vec2 uvY = uGiro > 0.5 ? P.zx : P.xz;
+  vec2 uvZ = P.xy;
+  gDet = texture2D(tDet, uvX).r * bw.x + texture2D(tDet, uvY).r * bw.y + texture2D(tDet, uvZ).r * bw.z;
+  corProjeto *= 1.0 + (gDet - 0.5) * uContraste;
+#endif
+  vec4 diffuseColor = vec4( mix(uBranco, corProjeto, k), opacity );`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+#ifdef TRIPLANAR
+  roughnessFactor = clamp(roughnessFactor + (0.5 - gDet) * uRugVar, 0.04, 1.0);
+#endif`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+#ifdef TRIPLANAR
+  {
+    // relevo triplanar (mistura "whiteout"): normal no mundo, perturbada, de volta à câmera
+    vec3 nW = normalize((vec4(normal, 0.0) * viewMatrix).xyz);
+    float s = uNormal * mix(0.35, 1.0, k);
+    vec3 tX = texture2D(tNor, uvX).xyz * 2.0 - 1.0;
+    vec3 tY = texture2D(tNor, uvY).xyz * 2.0 - 1.0;
+    vec3 tZ = texture2D(tNor, uvZ).xyz * 2.0 - 1.0;
+    tX.xy *= s; tY.xy *= s; tZ.xy *= s;
+    tX = vec3(tX.xy + nW.zy, abs(tX.z) * nW.x);
+    vec3 wY;
+    if (uGiro > 0.5) { tY = vec3(tY.xy + nW.zx, abs(tY.z) * nW.y); wY = tY.yzx; }
+    else { tY = vec3(tY.xy + nW.xz, abs(tY.z) * nW.y); wY = tY.xzy; }
+    tZ = vec3(tZ.xy + nW.xy, abs(tZ.z) * nW.z);
+    vec3 nP = normalize(tX.zyx * bw.x + wY * bw.y + tZ.xyz * bw.z);
+    normal = normalize((viewMatrix * vec4(nP, 0.0)).xyz);
+  }
+#endif`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+#ifdef CORTINA
+  {
+    // voil contra a janela: o sol atravessa o tecido
+    float jan = smoothstep(-0.98, -0.72, vRep.x) * (1.0 - smoothstep(0.26, 0.52, vRep.x))
+              * smoothstep(0.95, 1.25, vRep.y) * (1.0 - smoothstep(2.0, 2.3, vRep.y));
+    // vulto do montante central do caixilho, visto através do tecido
+    jan *= 1.0 - 0.45 * (1.0 - smoothstep(0.012, 0.05, abs(vRep.x + 0.23)));
+    totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.97, 0.92) * uLuzCortina
+                           * (0.06 + 0.94 * jan) * (0.7 + 0.6 * gDet);
+  }
+#endif`);
   };
-  mat.customProgramCacheKey = () => 'solar-v1';
+  mat.customProgramCacheKey = () => 'solar-v2' + defs;
   return mat;
 }
 
@@ -147,18 +258,39 @@ scene.environmentIntensity = 0.45;
 
 const camera = new THREE.PerspectiveCamera(30, 1, 0.05, 80);
 
-// luz do dia
-const ceu = new THREE.HemisphereLight('#ffffff', '#d8cdc1', 1.25);
+// luz do dia: o sol entra pela janela (parede de Z negativo), atravessa o voil e
+// desenha a mancha de luz na cama, no piso e no ripado
+const ceu = new THREE.HemisphereLight('#fbf6f0', '#cdbfb1', 0.4);
 scene.add(ceu);
-const sol = new THREE.DirectionalLight('#fff4e6', 2.4);
-sol.position.set(-3.5, 7, -4.5);
+const SOL = {
+  alvo: new THREE.Vector3(0.15, 0.6, 0),
+  dia: new THREE.Vector3(-0.42, 0.62, -0.66).normalize(),     // de onde vem o sol (manhã)
+  tarde: new THREE.Vector3(-0.55, 0.4, -0.73).normalize(),    // mais baixo e mais quente (etapa 05)
+  corDia: new THREE.Color('#fff0dc'), corTarde: new THREE.Color('#ffb36a'),
+};
+const sol = new THREE.DirectionalLight(SOL.corDia, 5.5);
+sol.target.position.copy(SOL.alvo);
+sol.position.copy(SOL.alvo).addScaledVector(SOL.dia, 8);
+scene.add(sol, sol.target);
 sol.castShadow = true;
 sol.shadow.mapSize.set(2048, 2048);
-Object.assign(sol.shadow.camera, { left: -3.2, right: 3.2, top: 3.2, bottom: -3.2, near: 1, far: 20 });
-sol.shadow.bias = -0.0004;
-sol.shadow.normalBias = 0.02;
-sol.shadow.radius = 5;
-scene.add(sol);
+Object.assign(sol.shadow.camera, { left: -2.5, right: 2.5, top: 2.5, bottom: -2.5, near: 3, far: 14 });
+sol.shadow.bias = -0.0003;
+sol.shadow.normalBias = 0.012;
+sol.shadow.radius = 3;
+// a câmera da sombra também enxerga a camada 1: paredes, teto, janela e cortina
+// "fantasmas", que seguram o sol mesmo quando a parede visível se dissolve
+sol.shadow.camera.layers.enable(1);
+
+// claridade da janela: luz de área atrás do voil, voltada para dentro do quarto
+const luzJanela = new THREE.RectAreaLight('#f6f1ea', 2.2, 1.25, 1.05);
+luzJanela.position.set(-0.23, 1.6, -1.44);
+luzJanela.lookAt(-0.23, 1.25, 1);
+scene.add(luzJanela);
+// luz rebatida pela mancha de sol (o tecido e o piso devolvem luz quente para o quarto)
+const rebate = new THREE.PointLight('#ffe3c6', 0.4, 4, 2);
+rebate.position.set(0.3, 1.75, -0.2);
+scene.add(rebate);
 
 // luzes da noite (etapa 05)
 const luzPendente = new THREE.PointLight('#ffb878', 0, 4, 2);
@@ -167,6 +299,45 @@ scene.add(luzPendente);
 const luzAmbienteNoite = new THREE.PointLight('#ffcf9c', 0, 6, 2);
 luzAmbienteNoite.position.set(0, 2.3, 0);
 scene.add(luzAmbienteNoite);
+
+// sombras "fantasmas" (camada 1: só a luz do sol as vê)
+const sombras = new THREE.Group();
+scene.add(sombras);
+const MAT_OCULTO = new THREE.MeshBasicMaterial();
+// o voil deixa passar parte do sol: na sombra ele vira uma peneira fina
+const profCortina = new THREE.MeshDepthMaterial();
+profCortina.onBeforeCompile = (sh) => {
+  sh.vertexShader = sh.vertexShader
+    .replace('#include <common>', '#include <common>\nvarying vec3 vP;')
+    .replace('#include <project_vertex>', '#include <project_vertex>\nvP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+  sh.fragmentShader = sh.fragmentShader
+    .replace('#include <common>', '#include <common>\nvarying vec3 vP;')
+    .replace('void main() {', `void main() {
+  vec3 q = fract(floor(vP * 380.0) * 0.1031);
+  q += dot(q, q.yzx + 33.33);
+  float h = fract((q.x + q.y) * q.z);
+  if (h < 0.55 + 0.15 * sin(vP.x * 64.0)) discard;`);
+};
+
+function criaSombra(p, objeto, profundidade) {
+  const pivo = new THREE.Group();
+  const interno = new THREE.Group();
+  interno.position.copy(p.ancora).negate();
+  pivo.add(interno);
+  interno.add(objeto);
+  objeto.traverse((o) => {
+    if (!o.isMesh) return;
+    // o vidro da janela não segura o sol
+    if (o.material.userData?.papel === 'vidro') { o.visible = false; return; }
+    o.layers.set(1);
+    o.material = MAT_OCULTO;
+    o.castShadow = true;
+    o.receiveShadow = false;
+    if (profundidade) o.customDepthMaterial = profundidade;
+  });
+  sombras.add(pivo);
+  p.sombra = pivo;
+}
 
 // chão infinito só para receber sombra
 const chao = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShadowMaterial({ color: '#5b4a3e', opacity: 0.12 }));
@@ -179,7 +350,7 @@ scene.add(chao);
 const composer = new EffectComposer(renderer, { frameBufferType: THREE.HalfFloatType });
 composer.addPass(new RenderPass(scene, camera));
 const ao = new N8AOPostPass(scene, camera, 1, 1);
-Object.assign(ao.configuration, { aoRadius: 0.5, distanceFalloff: 0.4, intensity: 2.4, gammaCorrection: false, color: new THREE.Color('#2a2018') });
+Object.assign(ao.configuration, { aoRadius: 0.45, distanceFalloff: 0.4, intensity: 2.0, gammaCorrection: false, color: new THREE.Color('#2a2018') });
 ao.setQualityMode('Medium');
 const celular = matchMedia('(max-width: 760px)').matches;
 if (celular) {
@@ -225,7 +396,8 @@ function registra(obj, extras) {
     mats.push(o.material);
     // peças presas às paredes não projetam sombra (as paredes também não projetam)
     o.castShadow = extras.sombra !== false && !extras.parede;
-    o.receiveShadow = true;
+    // o voil não recebe a sombra dura do sol: a luz que o atravessa vem do brilho do próprio tecido
+    o.receiveShadow = extras.nome !== 'cortina';
   });
   const p = {
     nome: extras.nome || obj.name, cat: extras.cat, anim: extras.anim, parede: extras.parede || null,
@@ -276,6 +448,7 @@ function criaParedes() {
     const g = new THREE.Group();
     partes.forEach((m) => g.add(m));
     const p = registra(g, { cat: 1, anim: 'parede', parede: nome, nome: 'parede_' + nome, sombra: false, ancora: new THREE.Vector3(0, 0, 0) });
+    criaSombra(p, g.clone());
     p.atraso = ordem[nome];
     p.duracao = 0.4;
   }
@@ -479,7 +652,7 @@ const POSES = {
   3: { pos: [-4.2, 5.4, -2.6], alvo: [0.1, 0.4, 0.2], fov: 32 },
   4: { pos: [-3.3, 2.6, -2.9], alvo: [0.3, 0.5, 0.15], fov: 34 },
   5: { pos: [-0.9, 1.3, -1.38], alvo: [0.5, 1.05, 0.6], fov: 60 },
-  6: { pos: [-0.95, 1.55, 1.3], alvo: [0.25, 0.85, -0.95], fov: 58 },
+  6: { pos: [-1.0, 1.25, 1.35], alvo: [0.0, 1.05, -1.2], fov: 55 },
   // câmera do render solar-24, calculada a partir de 8 pontos casados entre a imagem e o modelo (erro médio ~5 px)
   7: { pos: [-0.953, 1.248, -1.423], alvo: [0.53, 1.18, 0.588], fov: 53.25, render: true },
 };
@@ -602,6 +775,7 @@ new ResizeObserver(redimensiona).observe(palco);
 // ------------------------------------------------------------------ quadro a quadro
 const relogio = new THREE.Timer();
 const dentro = new THREE.Vector3();
+const dirSol = new THREE.Vector3();
 
 function quadro() {
   relogio.update();
@@ -621,6 +795,13 @@ function quadro() {
   for (const p of pecas) {
     const P = p.cat === 0 ? 1 : estado.prog[p.cat];
     aplica(p, p.anim === 'base' ? 1 : cl((P - p.atraso) / p.duracao));
+    if (p.sombra) {
+      // a sombra fantasma acompanha a montagem, mas não o dissolver da vista de fora
+      p.sombra.visible = p.pivo.visible;
+      p.sombra.position.copy(p.pivo.position);
+      p.sombra.quaternion.copy(p.pivo.quaternion);
+      p.sombra.scale.copy(p.pivo.scale);
+    }
   }
 
   // paredes entre a câmera e o quarto se dissolvem (vista de casa de bonecas)
@@ -644,11 +825,16 @@ function quadro() {
     for (const m of p.mats) m.userData.u.uFade.value = f;
   }
 
-  // dia e noite
+  // dia e fim de tarde (etapa 05 acende o LED e o pendente; o sol baixa e esquenta)
   const n = estado.noite;
-  ceu.intensity = THREE.MathUtils.lerp(1.25, 0.12, n);
-  sol.intensity = THREE.MathUtils.lerp(2.4, 0.0, n);
-  scene.environmentIntensity = THREE.MathUtils.lerp(0.45, 0.1, n);
+  ceu.intensity = THREE.MathUtils.lerp(0.4, 0.12, n);
+  scene.environmentIntensity = THREE.MathUtils.lerp(0.3, 0.1, n);
+  sol.intensity = THREE.MathUtils.lerp(5.5, 2.6, n);
+  sol.color.lerpColors(SOL.corDia, SOL.corTarde, n);
+  sol.position.copy(SOL.alvo).addScaledVector(dirSol.lerpVectors(SOL.dia, SOL.tarde, n).normalize(), 8);
+  luzJanela.intensity = THREE.MathUtils.lerp(1.8, 0.5, n);
+  rebate.intensity = THREE.MathUtils.lerp(0.4, 0.25, n);
+  uLuzCortina.value = THREE.MathUtils.lerp(2.4, 0.9, n);
   const pend = pecas.find((p) => p.nome === 'pendente');
   const pendOn = pend ? cl((estado.prog[5] - pend.atraso) / pend.duracao) : 0;
   luzPendente.intensity = 2.2 * n * pendOn;
@@ -691,6 +877,8 @@ function montaCena(gltf) {
   const nos = [...gltf.scene.children];
   for (const obj of nos) {
     const ex = obj.userData || {};
+    // as dobras do fundo da cortina encostavam no caixilho da janela e o atravessavam
+    if (obj.name === 'cortina') obj.position.z += 0.018;
     // o material do glTF traz o papel no nome; o shader é criado aqui
     obj.traverse((o) => { if (o.isMesh) o.material = material(o.material.name || 'branco', !!ex.suave); });
     registra(obj, { cat: ex.cat ?? 0, anim: ex.anim || 'surge', parede: ex.parede, eixo: ex.eixo, nome: obj.name });
@@ -698,6 +886,11 @@ function montaCena(gltf) {
   criaParedes();
   criaLeds();
   organiza();
+  // teto, caixilho da janela e cortina também seguram o sol quando dissolvidos
+  for (const p of pecas) {
+    if (p.nome === 'teto' || p.nome === 'janela') criaSombra(p, p.pivo.children[0].children[0].clone());
+    if (p.nome === 'cortina') criaSombra(p, p.pivo.children[0].children[0].clone(), profCortina);
+  }
   const pend = pecas.find((p) => p.nome === 'pendente');
   if (pend) {
     const c = pend.caixa.getCenter(new THREE.Vector3());
@@ -715,18 +908,31 @@ const progresso = (ev) => {
   if (ev.total) barra.firstElementChild.style.width = `${(ev.loaded / ev.total) * 100}%`;
 };
 
-if (window.__solarGLB) {
+// texturas primeiro (os materiais são criados com elas), o modelo em paralelo
+const texLoader = new THREE.TextureLoader();
+const anisotropia = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+const carregaMapa = (arquivo) => texLoader.loadAsync(new URL(`texturas/${arquivo}.jpg`, document.baseURI).href)
+  .then((t) => {
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.anisotropy = anisotropia;
+    t.colorSpace = THREE.NoColorSpace;
+    return t;
+  });
+const texturas = Promise.all(NOMES_MAPAS.map(async (nome) => {
+  const [d, n] = await Promise.all([carregaMapa(nome + '_d'), carregaMapa(nome + '_n')]);
+  MAPAS[nome] = { d, n };
+})).catch((e) => console.warn('texturas indisponíveis, seguindo sem elas', e));
+
+const modelo = window.__solarGLB
   // prévia hospedada onde .glb não é servido: o modelo vem embutido em base64 (ver ferramentas/previa.mjs)
-  const bin = Uint8Array.from(atob(window.__solarGLB), (c) => c.charCodeAt(0));
-  loader.parse(bin.buffer, '', montaCena, (e) => console.error(e));
-} else {
-  loader.load(urlModelo, montaCena, progresso);
-}
+  ? loader.parseAsync(Uint8Array.from(atob(window.__solarGLB), (c) => c.charCodeAt(0)).buffer, '')
+  : loader.loadAsync(urlModelo, progresso);
+Promise.all([modelo, texturas]).then(([gltf]) => montaCena(gltf)).catch((e) => console.error(e));
 
 // ------------------------------------------------------------------ ferramentas de calibração (?debug)
 function expoe() {
   window.__solar = {
-    THREE, camera, controls, estado, pecas, POSES,
+    THREE, camera, controls, estado, pecas, POSES, scene, sol, sombras, luzJanela, ceu, ao, bloom,
     tudo(noite = true) {
       for (let c = 1; c <= 6; c++) { estado.ativo[c] = true; estado.prog[c] = 1; }
       if (!noite) { estado.ativo[5] = false; estado.prog[5] = 0; }

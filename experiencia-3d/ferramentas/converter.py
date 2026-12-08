@@ -135,13 +135,6 @@ def role(sk_mat, piece):
         return 'branco'
     if m.startswith('Vidro'):
         return 'vidro'
-    if m.startswith('_buddemeyer') or m == 'ALMOFADAS1':
-        return {'_buddemeyer_Jogo_de_cama_campana_tecido_cinza_1': 'lencol',
-                '_buddemeyer_Jogo_de_cama_campana_tecido_cinza_3': 'lencol',
-                '_buddemeyer_Jogo_de_cama_campana_tecido_cinza_2': 'almofada',
-                '_buddemeyer_Jogo_de_cama_campana_tecido_cinza_4': 'manta',
-                '_buddemeyer_Jogo_de_cama_campana_tecido_cinza_5': 'manta',
-                'ALMOFADAS1': 'almofada'}.get(m, 'manta')
     if m.startswith('CadeiraOpenBaixaBranco'):
         return {'CadeiraOpenBaixaBranco-Tela': 'tela', 'CadeiraOpenBaixaBranco-Cromo': 'cromo',
                 'CadeiraOpenBaixaBranco-Preto': 'cromo', 'CadeiraOpenBaixaBranco-CouroBraços': 'cromo'}[m]
@@ -184,9 +177,32 @@ def role(sk_mat, piece):
 PIECES = []
 
 
-def add(sk_name, pid, cat, anim, target=None, skip=(), mat_filter=None, extra=None):
+def add(sk_name, pid, cat, anim, target=None, skip=(), mat_filter=None, extra=None, partes=None):
     PIECES.append(dict(sk=sk_name, id=pid, cat=cat, anim=anim, target=target,
-                       skip=skip, mat_filter=mat_filter, extra=extra or {}))
+                       skip=skip, mat_filter=mat_filter, extra=extra or {}, partes=partes))
+
+
+def cama_partes(m, c):
+    """O jogo de cama vem como um único componente: separa por material e por
+    parte conexa (c, em metros). Devolve (peça, papel) ou None para descartar."""
+    (x0, y0, _), _ = c.bounds
+    if m == 'ALMOFADAS1':
+        # cópia exata das duas almofadas da frente (que também existem em cinza_3):
+        # as duas cópias brigavam pela mesma superfície
+        return None
+    if m.endswith('cinza_1'):
+        return 'cama', 'estofado'       # cabeceira estofada e laterais da base
+    if m.endswith('cinza_2'):
+        return 'cama', 'pe'
+    if m.endswith('cinza_5'):
+        return 'cama', 'manta'          # edredom
+    if m.endswith('cinza_4'):
+        return 'almofadas', 'travesseiro'
+    if m.endswith('cinza_3'):
+        if x0 > 0.5 and y0 > 0.45:
+            return 'almofadas', 'almofada'
+        return 'cama', 'lencol'         # colchão com lençol e a faixa dobrada sobre o edredom
+    return None
 
 
 # 01 layout ---------------------------------------------------------------
@@ -216,17 +232,17 @@ for i in range(71, 107):
 add('SketchUp_Instance_13', 'cabideiro', 2, 'desce')
 
 # 04 mobiliário ------------------------------------------------------------
-add('SketchUp_Instance_23', 'cama', 4, 'pousa', target=16000,
-    mat_filter=lambda m: m not in ('ALMOFADAS1', '_buddemeyer_Jogo_de_cama_campana_tecido_cinza_2'))
+# tecidos sem simplificação: a malha original é que dá o caimento (e evita que uma
+# camada atravesse a outra)
+add('SketchUp_Instance_23', 'cama', 4, 'pousa', partes=cama_partes)
 add('SketchUp_Instance_33', 'cadeira', 4, 'gira', target=7000)
 
 # 05 iluminação ------------------------------------------------------------
 add('SketchUp_Instance_9', 'pendente', 5, 'pendura', target=1800)
 
 # 06 decoração -------------------------------------------------------------
-add('SketchUp_Instance_23', 'almofadas', 6, 'cai', target=3500,
-    mat_filter=lambda m: m in ('ALMOFADAS1', '_buddemeyer_Jogo_de_cama_campana_tecido_cinza_2'))
-add('SketchUp_Instance_200', 'cortina', 6, 'cortina', target=5000, extra={'parede': 'ymax'})
+add('SketchUp_Instance_23', 'almofadas', 6, 'cai', partes=cama_partes)
+add('SketchUp_Instance_200', 'cortina', 6, 'cortina', target=12000, extra={'parede': 'ymax'})
 add('SketchUp_Instance_202', 'livros', 6, 'surge')
 add('SketchUp_Instance_12', 'letreiro', 6, 'surge')
 add('SketchUp_Instance_178', 'relogio', 6, 'surge', target=1500)
@@ -269,19 +285,33 @@ out_nodes = []
 stats = []
 for pc in PIECES:
     tris = tris_of(pc['sk'], skip=('parafuso',))
-    by_role = collections.defaultdict(list)
-    for path, m, t in tris:
-        if pc['mat_filter'] and not pc['mat_filter'](m):
-            continue
-        r = role(m, pc['id'])
-        if r is None:
-            continue
-        by_role[r].append(t)
+    by_role = collections.defaultdict(list)   # papel -> [(n,3,3) em metros]
+    if pc['partes']:
+        by_mat = collections.defaultdict(list)
+        for path, m, t in tris:
+            if not m.startswith('edge_color'):
+                by_mat[m].append(t)
+        for m, lst in by_mat.items():
+            a = to_world(np.concatenate(lst).reshape(-1, 3))
+            mm = trimesh.Trimesh(a, np.arange(len(a)).reshape(-1, 3), process=True, validate=False)
+            mm.merge_vertices(digits_vertex=4)
+            mm.update_faces(mm.unique_faces())
+            for c in mm.split(only_watertight=False):
+                dest = pc['partes'](m, c)
+                if dest and dest[0] == pc['id']:
+                    by_role[dest[1]].append(c.triangles)
+    else:
+        for path, m, t in tris:
+            if pc['mat_filter'] and not pc['mat_filter'](m):
+                continue
+            r = role(m, pc['id'])
+            if r is None:
+                continue
+            by_role[r].append(to_world(t.reshape(-1, 3)).reshape(-1, 3, 3))
     total = sum(t.shape[0] for v in by_role.values() for t in v)
     prims = []
     for r, lst in by_role.items():
-        arr = np.concatenate(lst)  # (n,3,3) cm
-        arr = to_world(arr.reshape(-1, 3)).reshape(-1, 3, 3)
+        arr = np.concatenate(lst)  # (n,3,3) m
         mesh = build_mesh(arr, pc['target'], total, pc['id'] in SUAVES)
         if len(mesh.faces):
             prims.append((r, mesh))
