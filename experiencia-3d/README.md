@@ -39,7 +39,10 @@ terracota, folhas das portas e fitas de LED (em `src/main.js`).
 ## Texturas e luz
 
 As texturas são geradas por código, sem imagens de terceiros
-(madeira, piso em réguas, tecido, voil e pintura):
+(madeira, piso em réguas, tecido, lona, sarja, voil e pintura). Lona e sarja
+seguem as tramas que o projeto usa no Lumion (canvas nas almofadas e
+travesseiros, cotton twill no edredom); os arquivos do Lumion não são copiados.
+As texturas são geradas pelo comando:
 
 ```bash
 pip install numpy opencv-python-headless
@@ -53,7 +56,14 @@ tecido Campana), dá para trocá-las mantendo o mesmo formato.
 
 O sol entra pela janela e atravessa o voil; paredes, teto, caixilho e cortina têm
 "sombras fantasmas" (camada 1) que seguram a luz mesmo quando a parede visível se
-dissolve na vista de fora. A etapa 05 acende LED e pendente e leva o sol ao fim de tarde.
+dissolve na vista de fora. Como nos renders, é dia o tempo todo: a etapa 05 acende
+LED, letreiro e pendente (globo leitoso, luz baixa, para não estourar a imagem).
+A cortina é um voil translúcido: de frente deixa ver a janela clara, nas dobras fica
+mais denso. Vidro e tela da cadeira também são transparentes.
+
+O meshopt grava as posições comprimidas com a escala no nó; ao carregar, a
+geometria volta para metros (`emMetros` em `src/main.js`), porque as texturas e as
+máscaras do shader trabalham em metros.
 
 ## Ajustes rápidos
 

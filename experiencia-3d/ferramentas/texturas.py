@@ -148,6 +148,43 @@ def gera_tecido():
     grava_normal('tecido', h, 1.4)
 
 
+# ------------------------------------------------------------------ lona (canvas): trama de cesto, fios gordos
+def gera_lona():
+    """Como o canvas usado no Lumion nas almofadas e travesseiros: células ovais
+    de fio, cada fileira deslocada meia célula."""
+    n = 512
+    filas, colunas = 40, 28                        # células mais largas que altas
+    x, y = coords(n)
+    fy = (y * filas) % 1
+    fila = np.floor(y * filas)
+    fx = (x * colunas + 0.5 * (fila % 2)) % 1
+    bolha = np.clip(1 - ((fx - 0.5) / 0.5) ** 2, 0, 1) ** 0.6 * np.clip(1 - ((fy - 0.5) / 0.5) ** 2, 0, 1) ** 0.8
+    fibra = campo(n, 20, 260, 71)                  # fibras ao longo do fio (horizontal)
+    tom = campo(n, 6, 40, 72)                      # fileiras um pouco diferentes entre si
+    nuvem = campo(n, 3, 3, 73)
+    g = 0.9 * bolha + 0.25 * fibra + 0.25 * tom + 0.1 * nuvem
+    h = bolha + 0.15 * fibra
+    grava_detalhe('lona', normaliza(g, desvio=0.15))
+    grava_normal('lona', h, 1.3)
+
+
+# ------------------------------------------------------------------ sarja (cotton twill): nervuras diagonais
+def gera_sarja():
+    """Como o cotton twill do Lumion: nervuras a 45° cortadas pelos fios do urdume."""
+    n = 512
+    nerv, fios = 40, 120
+    x, y = coords(n)
+    diag = (nerv * (x + y)) % 1
+    nervura = np.sin(np.pi * diag) ** 1.3
+    corte = np.sin(np.pi * ((fios * x) % 1)) ** 0.6
+    fibra = campo(n, 200, 200, 81)
+    nuvem = campo(n, 3, 3, 82)
+    g = 0.8 * nervura * (0.6 + 0.4 * corte) + 0.25 * fibra + 0.1 * nuvem
+    h = nervura * (0.7 + 0.3 * corte) + 0.1 * fibra
+    grava_detalhe('sarja', normaliza(g, desvio=0.14))
+    grava_normal('sarja', h, 1.0)
+
+
 # ------------------------------------------------------------------ voil de linho (cortina): listras verticais
 def gera_voil():
     n = 1024
@@ -176,6 +213,8 @@ def gera_pintura():
 gera_madeira()
 gera_piso()
 gera_tecido()
+gera_lona()
+gera_sarja()
 gera_voil()
 gera_pintura()
 for f in sorted(os.listdir(OUT)):

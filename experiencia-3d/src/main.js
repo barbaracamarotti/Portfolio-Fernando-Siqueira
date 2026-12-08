@@ -27,13 +27,14 @@ const DEBUG = params.has('debug');
 // Antes da etapa 03 tudo é maquete branca; a etapa 03 leva cada material à cor do projeto.
 const BRANCO = new THREE.Color('#f2efea');
 const PALETA = {
-  base: '#e4ded6', laca: '#ece8e2', madeira: '#c18d5b', piso: '#9c7253', terracota: '#ad5f38',
+  base: '#e4ded6', laca: '#ece8e2', madeira: '#c99a62', piso: '#9c7253', terracota: '#ad5f38',
   parede: '#ede9e3', teto: '#f2efea', metal: '#bdbab4', cromo: '#d2d2cf', branco: '#f3f1ed',
   vidro: '#d6dfe2', tela: '#a5a39e', cortina: '#f3eee6', preto: '#2a2928', cinza: '#8e8c88',
   globo: '#fbf7ef', ambar: '#a85a22', letreiro: '#f8f4eb', couro: '#9a5d33', led: '#fff1dc',
   // roupa de cama (render: travesseiros areia, faixa e lençol brancos, edredom bege)
   lencol: '#f1eee9', manta: '#cbbca7', almofada: '#c3b39e', travesseiro: '#dbd1c4',
   estofado: '#b4aa9e', pe: '#5e4634',
+  exterior: '#ffffff',
 };
 const LIVROS = ['#ebe6dc', '#b2342c', '#d8b24a', '#2f5d62', '#f1eee8', '#7c2421', '#e7e2d8', '#3a3a3a', '#c9c2b4', '#5d7b6f'];
 const PLANTA = {
@@ -42,13 +43,17 @@ const PLANTA = {
 };
 const ACABAMENTO = {
   cromo: { metalness: 1, roughness: 0.28 }, metal: { metalness: 0.9, roughness: 0.35 },
-  vidro: { roughness: 0.15 }, preto: { roughness: 0.5 }, globo: { roughness: 0.4 },
+  vidro: { roughness: 0.05 }, tela: { roughness: 0.45, metalness: 0.35 }, preto: { roughness: 0.5 }, globo: { roughness: 0.4 },
   ambar: { roughness: 0.25, metalness: 0.4 }, laca: { roughness: 0.5 }, letreiro: { roughness: 0.5 },
   madeira: { roughness: 0.62 }, piso: { roughness: 0.42 }, terracota: { roughness: 0.8 },
   lencol: { roughness: 0.95 }, manta: { roughness: 1 }, almofada: { roughness: 1 },
   travesseiro: { roughness: 1 }, estofado: { roughness: 1 }, cortina: { roughness: 0.95 },
 };
-const EMISSIVOS = { globo: '#ffcf96', letreiro: '#ffe2bd', led: '#ffb468', ambar: '#7a3a10', cortina: '#000000' };
+const EMISSIVOS = {
+  globo: '#ffe2c0', letreiro: '#ffe6c8', led: '#ffd6a0', ambar: '#7a3a10', cortina: '#000000', exterior: '#fff8ee',
+};
+// materiais que deixam ver através: vidro, tela da cadeira e o voil (este calcula a opacidade no shader)
+const TRANSPARENTE = { vidro: 0.12, tela: 0.42, cortina: 1 };
 const TECIDOS = new Set(['lencol', 'manta', 'almofada', 'travesseiro', 'estofado', 'cortina']);
 
 // Texturas procedurais (ferramentas/texturas.py), aplicadas por projeção triplanar:
@@ -59,16 +64,16 @@ const TEXTURA = {
   madeira: { mapa: 'madeira', escala: 0.62, contraste: [0.62, 0.78, 0.98], normal: 0.8, rugosidade: 0.25 },
   piso: { mapa: 'piso', escala: 1.36, contraste: [0.6, 0.74, 0.92], normal: 1, rugosidade: 0.35 },
   lencol: { mapa: 'tecido', escala: 0.075, contraste: [0.1, 0.1, 0.11], normal: 0.55 },
-  manta: { mapa: 'tecido', escala: 0.11, contraste: [0.32, 0.34, 0.38], normal: 1 },
-  almofada: { mapa: 'tecido', escala: 0.09, contraste: [0.3, 0.32, 0.36], normal: 1 },
-  travesseiro: { mapa: 'tecido', escala: 0.08, contraste: [0.22, 0.23, 0.26], normal: 0.85 },
-  estofado: { mapa: 'tecido', escala: 0.13, contraste: [0.35, 0.36, 0.4], normal: 1.1 },
+  manta: { mapa: 'sarja', escala: 0.09, contraste: [0.26, 0.28, 0.32], normal: 0.9 },
+  almofada: { mapa: 'lona', escala: 0.1, contraste: [0.3, 0.32, 0.36], normal: 1.1 },
+  travesseiro: { mapa: 'lona', escala: 0.085, contraste: [0.22, 0.23, 0.26], normal: 0.9 },
+  estofado: { mapa: 'lona', escala: 0.14, contraste: [0.35, 0.36, 0.4], normal: 1.2 },
   cortina: { mapa: 'voil', escala: 0.55, contraste: [0.16, 0.17, 0.19], normal: 0.6 },
   parede: PINTURA, teto: PINTURA, laca: { ...PINTURA, normal: 0.12 }, base: PINTURA,
   terracota: { ...PINTURA, contraste: [0.07, 0.08, 0.09] },
 };
 const MAPAS = {};          // nome -> { d: textura de detalhe, n: normais }
-const NOMES_MAPAS = ['madeira', 'piso', 'tecido', 'voil', 'pintura'];
+const NOMES_MAPAS = ['madeira', 'piso', 'tecido', 'lona', 'sarja', 'voil', 'pintura'];
 
 function corDoPapel(papel) {
   if (papel.startsWith('livro:')) {
@@ -100,6 +105,11 @@ function material(papel, suave = false) {
     mat.sheen = 1;
     mat.sheenRoughness = 0.7;
     mat.sheenColor = new THREE.Color(corDoPapel(papel)).lerp(new THREE.Color('#ffffff'), 0.35).multiplyScalar(0.45);
+  }
+  if (TRANSPARENTE[papel]) {
+    mat.transparent = true;
+    mat.opacity = TRANSPARENTE[papel];
+    mat.depthWrite = false;
   }
   if (EMISSIVOS[papel]) {
     mat.emissive = new THREE.Color(EMISSIVOS[papel]);
@@ -223,13 +233,15 @@ float bayer4(vec2 p) {
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 #ifdef CORTINA
   {
-    // voil contra a janela: o sol atravessa o tecido
+    // voil: véu fino. De frente quase transparente, mais denso onde o tecido dobra
+    // e fica de lado para quem olha (como um tecido de verdade)
+    float fres = 1.0 - abs(dot(normalize(normal), normalize(vViewPosition)));
+    diffuseColor.a = clamp(mix(0.58, 0.96, pow(fres, 1.4)) * (0.9 + 0.4 * (gDet - 0.5)), 0.0, 1.0);
+    // brilho do sol atravessando o tecido na frente da janela
     float jan = smoothstep(-0.98, -0.72, vRep.x) * (1.0 - smoothstep(0.26, 0.52, vRep.x))
               * smoothstep(0.95, 1.25, vRep.y) * (1.0 - smoothstep(2.0, 2.3, vRep.y));
-    // vulto do montante central do caixilho, visto através do tecido
-    jan *= 1.0 - 0.45 * (1.0 - smoothstep(0.012, 0.05, abs(vRep.x + 0.23)));
-    totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.97, 0.92) * uLuzCortina
-                           * (0.06 + 0.94 * jan) * (0.7 + 0.6 * gDet);
+    totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.99, 0.97) * uLuzCortina
+                           * (0.05 + 0.95 * jan) * (0.7 + 0.6 * gDet);
   }
 #endif`);
   };
@@ -265,8 +277,8 @@ scene.add(ceu);
 const SOL = {
   alvo: new THREE.Vector3(0.15, 0.6, 0),
   dia: new THREE.Vector3(-0.42, 0.62, -0.66).normalize(),     // de onde vem o sol (manhã)
-  tarde: new THREE.Vector3(-0.55, 0.4, -0.73).normalize(),    // mais baixo e mais quente (etapa 05)
-  corDia: new THREE.Color('#fff0dc'), corTarde: new THREE.Color('#ffb36a'),
+  tarde: new THREE.Vector3(-0.47, 0.55, -0.69).normalize(),   // um pouco mais baixo (etapa 05)
+  corDia: new THREE.Color('#fff0dc'), corTarde: new THREE.Color('#ffe1bd'),
 };
 const sol = new THREE.DirectionalLight(SOL.corDia, 5.5);
 sol.target.position.copy(SOL.alvo);
@@ -293,7 +305,7 @@ rebate.position.set(0.3, 1.75, -0.2);
 scene.add(rebate);
 
 // luzes da noite (etapa 05)
-const luzPendente = new THREE.PointLight('#ffb878', 0, 4, 2);
+const luzPendente = new THREE.PointLight('#ffe2c0', 0, 3, 2);
 luzPendente.position.set(0.91, 0.93, -0.735 + 1.47); // corrigido ao carregar
 scene.add(luzPendente);
 const luzAmbienteNoite = new THREE.PointLight('#ffcf9c', 0, 6, 2);
@@ -316,7 +328,7 @@ profCortina.onBeforeCompile = (sh) => {
   vec3 q = fract(floor(vP * 380.0) * 0.1031);
   q += dot(q, q.yzx + 33.33);
   float h = fract((q.x + q.y) * q.z);
-  if (h < 0.55 + 0.15 * sin(vP.x * 64.0)) discard;`);
+  if (h < 0.68 + 0.12 * sin(vP.x * 64.0)) discard;`);
 };
 
 function criaSombra(p, objeto, profundidade) {
@@ -328,7 +340,7 @@ function criaSombra(p, objeto, profundidade) {
   objeto.traverse((o) => {
     if (!o.isMesh) return;
     // o vidro da janela não segura o sol
-    if (o.material.userData?.papel === 'vidro') { o.visible = false; return; }
+    if (['vidro', 'exterior'].includes(o.material.userData?.papel)) { o.visible = false; return; }
     o.layers.set(1);
     o.material = MAT_OCULTO;
     o.castShadow = true;
@@ -415,6 +427,14 @@ function caixaMesh(x0, x1, y0, y1, z0, z1, papel) {
   return m;
 }
 
+// placa luminosa atrás da janela: o "céu" estourado que se vê pelo voil, como no render
+function ceuLaFora() {
+  const g = new THREE.PlaneGeometry(1.5, 1.3);
+  g.translate(-0.23, 1.6, -1.75);
+  const m = new THREE.Mesh(g, material('exterior'));
+  return m;
+}
+
 function criaParedes() {
   const BAR = 1.2;           // altura do barrado
   const H = SALA.alt;
@@ -439,6 +459,7 @@ function criaParedes() {
       caixaMesh(-0.83, 0.37, 0, 1.1, -1.695, -1.545, 'parede'),
       caixaMesh(-0.83, 0.37, 2.1, H, -1.695, -1.545, 'parede'),
       caixaMesh(0.37, 1.22, 0, H, -1.695, -1.545, 'parede'),
+      ceuLaFora(),
     ],
     // parede da cabeceira
     xmax: [caixaMesh(1.22, 1.37, 0, H, -1.695, 1.645, 'parede')],
@@ -488,7 +509,7 @@ function criaLeds() {
     p.dir = dir;
     p.atraso = 0.25 + i * 0.12;
     p.duracao = 0.45;
-    const luz = new THREE.RectAreaLight('#ffb36b', 0, comp, 0.05);
+    const luz = new THREE.RectAreaLight('#ffc98c', 0, comp, 0.05);
     luz.position.copy(a).add(b).multiplyScalar(0.5);
     luz.up.set(...d.up);
     luz.lookAt(new THREE.Vector3(...d.alvo));
@@ -825,31 +846,34 @@ function quadro() {
     for (const m of p.mats) m.userData.u.uFade.value = f;
   }
 
-  // dia e fim de tarde (etapa 05 acende o LED e o pendente; o sol baixa e esquenta)
+  // luz do dia o tempo todo, como nos renders do Lumion (dia claro pela cortina);
+  // a etapa 05 acende LED, pendente e letreiro e esquenta um pouco o sol
   const n = estado.noite;
-  ceu.intensity = THREE.MathUtils.lerp(0.4, 0.12, n);
-  scene.environmentIntensity = THREE.MathUtils.lerp(0.3, 0.1, n);
-  sol.intensity = THREE.MathUtils.lerp(5.5, 2.6, n);
+  ceu.intensity = THREE.MathUtils.lerp(0.42, 0.36, n);
+  scene.environmentIntensity = THREE.MathUtils.lerp(0.3, 0.26, n);
+  sol.intensity = THREE.MathUtils.lerp(5.5, 4.6, n);
   sol.color.lerpColors(SOL.corDia, SOL.corTarde, n);
   sol.position.copy(SOL.alvo).addScaledVector(dirSol.lerpVectors(SOL.dia, SOL.tarde, n).normalize(), 8);
-  luzJanela.intensity = THREE.MathUtils.lerp(1.8, 0.5, n);
-  rebate.intensity = THREE.MathUtils.lerp(0.4, 0.25, n);
-  uLuzCortina.value = THREE.MathUtils.lerp(2.4, 0.9, n);
+  luzJanela.intensity = THREE.MathUtils.lerp(1.8, 1.6, n);
+  rebate.intensity = 0.4;
+  uLuzCortina.value = 0.6;
   const pend = pecas.find((p) => p.nome === 'pendente');
   const pendOn = pend ? cl((estado.prog[5] - pend.atraso) / pend.duracao) : 0;
-  luzPendente.intensity = 2.2 * n * pendOn;
-  luzAmbienteNoite.intensity = 2.4 * n;
+  // o pendente é decorativo: globo leitoso aceso, luz baixa (antes estourava a imagem)
+  luzPendente.intensity = 0.1 * n * pendOn;
+  luzAmbienteNoite.intensity = 1.0 * n;
   for (const f of fitas) {
     const on = cl((estado.prog[5] - f.peca.atraso) / f.peca.duracao);
-    f.luz.intensity = 7 * n * on;
+    f.luz.intensity = 8 * n * on;
   }
   for (const p of pecas) {
     for (const m of p.mats) {
       const papel = m.userData.papel;
-      if (papel === 'led') m.emissiveIntensity = 7 * n;
-      else if (papel === 'globo') m.emissiveIntensity = 3.2 * n * pendOn;
-      else if (papel === 'letreiro') m.emissiveIntensity = 1.6 * n;
-      else if (papel === 'ambar') m.emissiveIntensity = 1.2 * n * pendOn;
+      if (papel === 'led') m.emissiveIntensity = 4 * n;
+      else if (papel === 'globo') m.emissiveIntensity = 1.25 * n * pendOn;
+      else if (papel === 'letreiro') m.emissiveIntensity = 1.1 * n;
+      else if (papel === 'ambar') m.emissiveIntensity = 0.3 * n * pendOn;
+      else if (papel === 'exterior') m.emissiveIntensity = 1.35;
     }
   }
 
@@ -873,12 +897,54 @@ const loader = new GLTFLoader();
 loader.setMeshoptDecoder(MeshoptDecoder);
 const urlModelo = new URL('modelos/solar.glb', document.baseURI).href;
 
+// O meshopt guarda as posições comprimidas (inteiros) com a escala no nó. As texturas
+// e as máscaras do shader usam metros, então a geometria volta para metros aqui.
+function emMetros(raizGltf) {
+  raizGltf.updateMatrixWorld(true);
+  // a mesma geometria pode servir a mais de uma peça: cada uma ganha a sua cópia
+  // (feita antes de qualquer conversão)
+  const malhas = [];
+  const vistas = new Set();
+  raizGltf.traverse((o) => { if (o.isMesh) malhas.push(o); });
+  for (const o of malhas) {
+    if (vistas.has(o.geometry)) o.geometry = o.geometry.clone();
+    vistas.add(o.geometry);
+  }
+  malhas.forEach((o) => {
+    const g = o.geometry;
+    for (const nome of ['position', 'normal']) {
+      const a = g.getAttribute(nome);
+      if (!a) continue;
+      const f = new Float32Array(a.count * 3);
+      for (let i = 0; i < a.count; i++) {
+        f[i * 3] = a.getX(i); f[i * 3 + 1] = a.getY(i); f[i * 3 + 2] = a.getZ(i);
+      }
+      g.setAttribute(nome, new THREE.BufferAttribute(f, 3));
+    }
+    g.applyMatrix4(o.matrixWorld);
+    g.computeBoundingBox();
+    g.computeBoundingSphere();
+  });
+  raizGltf.traverse((o) => {
+    if (o === raizGltf) return;
+    o.position.set(0, 0, 0);
+    o.quaternion.identity();
+    o.scale.set(1, 1, 1);
+  });
+}
+
 function montaCena(gltf) {
+  emMetros(gltf.scene);
   const nos = [...gltf.scene.children];
   for (const obj of nos) {
     const ex = obj.userData || {};
     // as dobras do fundo da cortina encostavam no caixilho da janela e o atravessavam
-    if (obj.name === 'cortina') obj.position.z += 0.018;
+    if (obj.name === 'cortina') {
+      // voil: dobras rasas (metade da profundidade do modelo) e afastadas do caixilho
+      const fundo = -1.545;
+      obj.scale.z = 0.5;
+      obj.position.z = fundo + 0.018 - fundo * 0.5;
+    }
     // o material do glTF traz o papel no nome; o shader é criado aqui
     obj.traverse((o) => { if (o.isMesh) o.material = material(o.material.name || 'branco', !!ex.suave); });
     registra(obj, { cat: ex.cat ?? 0, anim: ex.anim || 'surge', parede: ex.parede, eixo: ex.eixo, nome: obj.name });
@@ -894,7 +960,7 @@ function montaCena(gltf) {
   const pend = pecas.find((p) => p.nome === 'pendente');
   if (pend) {
     const c = pend.caixa.getCenter(new THREE.Vector3());
-    luzPendente.position.set(c.x, pend.caixa.min.y + 0.08, c.z);
+    luzPendente.position.set(c.x, pend.caixa.min.y + 0.065, c.z);   // centro do globo
   }
   barra.classList.add('pronto');
   redimensiona();
