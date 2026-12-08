@@ -57,7 +57,8 @@ export function iniciaLampada({ canvas, cabeca, nome, pendente }) {
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   scene.environmentIntensity = 0.5;
-  scene.add(new THREE.HemisphereLight('#fbf6f0', '#cdbfb1', 0.7));
+  const ceu = new THREE.HemisphereLight('#fbf6f0', '#cdbfb1', 0.7);
+  scene.add(ceu);
   const chave = new THREE.DirectionalLight('#fff3e6', 1.3);
   chave.position.set(-1.2, 1.6, 2.4);
   scene.add(chave);
@@ -131,6 +132,7 @@ export function iniciaLampada({ canvas, cabeca, nome, pendente }) {
     camera.lookAt(0, 0, 0);
     camera.updateProjectionMatrix();
     Object.assign(lay, { k, gx, gy, w, h, x0, D });
+    Object.assign(botao.style, { left: `${gx - D * 0.65}px`, top: `${gy - D * 0.65}px`, width: `${D * 1.3}px`, height: `${D * 1.3}px` });
     // o fio pende de um ponto acima da página
     lay.ancora = gy / k + 0.25;
     lay.queda = gy / k + raio * 2.5;          // começa logo acima da borda
@@ -149,6 +151,29 @@ export function iniciaLampada({ canvas, cabeca, nome, pendente }) {
   let ultimo = performance.now();
   const w0 = (2 * Math.PI) / PERIODO;
 
+  // interruptor: tocar no globo apaga a luz e a página passa para o tema escuro
+  let ligada = document.documentElement.dataset.tema !== 'escuro';
+  let nivel = ligada ? 1 : 0;
+  const botao = document.createElement('button');
+  botao.type = 'button';
+  botao.className = 'interruptor';
+  const rotula = () => {
+    botao.setAttribute('aria-pressed', String(ligada));
+    botao.setAttribute('aria-label', ligada ? 'Apagar a luz (tema escuro)' : 'Acender a luz (tema claro)');
+  };
+  rotula();
+  cabeca.appendChild(botao);
+  botao.addEventListener('click', () => {
+    ligada = !ligada;
+    rotula();
+    const tema = ligada ? 'claro' : 'escuro';
+    document.documentElement.dataset.tema = tema;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', ligada ? '#ebe6e1' : '#1b1918');
+    try { localStorage.setItem('tema', tema); } catch (e) { /* sem armazenamento */ }
+    document.dispatchEvent(new CustomEvent('tema', { detail: tema }));
+    if (!reduzido) omega = THREE.MathUtils.clamp(omega + 0.09, -0.14, 0.14);   // o toque balança a lâmpada
+  });
+
   function estado(t) {
     // t: segundos desde o começo da descida
     const d = Math.min(1, t / DESCIDA);
@@ -160,6 +185,13 @@ export function iniciaLampada({ canvas, cabeca, nome, pendente }) {
   function desenha(forcado = false) {
     const t = reduzido ? 99 : (inicio === null ? -1 : tempo - inicio);
     const s = t < 0 ? { y: lay.queda, aceso: 0 } : estado(t);
+    s.aceso *= nivel;
+    // apagada, no tema escuro, a sala escurece e o globo fica fosco
+    ceu.intensity = 0.7 * (0.35 + 0.65 * nivel);
+    chave.intensity = 1.3 * (0.35 + 0.65 * nivel);
+    scene.environmentIntensity = 0.5 * (0.4 + 0.6 * nivel);
+    botao.style.transform = `translateX(${(Math.sin(theta) * lay.ancora * lay.k).toFixed(1)}px)`;
+    botao.classList.toggle('pronto', t > DESCIDA);
     corpo.position.y = -lay.ancora + s.y;
     const pontaFio = corpo.position.y + topo;
     fio.position.y = pontaFio;
@@ -177,6 +209,7 @@ export function iniciaLampada({ canvas, cabeca, nome, pendente }) {
     const dt = Math.min(0.05, (agora - ultimo) / 1000);
     ultimo = agora;
     tempo += dt;
+    nivel += ((ligada ? 1 : 0) - nivel) * (reduzido ? 1 : Math.min(1, dt * 5));
     if (!reduzido) {
       // pêndulo amortecido, com um sopro de ar quase imperceptível
       const ar = 0.0018 * Math.sin(0.9 * w0 * tempo) + 0.0022 * Math.sin(0.37 * w0 * tempo + 1.3);

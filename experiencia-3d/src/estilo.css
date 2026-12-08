@@ -16,8 +16,18 @@
   font-family: Inter, "Segoe UI", Arial, sans-serif;
   color: var(--tinta);
 }
+/* luz apagada: tema escuro */
+:root[data-tema="escuro"] {
+  --tinta: #ebe6e1;
+  --papel: #1b1918;
+  --papel-2: #2a2725;
+  --linha: #3b3633;
+  --apagado: #8f867f;
+  --texto: #cbc3bb;
+  --destaque: #d07f52;
+}
 * { box-sizing: border-box; }
-html { background: var(--papel); }
+html { background: var(--papel); color: var(--tinta); transition: background-color .6s ease, color .6s ease; }
 body { margin: 0; position: relative; min-height: 100svh; overflow-x: clip; }
 button { font: inherit; }
 
@@ -41,10 +51,16 @@ button { font: inherit; }
 /* ------------------------------------------------------------ abertura */
 .abertura {
   position: relative; z-index: 1;
-  min-height: min(92svh, 60rem);
-  padding: 7rem var(--margem) 4.5rem;
+  min-height: min(78svh, 50rem);
+  padding: 8rem var(--margem) 4.5rem;
   display: flex; flex-direction: column; justify-content: flex-end;
 }
+.interruptor {
+  all: unset; position: absolute; z-index: 2; border-radius: 50%; cursor: pointer;
+  pointer-events: none; -webkit-tap-highlight-color: transparent;
+}
+.interruptor.pronto { pointer-events: auto; }
+.interruptor:focus-visible { outline: 1px solid var(--destaque); outline-offset: 4px; }
 #lampada { position: absolute; left: 0; top: 0; width: 0; height: 0; display: block; pointer-events: none; z-index: 0; }
 .abertura-texto { position: relative; z-index: 1; padding-left: 1.1rem; }
 .assinatura { display: inline-grid; }
@@ -260,7 +276,7 @@ button { font: inherit; }
 
 /* ------------------------------------------------------------ celular */
 @media (max-width: 760px) {
-  .abertura { min-height: 88svh; padding: 5.5rem var(--margem) 3rem; }
+  .abertura { min-height: 0; padding: 8.5rem var(--margem) 3rem; }
   .abertura-texto { padding-left: .7rem; }
   .nome { font-size: 15.5vw; }
   .cota span { font-size: .6rem; letter-spacing: .16em; }

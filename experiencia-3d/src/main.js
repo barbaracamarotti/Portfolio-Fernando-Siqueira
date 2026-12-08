@@ -285,7 +285,11 @@ renderer.shadowMap.type = THREE.PCFShadowMap;
 RectAreaLightUniformsLib.init();
 
 const scene = new THREE.Scene();
-const FUNDO = new THREE.Color('#f4efea'); // depois do mapeamento de tons vira #ebe6e1, a cor da página
+// fundo da maquete = cor da página depois do mapeamento de tons (#ebe6e1 no claro, #1b1918 no escuro)
+const FUNDOS = { claro: new THREE.Color('#f4efea'), escuro: new THREE.Color().setRGB(0.0371, 0.0364, 0.0357) };
+const FUNDO = (document.documentElement.dataset.tema === 'escuro' ? FUNDOS.escuro : FUNDOS.claro).clone();
+let fundoAlvo = document.documentElement.dataset.tema === 'escuro' ? FUNDOS.escuro : FUNDOS.claro;
+document.addEventListener('tema', (e) => { fundoAlvo = FUNDOS[e.detail] || FUNDOS.claro; });
 scene.background = FUNDO;
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
@@ -1176,6 +1180,7 @@ function quadro() {
     camera.updateProjectionMatrix();
     if (voo.t >= 1) { const r = voo.resolve; voo = null; r(); }
   }
+  FUNDO.lerp(fundoAlvo, reduzido ? 1 : Math.min(1, dt * 5));
   passoVolta(dt);
   anda(dt);
   controls.target.clamp(LIM_ALVO.min, LIM_ALVO.max);

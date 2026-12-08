@@ -6,7 +6,9 @@ Tudo numa página só:
   modelo, globo leitoso e soquete de bronze) pendurado do alto da página. Ele desce com a
   curva e a duração do pendente na etapa 05 (`outBack`, 1,17 s), acende enquanto pousa
   e depois balança de leve; o cursor, ao passar pelo globo, dá um empurrão
-  (`src/lampada.js`). Embaixo, a linha de cota com "Arquitetura e interiores" e o texto
+  (`src/lampada.js`). Tocar na lâmpada apaga a luz e a página toda passa para o tema
+  escuro (cores em `:root[data-tema="escuro"]` no `src/estilo.css`, fundo da maquete em
+  `FUNDOS` no `src/main.js`); tocar de novo acende. A escolha fica guardada no navegador. Embaixo, a linha de cota com "Arquitetura e interiores" e o texto
   sobre o trabalho. Os eixos A, B e C com bolhas, a cota e o carimbo dos cards são as
   referências de prancha de arquitetura.
 - **Projetos em cards** (por enquanto só o Solar). A capa é a maquete 3D pronta: só gira
