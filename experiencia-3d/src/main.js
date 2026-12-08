@@ -11,7 +11,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
 import {
-  EffectComposer, RenderPass, EffectPass, BloomEffect, ToneMappingEffect, ToneMappingMode, SMAAEffect,
+  EffectComposer, RenderPass, EffectPass, BloomEffect, ToneMappingEffect, ToneMappingMode, SMAAEffect, HueSaturationEffect,
 } from 'postprocessing';
 import { N8AOPostPass } from 'n8ao';
 
@@ -27,7 +27,7 @@ const DEBUG = params.has('debug');
 // Antes da etapa 03 tudo é maquete branca; a etapa 03 leva cada material à cor do projeto.
 const BRANCO = new THREE.Color('#f2efea');
 const PALETA = {
-  base: '#e4ded6', laca: '#ece8e2', madeira: '#c99a62', piso: '#9c7253', terracota: '#ad5f38',
+  base: '#e4ded6', laca: '#ece8e2', madeira: '#c59d6c', piso: '#9c7253', terracota: '#ad5f38',
   parede: '#ede9e3', teto: '#f2efea', metal: '#bdbab4', cromo: '#d2d2cf', branco: '#f3f1ed',
   vidro: '#d6dfe2', tela: '#a5a39e', cortina: '#f3eee6', preto: '#2a2928', cinza: '#8e8c88',
   globo: '#fbf7ef', ambar: '#a85a22', letreiro: '#f8f4eb', couro: '#9a5d33', led: '#fff1dc',
@@ -35,22 +35,28 @@ const PALETA = {
   lencol: '#f1eee9', manta: '#cbbca7', almofada: '#c3b39e', travesseiro: '#dbd1c4',
   estofado: '#b4aa9e', pe: '#5e4634',
   exterior: '#ffffff',
+  // objetos pequenos
+  bronze: '#b89a6a', esmalte: '#efece6', vermelho: '#b3261e', mostrador: '#f7f5f0',
+  aluminio: '#3c3d40', tecla: '#1f1f21', monitor: '#15181c', papel: '#f6f4ef', paginas: '#ebe5d8',
 };
 const LIVROS = ['#ebe6dc', '#b2342c', '#d8b24a', '#2f5d62', '#f1eee8', '#7c2421', '#e7e2d8', '#3a3a3a', '#c9c2b4', '#5d7b6f'];
 const PLANTA = {
-  'planta:Ficus_Lyrata_02_soil': '#4e3c2e', 'planta:Material_23': '#5c7b45', 'planta:material_93': '#4b6a3a',
-  'planta:oro': '#b08a3c', 'planta:_02f-taocibai': '#c6743f', 'planta:__Color_B03_1': '#a79e8d',
+  'planta:Ficus_Lyrata_02_soil': '#4e3c2e', 'planta:Material_23': '#5c7b45', 'planta:material_93': '#7d5747',
+  'planta:oro': '#b08a3c', 'planta:_02f-taocibai': '#33302d', 'planta:__Color_B03_1': '#a79e8d',
 };
 const ACABAMENTO = {
   cromo: { metalness: 1, roughness: 0.28 }, metal: { metalness: 0.9, roughness: 0.35 },
-  vidro: { roughness: 0.05 }, tela: { roughness: 0.45, metalness: 0.35 }, preto: { roughness: 0.5 }, globo: { roughness: 0.4 },
+  vidro: { roughness: 0.05 }, tela: { roughness: 0.45, metalness: 0.35 }, preto: { roughness: 0.5 }, globo: { roughness: 0.85 },
   ambar: { roughness: 0.25, metalness: 0.4 }, laca: { roughness: 0.5 }, letreiro: { roughness: 0.5 },
+  bronze: { metalness: 1, roughness: 0.32 }, esmalte: { roughness: 0.28, metalness: 0.1 },
+  aluminio: { metalness: 0.6, roughness: 0.38 }, tecla: { roughness: 0.6 }, monitor: { roughness: 0.12 },
+  mostrador: { roughness: 0.6 }, papel: { roughness: 0.9 },
   madeira: { roughness: 0.62 }, piso: { roughness: 0.42 }, terracota: { roughness: 0.8 },
   lencol: { roughness: 0.95 }, manta: { roughness: 1 }, almofada: { roughness: 1 },
   travesseiro: { roughness: 1 }, estofado: { roughness: 1 }, cortina: { roughness: 0.95 },
 };
 const EMISSIVOS = {
-  globo: '#ffe2c0', letreiro: '#ffe6c8', led: '#ffd6a0', ambar: '#7a3a10', cortina: '#000000', exterior: '#fff8ee',
+  globo: '#fff4e8', letreiro: '#fff1df', led: '#ffeedd', cortina: '#000000', exterior: '#fff8ee',
 };
 // materiais que deixam ver através: vidro, tela da cadeira e o voil (este calcula a opacidade no shader)
 const TRANSPARENTE = { vidro: 0.12, tela: 0.42, cortina: 1 };
@@ -61,7 +67,7 @@ const TECIDOS = new Set(['lencol', 'manta', 'almofada', 'travesseiro', 'estofado
 // (o veio escuro da madeira fica mais quente); normal = força do relevo.
 const PINTURA = { mapa: 'pintura', escala: 0.9, contraste: [0.05, 0.05, 0.06], normal: 0.4 };
 const TEXTURA = {
-  madeira: { mapa: 'madeira', escala: 0.62, contraste: [0.62, 0.78, 0.98], normal: 0.8, rugosidade: 0.25 },
+  madeira: { mapa: 'madeira', escala: 0.62, contraste: [0.6, 0.7, 0.84], normal: 0.8, rugosidade: 0.25 },
   piso: { mapa: 'piso', escala: 1.36, contraste: [0.6, 0.74, 0.92], normal: 1, rugosidade: 0.35 },
   lencol: { mapa: 'tecido', escala: 0.075, contraste: [0.1, 0.1, 0.11], normal: 0.55 },
   manta: { mapa: 'sarja', escala: 0.09, contraste: [0.26, 0.28, 0.32], normal: 0.9 },
@@ -106,6 +112,9 @@ function material(papel, suave = false) {
     mat.sheenRoughness = 0.7;
     mat.sheenColor = new THREE.Color(corDoPapel(papel)).lerp(new THREE.Color('#ffffff'), 0.35).multiplyScalar(0.45);
   }
+  // vidro leitoso aceso por dentro: o reflexo do ambiente manchava o globo
+  // (com scene.environment o three ignora envMapIntensity; por isso o envMap próprio)
+  if (papel === 'globo') { mat.envMap = scene.environment; mat.envMapIntensity = 0.12; }
   if (TRANSPARENTE[papel]) {
     mat.transparent = true;
     mat.opacity = TRANSPARENTE[papel];
@@ -278,7 +287,7 @@ const SOL = {
   alvo: new THREE.Vector3(0.15, 0.6, 0),
   dia: new THREE.Vector3(-0.42, 0.62, -0.66).normalize(),     // de onde vem o sol (manhã)
   tarde: new THREE.Vector3(-0.47, 0.55, -0.69).normalize(),   // um pouco mais baixo (etapa 05)
-  corDia: new THREE.Color('#fff0dc'), corTarde: new THREE.Color('#ffe1bd'),
+  corDia: new THREE.Color('#fff5ea'), corTarde: new THREE.Color('#fff1e3'),
 };
 const sol = new THREE.DirectionalLight(SOL.corDia, 5.5);
 sol.target.position.copy(SOL.alvo);
@@ -300,15 +309,15 @@ luzJanela.position.set(-0.23, 1.6, -1.44);
 luzJanela.lookAt(-0.23, 1.25, 1);
 scene.add(luzJanela);
 // luz rebatida pela mancha de sol (o tecido e o piso devolvem luz quente para o quarto)
-const rebate = new THREE.PointLight('#ffe3c6', 0.4, 4, 2);
+const rebate = new THREE.PointLight('#fff0e2', 0.4, 4, 2);
 rebate.position.set(0.3, 1.75, -0.2);
 scene.add(rebate);
 
 // luzes da noite (etapa 05)
-const luzPendente = new THREE.PointLight('#ffe2c0', 0, 3, 2);
+const luzPendente = new THREE.PointLight('#fff2e6', 0, 3, 2);
 luzPendente.position.set(0.91, 0.93, -0.735 + 1.47); // corrigido ao carregar
 scene.add(luzPendente);
-const luzAmbienteNoite = new THREE.PointLight('#ffcf9c', 0, 6, 2);
+const luzAmbienteNoite = new THREE.PointLight('#fff0e2', 0, 6, 2);
 luzAmbienteNoite.position.set(0, 2.3, 0);
 scene.add(luzAmbienteNoite);
 
@@ -371,7 +380,9 @@ if (celular) {
 }
 composer.addPass(ao);
 const bloom = new BloomEffect({ luminanceThreshold: 1.5, luminanceSmoothing: 0.25, intensity: 0.9, mipmapBlur: true, radius: 0.75 });
-composer.addPass(new EffectPass(camera, bloom, new ToneMappingEffect({ mode: ToneMappingMode.NEUTRAL }), new SMAAEffect()));
+// leve dessaturação final: as luzes quentes deixavam madeira e porta alaranjadas demais
+const saturacao = new HueSaturationEffect({ saturation: -0.1 });
+composer.addPass(new EffectPass(camera, bloom, new ToneMappingEffect({ mode: ToneMappingMode.NEUTRAL }), saturacao, new SMAAEffect()));
 
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true;
@@ -509,7 +520,7 @@ function criaLeds() {
     p.dir = dir;
     p.atraso = 0.25 + i * 0.12;
     p.duracao = 0.45;
-    const luz = new THREE.RectAreaLight('#ffc98c', 0, comp, 0.05);
+    const luz = new THREE.RectAreaLight('#ffe5c8', 0, comp, 0.05);
     luz.position.copy(a).add(b).multiplyScalar(0.5);
     luz.up.set(...d.up);
     luz.lookAt(new THREE.Vector3(...d.alvo));
@@ -834,10 +845,13 @@ function quadro() {
   for (const k of Object.keys(fora)) {
     const alvo = fora[k] ? 0 : 1;
     estado.fadeParede[k] += (alvo - estado.fadeParede[k]) * Math.min(1, dt * 6);
+    if (Math.abs(alvo - estado.fadeParede[k]) < 0.02) estado.fadeParede[k] = alvo;
   }
   dentro.copy(cp);
   const naSala = cp.x > SALA.xMin && cp.x < SALA.xMax && cp.z > SALA.zMin && cp.z < SALA.zMax && cp.y < SALA.alt;
-  estado.teto += ((naSala && estado.prog[1] >= 1 ? 1 : 0) - estado.teto) * Math.min(1, dt * 6);
+  const alvoTeto = naSala && estado.prog[1] >= 1 ? 1 : 0;
+  estado.teto += (alvoTeto - estado.teto) * Math.min(1, dt * 6);
+  if (Math.abs(alvoTeto - estado.teto) < 0.02) estado.teto = alvoTeto;   // sem pontilhado residual
   for (const p of pecas) {
     let f = 1;
     if (p.parede) f = estado.fadeParede[p.parede];
@@ -872,7 +886,6 @@ function quadro() {
       if (papel === 'led') m.emissiveIntensity = 4 * n;
       else if (papel === 'globo') m.emissiveIntensity = 1.25 * n * pendOn;
       else if (papel === 'letreiro') m.emissiveIntensity = 1.1 * n;
-      else if (papel === 'ambar') m.emissiveIntensity = 0.3 * n * pendOn;
       else if (papel === 'exterior') m.emissiveIntensity = 1.35;
     }
   }
@@ -933,6 +946,49 @@ function emMetros(raizGltf) {
   });
 }
 
+// mostrador do despertador (a textura original se perdeu na exportação do SketchUp):
+// desenhado aqui e colocado sobre o fundo do relógio
+function criaMostrador({ centro, normal, raio }) {
+  const tam = 512;
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = tam;
+  const g = cv.getContext('2d');
+  const c = tam / 2;
+  g.fillStyle = '#f7f5f0';
+  g.fillRect(0, 0, tam, tam);
+  g.strokeStyle = '#2b2a28';
+  g.fillStyle = '#2b2a28';
+  for (let i = 0; i < 60; i++) {
+    const a = (i / 60) * Math.PI * 2;
+    const hora = i % 5 === 0;
+    const r0 = c * (hora ? 0.8 : 0.86);
+    const r1 = c * 0.92;
+    g.lineWidth = hora ? 7 : 3;
+    g.beginPath();
+    g.moveTo(c + Math.sin(a) * r0, c - Math.cos(a) * r0);
+    g.lineTo(c + Math.sin(a) * r1, c - Math.cos(a) * r1);
+    g.stroke();
+  }
+  g.font = `500 ${Math.round(tam * 0.11)}px "Helvetica Neue", Arial, sans-serif`;
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  for (let h = 1; h <= 12; h++) {
+    const a = (h / 12) * Math.PI * 2;
+    g.fillText(String(h), c + Math.sin(a) * c * 0.64, c - Math.cos(a) * c * 0.64 + tam * 0.004);
+  }
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  const mat = material('mostrador');
+  mat.map = tex;
+  mat.side = THREE.FrontSide;
+  const disco = new THREE.Mesh(new THREE.CircleGeometry(raio * 0.97, 64), mat);
+  const n = new THREE.Vector3(...normal);
+  disco.position.set(...centro).addScaledVector(n, 0.0008);
+  disco.lookAt(disco.position.clone().add(n));
+  return disco;
+}
+
 function montaCena(gltf) {
   emMetros(gltf.scene);
   const nos = [...gltf.scene.children];
@@ -947,6 +1003,7 @@ function montaCena(gltf) {
     }
     // o material do glTF traz o papel no nome; o shader é criado aqui
     obj.traverse((o) => { if (o.isMesh) o.material = material(o.material.name || 'branco', !!ex.suave); });
+    if (ex.mostrador) obj.add(criaMostrador(ex.mostrador));
     registra(obj, { cat: ex.cat ?? 0, anim: ex.anim || 'surge', parede: ex.parede, eixo: ex.eixo, nome: obj.name });
   }
   criaParedes();

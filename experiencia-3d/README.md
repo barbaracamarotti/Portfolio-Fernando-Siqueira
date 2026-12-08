@@ -27,11 +27,16 @@ npm run modelo    # comprime (meshopt) para public/modelos/solar.glb
 
 O conversor separa as peças por categoria, define o papel de cada material
 (laca, madeira, terracota...), descarta o que não aparece (parafusos, dobradiças)
-e simplifica os objetos pesados (566 mil → 97 mil triângulos; 43 MB → 0,6 MB).
-Os tecidos da cama não são simplificados: o caimento vem da malha original.
+e simplifica os objetos pesados (566 mil → 127 mil triângulos; 43 MB → 0,75 MB).
+Os tecidos da cama e o pendente não são simplificados; notebook, relógio e planta
+têm limites por material (`alvos`), para não deformar teclado, ponteiros e folhas.
 O jogo de cama chega do SketchUp como um componente só e é separado por parte
 (cabeceira, lençol, edredom, travesseiros, almofadas); a cópia duplicada das
 almofadas da frente que existia no arquivo é descartada.
+
+Objetos de perto: o relógio ganha um mostrador desenhado (números e marcas, que no
+SketchUp eram uma imagem); o pendente perde uma segunda esfera sobreposta que
+manchava o globo; nos livros, o miolo (páginas) fica creme e cada capa tem sua cor.
 
 Feitos à parte, porque não vieram no arquivo exportado: paredes com o barrado
 terracota, folhas das portas e fitas de LED (em `src/main.js`).
@@ -58,6 +63,8 @@ O sol entra pela janela e atravessa o voil; paredes, teto, caixilho e cortina t�
 "sombras fantasmas" (camada 1) que seguram a luz mesmo quando a parede visível se
 dissolve na vista de fora. Como nos renders, é dia o tempo todo: a etapa 05 acende
 LED, letreiro e pendente (globo leitoso, luz baixa, para não estourar a imagem).
+As luzes têm cor quente discreta e há uma leve dessaturação no fim (`saturacao`),
+para a madeira e a porta não ficarem alaranjadas demais.
 A cortina é um voil translúcido: de frente deixa ver a janela clara, nas dobras fica
 mais denso. Vidro e tela da cadeira também são transparentes.
 
@@ -69,6 +76,7 @@ máscaras do shader trabalham em metros.
 
 - Cores do projeto: `PALETA` em `src/main.js`.
 - Sol, claridade da janela e brilho da cortina: `SOL`, `luzJanela`, `uLuzCortina` em `src/main.js`.
+- Saturação geral da imagem: `saturacao` em `src/main.js` (0 = sem ajuste).
 - Ângulos de câmera de cada etapa: `POSES` em `src/main.js`.
 - Ordem e ritmo das animações: `organiza()` e `DURACAO` em `src/main.js`.
 - `?debug` na URL expõe `window.__solar` para calibrar câmeras.

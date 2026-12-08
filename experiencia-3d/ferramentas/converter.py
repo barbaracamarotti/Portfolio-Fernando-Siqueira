@@ -139,30 +139,48 @@ def role(sk_mat, piece):
         return {'CadeiraOpenBaixaBranco-Tela': 'tela', 'CadeiraOpenBaixaBranco-Cromo': 'cromo',
                 'CadeiraOpenBaixaBranco-Preto': 'cromo', 'CadeiraOpenBaixaBranco-CouroBraços': 'cromo'}[m]
     if piece == 'pendente':
-        if m == 'HL_-_Vidro_Branco' or m == 'Color_E03':
+        if m == 'Color_E03':
+            # segunda esfera exatamente sobre o vidro: as duas brigavam (manchas no globo)
+            return None
+        if m == 'HL_-_Vidro_Branco':
             return 'globo'
         if m == 'HL_-_Metal_Bronze':
-            return 'ambar'
+            return 'bronze'
         return 'preto'
     if piece == 'letreiro':
         return 'letreiro'
     if piece == 'relogio':
         if 'cromados' in m or 'mechan' in m:
             return 'cromo'
-        if 'ponteiro' in m or 'sponteiros' in m:
+        if m.startswith('ponteiro_segundos'):
+            return 'vermelho'
+        if 'ponteiro' in m:
             return 'preto'
-        return 'branco'
+        if m.startswith('vidro'):
+            return 'vidro'
+        if m.startswith('fundo'):
+            return 'mostrador'          # recebe o mostrador desenhado na experiência
+        return 'esmalte'                # corpo do despertador
     if piece == 'cortina':
         return 'cortina'
     if piece == 'cabideiro':
         return 'cromo'
     if piece == 'livros':
+        # material_57 é o miolo (corte das páginas, em cima, embaixo e virado para o
+        # quarto); cada livro tem a própria capa
+        if m == 'material_57':
+            return 'paginas'
         return 'livro:' + m
     if piece == 'planta':
         if m == 'Oruy_-_Couro_Caramelo' or 'Leather' in m:
             return 'couro'
         return 'planta:' + m
     if piece == 'notebook':
+        papeis = {'__Color_009_2': 'aluminio', '_96_96_96': 'tecla', '__Charcoal_': 'tecla',
+                  '__Color_008_1': 'monitor', 'black1': 'tecla', 'Color_001': 'papel',
+                  'Color_M03': 'preto', '_150_150_150': 'tecla'}
+        if m in papeis:
+            return papeis[m]
         col = MATCOLOR.get(m)
         if col is not None and max(col) < 0.25:
             return 'preto'
@@ -177,9 +195,11 @@ def role(sk_mat, piece):
 PIECES = []
 
 
-def add(sk_name, pid, cat, anim, target=None, skip=(), mat_filter=None, extra=None, partes=None):
+def add(sk_name, pid, cat, anim, target=None, skip=(), mat_filter=None, extra=None, partes=None, alvos=None):
+    """alvos: limite de triângulos por papel (o resto da peça usa target)."""
     PIECES.append(dict(sk=sk_name, id=pid, cat=cat, anim=anim, target=target,
-                       skip=skip, mat_filter=mat_filter, extra=extra or {}, partes=partes))
+                       skip=skip, mat_filter=mat_filter, extra=extra or {}, partes=partes,
+                       alvos=alvos or {}))
 
 
 def cama_partes(m, c):
@@ -238,16 +258,17 @@ add('SketchUp_Instance_23', 'cama', 4, 'pousa', partes=cama_partes)
 add('SketchUp_Instance_33', 'cadeira', 4, 'gira', target=7000)
 
 # 05 iluminação ------------------------------------------------------------
-add('SketchUp_Instance_9', 'pendente', 5, 'pendura', target=1800)
+add('SketchUp_Instance_9', 'pendente', 5, 'pendura')
 
 # 06 decoração -------------------------------------------------------------
 add('SketchUp_Instance_23', 'almofadas', 6, 'cai', partes=cama_partes)
 add('SketchUp_Instance_200', 'cortina', 6, 'cortina', target=12000, extra={'parede': 'ymax'})
 add('SketchUp_Instance_202', 'livros', 6, 'surge')
 add('SketchUp_Instance_12', 'letreiro', 6, 'surge')
-add('SketchUp_Instance_178', 'relogio', 6, 'surge', target=1500)
-add('SketchUp_Instance_195', 'planta', 6, 'surge', target=3000)
-add('SketchUp_Instance_81', 'notebook', 6, 'surge', target=3500)
+add('SketchUp_Instance_178', 'relogio', 6, 'surge', target=14000)
+add('SketchUp_Instance_195', 'planta', 6, 'surge', target=5000, alvos={'planta:Material_23': 4500})
+# a folha de papel ao lado é plana e tinha metade dos triângulos: ela é que simplifica
+add('SketchUp_Instance_81', 'notebook', 6, 'surge', alvos={'papel': 400})
 
 
 # peças com superfícies curvas: sombreamento suave
@@ -281,6 +302,28 @@ def build_mesh(tris, target_total, total_in, suave):
     return mesh
 
 
+def mostrador(prims):
+    """Centro, normal (para fora, do lado do vidro) e raio do fundo do relógio."""
+    f = prims['mostrador']
+    tri = f.triangles
+    cr = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
+    area = np.linalg.norm(cr, axis=1)
+    centro = (tri.mean(1) * area[:, None]).sum(0) / area.sum()
+    # as faces podem vir com orientação misturada: alinha todas antes de somar
+    ref = cr[np.argmax(area)]
+    cr = cr * np.sign(cr @ ref)[:, None]
+    normal = cr.sum(0)
+    normal /= np.linalg.norm(normal)
+    # o vidro fica na frente do mostrador
+    vidro = prims['vidro'].vertices.mean(0)
+    if (vidro - centro) @ normal < 0:
+        normal = -normal
+    d = f.vertices - centro
+    d -= np.outer(d @ normal, normal)
+    raio = float(np.percentile(np.linalg.norm(d, axis=1), 98))
+    return dict(centro=centro.round(5).tolist(), normal=normal.round(5).tolist(), raio=round(raio, 5))
+
+
 out_nodes = []
 stats = []
 for pc in PIECES:
@@ -312,9 +355,14 @@ for pc in PIECES:
     prims = []
     for r, lst in by_role.items():
         arr = np.concatenate(lst)  # (n,3,3) m
-        mesh = build_mesh(arr, pc['target'], total, pc['id'] in SUAVES)
+        if r in pc['alvos']:
+            mesh = build_mesh(arr, pc['alvos'][r], len(arr), pc['id'] in SUAVES)
+        else:
+            mesh = build_mesh(arr, pc['target'], total, pc['id'] in SUAVES)
         if len(mesh.faces):
             prims.append((r, mesh))
+    if pc['id'] == 'relogio':
+        pc['extra']['mostrador'] = mostrador(dict(prims))
     nt = sum(len(m.faces) for _, m in prims)
     stats.append((pc['id'], total, nt))
     extras = dict(cat=pc['cat'], anim=pc['anim'], suave=pc['id'] in SUAVES, **pc['extra'])
