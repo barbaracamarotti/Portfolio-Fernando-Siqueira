@@ -142,7 +142,7 @@ button { font: inherit; }
   margin: 0; display: flex; justify-content: space-between; align-items: baseline;
   font-size: .72rem; font-weight: 600; letter-spacing: .16em; text-transform: uppercase;
 }
-#contagem { font: italic 400 .95rem var(--serifa); letter-spacing: 0; text-transform: none; color: var(--apagado); }
+.contagem { font: italic 400 .95rem var(--serifa); letter-spacing: 0; text-transform: none; color: var(--apagado); }
 .dica { margin: 0; font-size: .72rem; line-height: 1.5; color: var(--apagado); max-width: 17rem; }
 
 .etapas ol { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--linha); }
@@ -191,27 +191,27 @@ button { font: inherit; }
   border: 1px solid var(--tinta); border-radius: 2px; font-size: .88rem;
   transition: background-color .2s ease, color .2s ease;
 }
-#montar { background: var(--tinta); color: var(--papel); }
+.montar { background: var(--tinta); color: var(--papel); }
 .acoes button:hover { background: var(--papel-2); color: var(--tinta); }
 .acoes button:focus-visible, .abrir:focus-visible, .fechar:focus-visible { outline: 2px solid var(--destaque); outline-offset: 3px; }
 
 /* ------------------------------------------------------------ palco */
 .palco { position: relative; overflow: hidden; min-width: 0; min-height: 0; }
-#cena {
+.cena {
   position: absolute; inset: 0; width: 100%; height: 100%; display: block;
   touch-action: pan-y; cursor: grab; outline: none;
 }
-#cena:active { cursor: grabbing; }
-.cartao[data-aberto="true"] #cena { touch-action: none; }
-#render-final {
+.cena:active { cursor: grabbing; }
+.cartao[data-aberto="true"] .cena { touch-action: none; }
+.render-final {
   position: absolute; inset: 0; width: 100%; height: 100%;
   object-fit: cover; opacity: 0; pointer-events: none;
   transition: opacity 1.4s ease;
 }
-#render-final.visivel { opacity: 1; }
-#carregando { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; transition: opacity .6s ease; }
-#carregando span { display: block; height: 100%; width: 0; background: var(--tinta); transition: width .3s ease; }
-#carregando.pronto { opacity: 0; }
+.render-final.visivel { opacity: 1; }
+.carregando { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; transition: opacity .6s ease; }
+.carregando span { display: block; height: 100%; width: 0; background: var(--tinta); transition: width .3s ease; }
+.carregando.pronto { opacity: 0; }
 .dica-girar {
   position: absolute; left: 1rem; bottom: .85rem; margin: 0;
   display: flex; align-items: center; gap: .4rem;
@@ -299,7 +299,7 @@ button { font: inherit; }
   .etapas-dentro { width: 100%; padding: .8rem .9rem .9rem; gap: .6rem; }
   .etapas-cabeca { gap: .35rem; }
   .etapas-titulo { font-size: .66rem; }
-  #contagem { font-size: .85rem; }
+  .contagem { font-size: .85rem; }
   .dica { max-width: none; font-size: .68rem; line-height: 1.4; }
   .etapas ol { display: grid; grid-template-columns: 1fr 1fr; column-gap: .9rem; }
   .fase { grid-template-columns: .9rem 1.05rem minmax(0, 1fr); gap: .4rem; padding: .45rem 0; font-size: .8rem; line-height: 1.2; }
@@ -318,5 +318,5 @@ button { font: inherit; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cartao, .cartao-corpo, .etapas-dentro, #render-final, .fase, .fase::after, .abrir-sinal, .fechar, .dica-girar { transition: none !important; }
+  .cartao, .cartao-corpo, .etapas-dentro, .render-final, .fase, .fase::after, .abrir-sinal, .fechar, .dica-girar { transition: none !important; }
 }

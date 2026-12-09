@@ -1,9 +1,11 @@
 // Foto da experiência com Playwright + SwiftShader (WebGL sem GPU).
 //
 // uso: node foto.cjs <url> <saida.png> [js antes da foto] [espera ms] [largura] [altura]
-//   ELEMENTO='.palco' node foto.cjs ...   -> fotografa só esse elemento (palco do card)
+//   ELEMENTO='#solar .palco' node foto.cjs ...   -> fotografa só esse elemento (palco do card)
+//   CARTAO=apto505 node foto.cjs ...             -> espera esse card carregar (padrão: solar)
 //
-// Exemplos (servidor em http://127.0.0.1:5173, ?debug expõe window.__solar, ?aberto abre o card):
+// Exemplos (servidor em http://127.0.0.1:5173, ?debug expõe window.__<id> de cada projeto,
+// ?aberto abre o projeto principal e ?aberto=<id> abre o card desse projeto):
 //   node foto.cjs 'http://127.0.0.1:5173/?debug&aberto' cena.png \
 //     '__solar.tudo(true); __solar.render(0); __solar.poseN(7);' 14000 1400 788
 //   node foto.cjs 'http://127.0.0.1:5173/?debug&aberto' perto.png \
@@ -23,8 +25,9 @@ const { chromium } = require('playwright');
   page.on('console', (m) => logs.push(m.type() + ': ' + m.text()));
   page.on('pageerror', (e) => logs.push('ERRO: ' + e.message));
   await page.goto(url, { waitUntil: 'load' });
-  await page.waitForFunction(() => document.getElementById('carregando')?.classList.contains('pronto'), null, { timeout: 150000 })
-    .catch(() => logs.push('aviso: #carregando não ficou pronto'));
+  const cartao = process.env.CARTAO || 'solar';
+  await page.waitForFunction((id) => document.querySelector(`.cartao[data-projeto="${id}"] .carregando`)?.classList.contains('pronto'), cartao, { timeout: 150000 })
+    .catch(() => logs.push(`aviso: o card ${cartao} não terminou de carregar`));
   if (js) { await page.waitForTimeout(800); await page.evaluate(js); }
   await page.waitForTimeout(+espera);
   if (process.env.ELEMENTO) {

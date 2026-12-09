@@ -3,7 +3,10 @@ Gera as texturas procedurais da experiência 3D (madeira, piso vinílico, tecido
 voil da cortina e pintura das paredes). Todas se repetem sem emenda.
 
 Uso:
-  python texturas.py <pasta de saída>          (normalmente public/texturas)
+  python texturas.py <pasta de saída> [nomes...]   (normalmente public/texturas)
+  Sem nomes, gera todas. Do Solar: madeira, piso, tecido, lona, sarja, voil, pintura.
+  Do 505: espinha (piso em espinha de peixe), zellige, canelado (vidro), granilite
+  (granito, terrazzo e pastilha) e tapete (linhas de contorno).
 
 Para cada material saem dois arquivos:
   <nome>_d.jpg  detalhe em tons de cinza, média 0.5; no shader vira
@@ -210,12 +213,136 @@ def gera_pintura():
     grava_normal('pintura', casca, 0.35)
 
 
-gera_madeira()
-gera_piso()
-gera_tecido()
-gera_lona()
-gera_sarja()
-gera_voil()
-gera_pintura()
+
+# ------------------------------------------------------------------ piso de madeira em espinha de peixe
+def gera_espinha():
+    """Réguas de largura 1 e comprimento 5, a 45°: o ladrilho tem 5√2 larguras de
+    lado e as fileiras em zigue-zague correm ao longo de v (no shader, use giro
+    para virar a fileira). Rede da espinha: T1 = (1, 1), T2 = (5, -5)."""
+    n = 1024
+    L = 5
+    lado = L * np.sqrt(2)
+    v, u = np.mgrid[0:n, 0:n].astype(np.float64) / n * lado
+    x = (u + v) / np.sqrt(2)
+    y = (v - u) / np.sqrt(2)
+    ident = np.full((n, n), -1)
+    ao_longo = np.zeros((n, n))
+    atraves = np.zeros((n, n))
+    for b in range(-8, 9):
+        xp, yp = x - L * b, y + L * b
+        # régua deitada: [0, L) x [0, 1)
+        a = np.floor(yp)
+        xx = xp - a
+        ok = (ident < 0) & (xx >= 0) & (xx < L)
+        ident[ok] = (np.mod(a, L) * 2)[ok]
+        ao_longo[ok] = xx[ok]
+        atraves[ok] = (yp - a)[ok]
+        # régua em pé: [L, L+1) x [1-L, 1)
+        a = np.floor(xp - L)
+        yy = yp - a
+        ok = (ident < 0) & (yy >= 1 - L) & (yy < 1)
+        ident[ok] = (np.mod(a, L) * 2 + 1)[ok]
+        ao_longo[ok] = (yy - (1 - L))[ok]
+        atraves[ok] = (xp - a - L)[ok]
+    gw, hw = madeira(1024, 91, aneis=26)
+    rng = np.random.default_rng(17)
+    tom = rng.normal(0, 0.55, 2 * L)
+    desloc = rng.integers(0, 1024, (2 * L, 2))
+    ident = np.clip(ident, 0, 2 * L - 1)
+    # veio ao longo da régua: o mapa da madeira tem o veio ao longo das linhas
+    lin = ((ao_longo / L) * 1024 * 0.9 + desloc[ident, 0]).astype(int) % 1024
+    col = (atraves * 1024 * 0.18 + desloc[ident, 1]).astype(int) % 1024
+    g = gw[lin, col] + tom[ident]
+    h = hw[lin, col] * 0.6
+    junta = np.minimum.reduce([ao_longo, L - ao_longo, atraves * 4, (1 - atraves) * 4])
+    sulco = np.exp(-(junta / 0.035) ** 2)
+    g = g - 2.2 * sulco + campo(n, 2, 2, 19) * 0.2
+    h = h - 2.6 * sulco
+    grava_detalhe('espinha', normaliza(g, desvio=0.16))
+    grava_normal('espinha', h, 2.2)
+
+
+# ------------------------------------------------------------------ zellige (azulejo artesanal vertical)
+def gera_zellige():
+    """Peças em pé (1 x 4), juntas alinhadas, superfície ondulada e tom de cada peça
+    um pouco diferente: 8 colunas e 2 fileiras por ladrilho."""
+    n = 1024
+    col, fil = 8, 2
+    x, y = coords(n)
+    cx, cy = x * col, y * fil
+    i, j = np.floor(cx), np.floor(cy)
+    fx, fy = cx - i, cy - j
+    rng = np.random.default_rng(23)
+    tom = rng.normal(0, 1, (fil, col))
+    pid = (j.astype(int) % fil, i.astype(int) % col)
+    ond = campo(n, 18, 6, 24) + 0.5 * campo(n, 40, 14, 25)
+    borda = np.minimum.reduce([fx * 4, (1 - fx) * 4, fy, 1 - fy])   # em larguras de peça
+    junta = np.exp(-(borda / 0.035) ** 2)
+    canto = np.clip(1 - borda / 0.12, 0, 1) ** 2                    # bordas arredondadas
+    g = 0.55 * tom[pid] + 0.35 * ond - 1.6 * junta
+    h = 0.8 * ond - 1.8 * junta - 0.8 * canto
+    grava_detalhe('zellige', normaliza(g, desvio=0.16))
+    grava_normal('zellige', h, 2.0)
+
+
+# ------------------------------------------------------------------ vidro canelado (caneluras verticais)
+def gera_canelado():
+    n = 1024
+    filetes = 32
+    x, y = coords(n)
+    f = (x * filetes) % 1
+    perfil = np.sqrt(np.clip(1 - (2 * f - 1) ** 2, 0, 1))          # meia cana
+    g = 0.8 * perfil - 0.9 * np.exp(-((np.minimum(f, 1 - f)) / 0.03) ** 2) + 0.05 * campo(n, 3, 3, 31)
+    grava_detalhe('canelado', normaliza(g, desvio=0.15))
+    grava_normal('canelado', perfil * 6, 2.0)
+
+
+# ------------------------------------------------------------------ granilite: granito, terrazzo e pastilha
+def gera_granilite():
+    """Fundo claro com grãos de vários tamanhos (escuros), como o granito da bancada,
+    a cuba de terrazzo e o piso do banho."""
+    n = 1024
+    rng = np.random.default_rng(37)
+    g = np.zeros((n, n), np.float32)
+    for raio, qtd, valor in ((1.2, 9000, -1.0), (2.2, 2500, -0.9), (3.5, 700, -0.8), (5.5, 160, -0.7)):
+        img = np.zeros((n + 40, n + 40), np.float32)
+        pts = rng.uniform(0, n, (qtd, 2))
+        for px, py in pts:
+            r = raio * rng.uniform(0.6, 1.4)
+            cv2.ellipse(img, (int(px) + 20, int(py) + 20), (max(1, int(r)), max(1, int(r * rng.uniform(0.5, 1)))),
+                        rng.uniform(0, 180), 0, 360, float(valor * rng.uniform(0.6, 1.2)), -1, cv2.LINE_AA)
+        # dobra as bordas para repetir sem emenda
+        img[20:40] += img[n + 20:n + 40]; img[n:n + 20] += img[0:20]
+        img[:, 20:40] += img[:, n + 20:n + 40]; img[:, n:n + 20] += img[:, 0:20]
+        g += img[20:n + 20, 20:n + 20]
+    g = g + 0.08 * campo(n, 6, 6, 38)
+    grava_detalhe('granilite', normaliza(g, desvio=0.14))
+    grava_normal('granilite', g * 0.3, 0.6)
+
+
+# ------------------------------------------------------------------ tapete: linhas de contorno (desenho do tapete da sala)
+def gera_tapete():
+    n = 1024
+    f = campo(n, 2.2, 2.2, 47) + 0.35 * campo(n, 4, 4, 48)
+    k = 3.2
+    d = np.abs(((f * k) % 1) - 0.5)                               # 0.5 = sobre a linha
+    gy, gx = np.gradient(f * k)
+    larg = np.hypot(gx, gy) * 2.2 + 1e-6
+    linha = np.clip(1 - (0.5 - d) / larg, 0, 1)
+    pelo = campo(n, 220, 220, 49)
+    g = 0.5 + 0.48 * linha + 0.03 * pelo
+    g = np.clip(g, 0, 1)
+    cv2.imwrite(os.path.join(OUT, 'tapete_d.jpg'), (g * 255 + 0.5).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 88])
+    grava_normal('tapete', pelo * 0.3 + linha * 0.8, 1.0)
+
+
+GERADORES = {
+    'madeira': gera_madeira, 'piso': gera_piso, 'tecido': gera_tecido, 'lona': gera_lona,
+    'sarja': gera_sarja, 'voil': gera_voil, 'pintura': gera_pintura,
+    'espinha': gera_espinha, 'zellige': gera_zellige, 'canelado': gera_canelado,
+    'granilite': gera_granilite, 'tapete': gera_tapete,
+}
+for nome in (sys.argv[2:] or GERADORES):
+    GERADORES[nome]()
 for f in sorted(os.listdir(OUT)):
     print(f'{f:16s} {os.path.getsize(os.path.join(OUT, f)) / 1024:7.1f} KB')

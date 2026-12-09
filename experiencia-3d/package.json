@@ -1,5 +1,5 @@
 {
-  "name": "experiencia-3d-solar",
+  "name": "experiencia-3d",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "modelo": "gltf-transform meshopt modelo/solar-raw.glb public/modelos/solar.glb"
+    "modelo": "npm run modelo:solar && npm run modelo:505",
+    "modelo:solar": "gltf-transform meshopt modelo/solar-raw.glb public/modelos/solar.glb",
+    "modelo:505": "gltf-transform meshopt modelo/505-raw.glb public/modelos/505.glb"
   },
   "dependencies": {
     "n8ao": "^2.1.1",

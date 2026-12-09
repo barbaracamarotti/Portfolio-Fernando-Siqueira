@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#ebe6e1">
   <title>Fernando Siqueira | Arquitetura e interiores</title>
   <meta name="description" content="Portfólio de Fernando Siqueira, arquitetura e interiores. Projetos em 3D que se montam fase a fase.">
-  <meta name="claude:search" content="Portfólio de arquitetura e interiores em uma página, minimalista e editorial: o nome do arquiteto com um pendente 3D aceso ao lado, um texto curto e os projetos em cards. Cada card mostra a maquete 3D pronta, que gira e volta sozinha; aberto, vira a experiência em que o visitante liga e desliga as fases do projeto (layout, marcenaria, cores, mobiliário, iluminação, decoração, resultado) e vê o quarto se montar até o render final.">
+  <meta name="claude:search" content="Portfólio de arquitetura e interiores em uma página, minimalista e editorial: o nome do arquiteto com um pendente 3D aceso ao lado, um texto curto e os projetos em cards. Cada card mostra a maquete 3D pronta, que gira e volta sozinha; aberto, vira a experiência em que o visitante liga e desliga as fases do projeto (layout, marcenaria, cores, mobiliário, iluminação, decoração, resultado) e vê o ambiente se montar até o render final.">
   <script>try { if (localStorage.getItem('tema') === 'escuro') document.documentElement.dataset.tema = 'escuro'; } catch (e) {}</script>
   <link rel="stylesheet" href="./src/estilo.css">
 </head>
@@ -28,15 +28,15 @@
   <main class="projetos" id="projetos">
     <div class="secao">
       <h2>Projetos</h2>
-      <span>01</span>
+      <span>02</span>
     </div>
 
-    <article class="cartao" id="solar" data-aberto="false" aria-labelledby="solar-titulo">
+    <article class="cartao" id="solar" data-projeto="solar" data-aberto="false" aria-labelledby="solar-titulo">
       <div class="cartao-corpo">
         <nav class="etapas" aria-label="Fases do projeto Solar" inert>
           <div class="etapas-dentro">
             <div class="etapas-cabeca">
-              <p class="etapas-titulo">Fases do projeto <span id="contagem">0 de 7</span></p>
+              <p class="etapas-titulo">Fases do projeto <span class="contagem">0 de 7</span></p>
               <p class="dica">Observe o progresso do projeto e faça novas combinações de fases clicando nos botões.</p>
             </div>
             <ol>
@@ -49,17 +49,17 @@
               <li><button type="button" class="fase" data-cat="7" aria-pressed="false"><span class="marca" aria-hidden="true"></span><span class="num">07</span><span class="rotulo">Resultado</span><span class="acao" aria-hidden="true"></span></button></li>
             </ol>
             <div class="acoes">
-              <button type="button" id="montar">Montar tudo</button>
-              <button type="button" id="limpar">Recomeçar</button>
+              <button type="button" class="montar">Montar tudo</button>
+              <button type="button" class="limpar">Recomeçar</button>
             </div>
           </div>
         </nav>
         <div class="palco">
-          <canvas id="cena" aria-label="Maquete 3D do dormitório Solar"></canvas>
-          <img id="render-final" src="./renders/solar-24.jpg" alt="Render final do dormitório Solar: cama, bancada em L, painel ripado e pendente aceso" decoding="async">
-          <div id="carregando" role="status"><span></span></div>
-          <p class="dica-girar" id="dica-girar" aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v4h-4" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>arraste para girar</p>
-          <button type="button" class="fechar" id="fechar">Fechar <span aria-hidden="true">×</span></button>
+          <canvas class="cena" aria-label="Maquete 3D do dormitório Solar"></canvas>
+          <img class="render-final" src="./renders/solar-24.jpg" alt="Render final do dormitório Solar: cama, bancada em L, painel ripado e pendente aceso" decoding="async">
+          <div class="carregando" role="status"><span></span></div>
+          <p class="dica-girar" aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v4h-4" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>arraste para girar</p>
+          <button type="button" class="fechar">Fechar <span aria-hidden="true">×</span></button>
         </div>
       </div>
       <footer class="carimbo">
@@ -72,7 +72,52 @@
           <span>2,44 × 3,09 m</span>
           <small>pé-direito 2,52 m</small>
         </div>
-        <button type="button" class="abrir" id="abrir" aria-expanded="false" aria-controls="solar"><span class="abrir-texto">Abrir projeto</span><span class="abrir-sinal" aria-hidden="true"></span></button>
+        <button type="button" class="abrir" aria-expanded="false" aria-controls="solar"><span class="abrir-texto">Abrir projeto</span><span class="abrir-sinal" aria-hidden="true"></span></button>
+      </footer>
+    </article>
+
+    <article class="cartao" id="apto505" data-projeto="apto505" data-aberto="false" aria-labelledby="apto505-titulo">
+      <div class="cartao-corpo">
+        <nav class="etapas" aria-label="Fases do projeto Apartamento 505" inert>
+          <div class="etapas-dentro">
+            <div class="etapas-cabeca">
+              <p class="etapas-titulo">Fases do projeto <span class="contagem">0 de 7</span></p>
+              <p class="dica">Observe o progresso do projeto e faça novas combinações de fases clicando nos botões.</p>
+            </div>
+            <ol>
+              <li><button type="button" class="fase" data-cat="1" aria-pressed="false"><span class="marca" aria-hidden="true"></span><span class="num">01</span><span class="rotulo">Layout</span><span class="acao" aria-hidden="true"></span></button></li>
+              <li><button type="button" class="fase" data-cat="2" aria-pressed="false"><span class="marca" aria-hidden="true"></span><span class="num">02</span><span class="rotulo">Marcenaria</span><span class="acao" aria-hidden="true"></span></button></li>
+              <li><button type="button" class="fase" data-cat="3" aria-pressed="false"><span class="marca" aria-hidden="true"></span><span class="num">03</span><span class="rotulo">Cores e revestimentos</span><span class="acao" aria-hidden="true"></span></button></li>
+              <li><button type="button" class="fase" data-cat="4" aria-pressed="false"><span class="marca" aria-hidden="true"></span><span class="num">04</span><span class="rotulo">Mobiliário</span><span class="acao" aria-hidden="true"></span></button></li>
+              <li><button type="button" class="fase" data-cat="5" aria-pressed="false"><span class="marca" aria-hidden="true"></span><span class="num">05</span><span class="rotulo">Iluminação</span><span class="acao" aria-hidden="true"></span></button></li>
+              <li><button type="button" class="fase" data-cat="6" aria-pressed="false"><span class="marca" aria-hidden="true"></span><span class="num">06</span><span class="rotulo">Decoração</span><span class="acao" aria-hidden="true"></span></button></li>
+              <li><button type="button" class="fase" data-cat="7" aria-pressed="false"><span class="marca" aria-hidden="true"></span><span class="num">07</span><span class="rotulo">Resultado</span><span class="acao" aria-hidden="true"></span></button></li>
+            </ol>
+            <div class="acoes">
+              <button type="button" class="montar">Montar tudo</button>
+              <button type="button" class="limpar">Recomeçar</button>
+            </div>
+          </div>
+        </nav>
+        <div class="palco">
+          <canvas class="cena" aria-label="Maquete 3D do Apartamento 505"></canvas>
+          <img class="render-final" src="./renders/505-05.jpg" alt="Render final do Apartamento 505: estar com sofá verde-oliva e paredes bordô, cozinha bordô com vidro canelado e LED" decoding="async">
+          <div class="carregando" role="status"><span></span></div>
+          <p class="dica-girar" aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v4h-4" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>arraste para girar</p>
+          <button type="button" class="fechar">Fechar <span aria-hidden="true">×</span></button>
+        </div>
+      </div>
+      <footer class="carimbo">
+        <span class="carimbo-num">02</span>
+        <div class="carimbo-titulo">
+          <h3 id="apto505-titulo">Apartamento 505</h3>
+          <small>Estar, jantar, cozinha, dormitório e banho</small>
+        </div>
+        <div class="carimbo-medidas">
+          <span>27,8 m² de piso</span>
+          <small>pé-direito 2,39 m</small>
+        </div>
+        <button type="button" class="abrir" aria-expanded="false" aria-controls="apto505"><span class="abrir-texto">Abrir projeto</span><span class="abrir-sinal" aria-hidden="true"></span></button>
       </footer>
     </article>
   </main>
