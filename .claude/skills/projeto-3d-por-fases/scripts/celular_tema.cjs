@@ -1,0 +1,54 @@
+// Celular (iPhone 13) e tema claro/escuro.
+//
+// uso: node celular_tema.cjs [url=http://127.0.0.1:5173/] [pasta das fotos=.]
+//
+// No celular: capa do card, card aberto cabendo na tela sem o painel rolar.
+// No celular e no computador: tocar na lâmpada liga o tema escuro, e ele continua
+// depois de recarregar. A lâmpada balança: toque por coordenada (o Playwright
+// recusa elemento "instável").
+const { chromium, devices } = require('playwright');
+const path = require('path');
+const URL0 = process.argv[2] || 'http://127.0.0.1:5173/';
+const PASTA = process.argv[3] || '.';
+const pronto = (p) => p.waitForFunction(() => document.getElementById('carregando').classList.contains('pronto'), null, { timeout: 150000 });
+
+(async () => {
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  for (const [nome, opcoes] of [['cel', devices['iPhone 13']], ['desk', { viewport: { width: 1440, height: 900 } }]]) {
+    const ctx = await b.newContext(opcoes);
+    const p = await ctx.newPage();
+    const logs = [];
+    p.on('pageerror', (e) => logs.push('ERRO: ' + e.message));
+    await p.goto(URL0);
+    await pronto(p);
+    await p.waitForFunction(() => document.querySelector('.interruptor.pronto'), null, { timeout: 60000 });
+    await p.waitForTimeout(1500);
+    await p.screenshot({ path: path.join(PASTA, `${nome}-claro.png`) });
+
+    const r = await p.evaluate(() => { const q = document.querySelector('.interruptor').getBoundingClientRect(); return { x: q.x + q.width / 2, y: q.y + q.height / 2 }; });
+    if (nome === 'cel') await p.touchscreen.tap(r.x, r.y); else await p.mouse.click(r.x, r.y);
+    await p.waitForTimeout(3000);
+    console.log(nome, 'tema:', await p.evaluate(() => document.documentElement.dataset.tema), '|', await p.getAttribute('.interruptor', 'aria-label'));
+    await p.screenshot({ path: path.join(PASTA, `${nome}-escuro.png`) });
+
+    if (nome === 'cel') {
+      await p.evaluate(() => document.querySelector('.cartao').scrollIntoView({ block: 'center' }));
+      await p.waitForTimeout(5000);
+      await p.screenshot({ path: path.join(PASTA, 'cel-capa.png') });
+      await p.tap('#abrir');
+      await p.waitForTimeout(9000);
+      console.log('cel card aberto: topo', await p.evaluate(() => Math.round(document.querySelector('.cartao').getBoundingClientRect().top)),
+        'base', await p.evaluate(() => Math.round(document.querySelector('.cartao').getBoundingClientRect().bottom)),
+        'janela', await p.evaluate(() => innerHeight),
+        'painel rola (px):', await p.evaluate(() => { const e = document.querySelector('.etapas-dentro') || document.querySelector('.etapas'); return e.scrollHeight - e.clientHeight; }));
+      await p.screenshot({ path: path.join(PASTA, 'cel-aberto.png') });
+    }
+
+    await p.reload();
+    await pronto(p);
+    console.log(nome, 'depois de recarregar:', await p.evaluate(() => document.documentElement.dataset.tema));
+    console.log(logs.join('\n') || `${nome}: sem erros na página`);
+    await ctx.close();
+  }
+  await b.close();
+})();

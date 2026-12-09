@@ -1,0 +1,245 @@
+---
+name: projeto-3d-por-fases
+description: Processo completo, passo a passo, para levar um projeto de interiores do SketchUp e do Lumion para o portfólio do Fernando Siqueira como maquete 3D que se monta por fases (01 Layout, 02 Marcenaria, 03 Cores e revestimentos, 04 Mobiliário, 05 Iluminação, 06 Decoração, 07 Resultado) e termina no ângulo exato do render do Lumion, como foi feito no projeto Solar. Use ao adicionar um projeto novo ao site (505, Arena 10 ou outro), ao converter um .dae do SketchUp para a web, ao criar texturas procedurais, ao acertar a luz do dia ou da noite, ao calibrar câmera, cor, saturação e luz contra um render, ao revisar objetos de perto, ao mexer na página inicial, nos cards ou nas fases, e ao testar ou publicar a prévia.
+---
+
+# Projeto 3D por fases: o processo do Solar
+
+O visitante abre o card do projeto e liga ou desliga as fases da entrega. A maquete branca
+se monta, ganha cor, móveis, luz e decoração. Em **07 Resultado**, a câmera para no ângulo
+exato de um render do Lumion e a imagem aparece por cima. O fotorrealismo vem do render.
+O 3D é o "desenho vivo" do processo, mas foi calibrado para chegar o mais perto possível
+do render, para a troca ser suave.
+
+O código fica em `experiencia-3d/`. Há um README com o estado atual e os ajustes rápidos.
+Este guia é o **processo**: a ordem das etapas, as decisões tomadas, os números que
+funcionaram e os erros que já custaram tempo.
+
+## Regras que valem sempre
+
+- **O repositório é público.** Não entram no git o `.dae`, o `.skp`, o arquivo do Lumion
+  (`.ls12`) nem as texturas de terceiros (Poliigon, imagens embutidas no Lumion, texturas do
+  SketchUp). Arquivos de entrada ficam em `experiencia-3d/modelo/` (ignorada pelo git) ou
+  no scratchpad. Os renders do próprio escritório podem entrar em `public/renders/`.
+- **Tudo em português**: interface, comentários, README e mensagens de commit.
+- **Na peça, nada de texto descritivo**, a não ser que o usuário peça. Só os nomes das
+  fases e a dica em letras miúdas.
+- Commit e push só no ramo de desenvolvimento da sessão. Pull request só se pedirem.
+- **Compare sempre com o render final.** Toda mudança de cor, luz ou material é conferida
+  no enquadramento do render (pose 7), lado a lado e por números.
+- Nada de dados pessoais do usuário em arquivos ou serviços externos.
+
+## As etapas
+
+| # | Etapa | Ferramenta | Guia |
+|---|---|---|---|
+| 1 | Briefing: o que pedir ao arquiteto | mensagem pronta | `referencias/briefing.md` |
+| 2 | Inspecionar o `.dae` (nós, materiais, triângulos) | `scripts/inspeciona_dae.py`, `scripts/arvore_dae.py` | `referencias/conversao.md` |
+| 3 | Mapa de peças: categoria, animação e papel de material | tabela | `referencias/conversao.md` |
+| 4 | Converter para `.glb` e comprimir | `ferramentas/converter.py`, `npm run modelo` | `referencias/conversao.md` |
+| 5 | Modelar em código o que não veio no arquivo | `criaParedes`, `criaLeds`, `PUXADORES` | `referencias/cena-e-animacao.md` |
+| 6 | Montagem por fases: animações e ritmo | `aplica`, `organiza`, `DURACAO` | `referencias/cena-e-animacao.md` |
+| 7 | Texturas procedurais e triplanar | `ferramentas/texturas.py`, `TEXTURA` | `referencias/texturas-e-luz.md` |
+| 8 | Luz do dia: sol pela cortina | `SOL`, sombras fantasmas, voil | `referencias/texturas-e-luz.md` |
+| 9 | Câmera exata do render | `scripts/camera_pnp.py` | `referencias/calibracao.md` |
+| 10 | Luz da etapa 05 calibrada contra o render | `scripts/luz.sh`, `scripts/regioes.py` | `referencias/calibracao.md` |
+| 11 | Objetos de perto e conferência detalhada | `scripts/foto.cjs` | `referencias/calibracao.md` |
+| 12 | Navegação, página inicial, card e tema | `main.js`, `lampada.js` | `referencias/pagina-inicial.md` |
+| 13 | Testes, build, prévia e commit | `scripts/fluxo_card.cjs`, `ferramentas/previa.mjs` | `referencias/testes-e-publicacao.md` |
+
+Os valores exatos do Solar, que servem de ponto de partida para o próximo projeto, estão em
+`referencias/solar-valores.md`. Os problemas já resolvidos, com sintoma, causa e correção,
+estão em `referencias/armadilhas.md`. Leia esse arquivo antes de depurar qualquer coisa.
+
+## Resumo de cada etapa
+
+**1. Briefing.** Pedir ao arquiteto:
+- o modelo do SketchUp exportado em Collada (`.dae`) com "Exportar texturas", **zipado**;
+- todos os renders finais do Lumion na resolução máxima;
+- as versões do SketchUp e do Lumion;
+- se possível, o arquivo do Lumion.
+
+O `.skp` de versões novas (SketchUp 2026) não abre nos conversores. Por isso o `.dae` é a
+entrada principal. No Solar, o `.skp` tinha 352 MB e o `.dae` zipado caiu de 43 MB para 9 MB.
+Escolha com o usuário qual render será o "resultado". No Solar foi o `solar-24`, que mostra
+a bancada, o ripado, a cama, a cortina e o pendente.
+
+**2–3. Inspeção e mapa de peças.**
+- **Tags (camadas) não chegam no `.dae`.** As categorias saem dos nomes dos nós
+  (`group_44`, `SketchUp_Instance_23`) e da posição de cada um.
+- Monte a tabela peça → nó → categoria (1–6) → animação → papéis de material.
+- As cores do SketchUp são provisórias, porque os materiais finais estão no Lumion. As cores
+  da web saem do render, por amostragem.
+- Anote o que **não existe** no arquivo e terá de ser feito em código. No Solar foram as
+  paredes com o barrado, as folhas das portas, as fitas de LED e os puxadores. O ripado veio
+  do arquivo: a entrada ripa a ripa é efeito do shader.
+
+**4. Conversão.** O `converter.py` faz o seguinte:
+- passa de polegadas com Z para cima para metros com Y para cima, com a origem no centro do
+  piso do ambiente;
+- separa uma peça por nó e dá a cada material um papel (`laca`, `madeira`, `piso`,
+  `terracota`, `cromo`, `lencol`...);
+- solda os vértices e tira as faces duplicadas (o SketchUp exporta frente e verso);
+- simplifica só o que é pesado e não tem detalhe fino;
+- grava no `.glb` os metadados de cada peça (`cat`, `anim`, `parede`, `eixo`, `suave`).
+
+Depois vem `npm run modelo`, que usa `gltf-transform meshopt`. **Nunca use `optimize`**: ele
+junta materiais iguais e os nomes de papel se perdem. No Solar, 566 mil triângulos e 43 MB
+viraram 127 mil triângulos e 0,75 MB.
+
+Não simplifique tecidos de cama, pendente nem gaveteiro: a simplificação apaga frentes
+finas e faz o lençol atravessar o edredom. Use limites por material (`alvos`) em objetos com
+detalhe, como teclado, ponteiros e folhas.
+
+**5. O que falta, em código.**
+- Paredes recriadas como caixas, com aberturas medidas e barrado. Elas se dissolvem quando
+  a câmera está do lado de fora.
+- Folhas de porta e fitas de LED (com `RectAreaLight`).
+- Puxadores posicionados por raio a partir de pixels do render.
+
+**6. Montagem.**
+- Cada peça fica num pivô com âncora (base, topo ou lateral) e recebe uma animação: `sobe`,
+  `piso`, `desce`, `cai`, `desliza`, `pousa`, `gira`, `pendura`, `cortina`, `led`, `ripado`,
+  `surge`, `batente`.
+- O atraso de cada peça dentro da fase sai de `organiza()`, e a duração da fase de `DURACAO`.
+- A fase 03 é uma **onda de cor**: o branco da maquete vira a cor do projeto. Até a 02,
+  tudo é maquete branca.
+
+**7. Texturas.**
+- O modelo não tem UV. As texturas vêm por **projeção triplanar** em metros, no shader
+  `onBeforeCompile` do `material()`.
+- As texturas são **procedurais**: o `texturas.py` gera ruído periódico por FFT para
+  madeira, piso em réguas, tecido, lona, sarja, voil e pintura, cada uma com um mapa de
+  detalhe e um de normal.
+- Os sites de textura costumam estar bloqueados e as texturas de terceiros não podem ir
+  para o repositório público.
+- O arquivo do Lumion serve só de referência de trama e de cor. Use
+  `scripts/lumion_varre.py` para ver o que tem dentro, mas não copie nada dele.
+
+**8. Luz do dia** (fases 01–04):
+- `DirectionalLight` como sol entrando pela janela, com sombras PCF;
+- **sombras fantasmas** (camada 1) de paredes, teto, janela e cortina, que seguram o sol
+  mesmo com a parede visível dissolvida;
+- o voil deixa passar cerca de 70% do sol (dither no `customDepthMaterial`);
+- `RectAreaLight` na janela, luz rebatida, céu (Hemisphere) e `RoomEnvironment`.
+
+**9. Câmera do render.**
+- Case de 8 a 12 pontos nítidos entre o render (pixel) e o modelo (metros): quinas de
+  armário, cantos de janela, ponta do ripado.
+- Rode o `solvePnP` varrendo o campo de visão vertical (`scripts/camera_pnp.py`). No Solar o
+  erro médio ficou em torno de 5 px.
+- O resultado vira a pose 7. Confira com o render a 50% de opacidade por cima.
+
+**10. Luz da etapa 05 contra o render.** Este é o laço que deu precisão:
+1. tirar uma foto da cena na pose 7, com o render escondido (`__solar.render(0)`), no mesmo
+   tamanho e recorte do render;
+2. comparar região a região, em RGB, luminância e saturação, com `scripts/regioes.py`;
+3. mudar um parâmetro de `NOITE` por vez com `scripts/luz.sh` e repetir até a luminância e a
+   saturação gerais e das regiões principais baterem.
+
+No Solar, o geral fechou em luminância 128 contra 122 e saturação 83 contra 80. A
+calibração seguiu o render, e não só a impressão de uma rodada: o usuário primeiro achou
+"saturado demais" e depois "pálido, o render é mais alaranjado". Mapeamento de tons
+**Neutral**: o ACES estoura e o AgX lava a cor.
+
+**11. Objetos de perto.**
+- Fotografe cada objeto pequeno de perto: relógio, pendente, notebook, livros, planta,
+  gavetas e maçanetas.
+- O que vem do 3D Warehouse costuma ter esfera duplicada, face invertida, imagem no lugar de
+  geometria (o mostrador do relógio) ou miolo de livro com a cor da capa. Corrija no
+  conversor (papéis, `alvos`, `faces_de_fora`) ou em código (`criaMostrador`).
+
+**12. Página e card.**
+- A capa do card é a maquete pronta, que só gira (sem deslocar nem aproximar).
+- 5 s depois de largada, ela volta à pose em ease in-out de 18 quadros (contados a 30 qps).
+- O card abre no lugar. As fases são caixas de seleção com "+ incluir" e "− retirar" e uma
+  linha de progresso, mais a dica em letras miúdas.
+- A abertura tem o pendente do projeto ao lado do nome. Tocar nele apaga a luz e liga o
+  tema escuro.
+- Com o card aberto, a navegação é livre: girar, deslocar, roda na direção do cursor,
+  W A S D e duplo clique.
+
+**13. Testes e publicação.**
+- Playwright com SwiftShader, que é lento: esperas longas e viewport menor.
+- Testes do fluxo completo do card, do celular (iPhone 13) e do tema.
+- `npx vite build`, depois `node ferramentas/previa.mjs`, que embute o `.glb` em base64
+  porque o servidor de artefatos não serve `.glb`.
+- Publicação com `publish_files` em modo `replace`, listando os arquivos reais de
+  `dist-previa`.
+- Commit e push.
+
+## Scripts (`scripts/`)
+
+Os scripts Python precisam de numpy e opencv (`pip install numpy opencv-python-headless`).
+Rode com `python -I`. Os scripts Node precisam de Playwright, que já vem instalado na
+sessão em nuvem.
+
+| Script | Para quê |
+|---|---|
+| `inspeciona_dae.py <dae>` | resumo do `.dae`: imagens, materiais, triângulos, maiores nós, câmeras |
+| `arvore_dae.py <dae> [prof]` | árvore de nós com caixa em cm, triângulos e materiais |
+| `lumion_varre.py <ls12> <pasta>` | nomes de materiais, imagens e DDS dentro do arquivo do Lumion (só para olhar) |
+| `camera_pnp.py <pontos.json>` | câmera do render por `solvePnP` (exemplo: `exemplos/solar-pontos.json`) |
+| `foto.cjs <url> <saida> [js] [espera] [w] [h]` | foto da experiência em qualquer estado (`ELEMENTO='.palco'` recorta o palco) |
+| `compara.py <ref> <cena> <saida> [pilha\|lado\|mistura]` | render e cena juntos para comparar a olho |
+| `regioes.py <cena> <ref> <regioes.json>` | tabela de RGB, luminância e saturação por região (exemplo: `exemplos/solar-regioes.json`) |
+| `luz.sh <nome> "<js>"` | uma rodada do laço de luz: foto, tabela e comparação |
+| `fluxo_card.cjs [url] [pasta]` | teste do card: capa, giro, volta, abrir, montar tudo, render, Esc |
+| `celular_tema.cjs [url] [pasta]` | teste no iPhone 13 e do tema escuro pela lâmpada |
+
+O conversor (`experiencia-3d/ferramentas/converter.py`), as texturas
+(`ferramentas/texturas.py`) e a prévia (`ferramentas/previa.mjs`) ficam no projeto.
+
+## Como foi no Solar (linha do tempo)
+
+Serve para prever as rodadas de ajuste do próximo projeto.
+
+1. **Plano.** Foram apresentadas as opções (embed, `<model-viewer>`, Three.js, 360,
+   splatting) e três caminhos: A (renders em camadas), B (3D completo) e C (híbrido). Foi
+   escolhido o **C**, com o Solar como piloto.
+2. **Arquivos.** O `.skp` era grande demais. O `.dae` zipado e os 8 renders bastaram.
+3. **Primeira versão.** Peças separadas por fase e maquete branca. Paredes, folhas de
+   porta e LEDs feitos em código, ripado entrando ripa a ripa, câmera do render casada por
+   `solvePnP` e fluxo "Montar tudo" até o render.
+4. **"Render muito baixo, sem textura"** (rodada de realismo). Entraram as texturas
+   procedurais em tudo (madeiras também), o sol pela cortina, a cama sem simplificação,
+   separada por partes, e o fim dos travesseiros se atravessando.
+5. **Arquivo do Lumion.** Serviu só de referência: as tramas de lona e sarja e o nome dos
+   materiais. Ajustes da rodada:
+   - a lâmpada "estourando": menos emissivo e bloom com limiar 1,5;
+   - a cortina "grossa demais, é um véu": voil com transparência no shader;
+   - comparação constante com o render.
+6. **Objetos de perto:**
+   - notebook "na mesma linha da mesa";
+   - relógio sem mostrador;
+   - pendente com formato estranho, por causa de uma esfera duplicada;
+   - cores saturadas.
+7. **"Falta uma porta"** (as frentes do gaveteiro, apagadas pela simplificação). "Mais
+   alaranjada, está pálida": a etapa 05 foi calibrada região por região contra o render
+   24. Navegação "presa num eixo": virou navegação livre.
+8. **Página inicial:** nome, pendente, texto, eixos de prancha, card com capa girável e
+   fases redesenhadas. Depois, abertura mais curta e lâmpada que apaga e liga o tema escuro.
+
+## Projeto novo: lista de conferência
+
+- [ ] Arquivos recebidos: `.dae` zipado, renders, versões. Render do resultado escolhido.
+- [ ] `.dae` inspecionado e tabela de peças feita, incluindo o que falta modelar.
+- [ ] Conversor adaptado (centro do ambiente, `PIECES`, `role()`, `SUAVES`, alvos) e
+      `.glb` abaixo de cerca de 1 MB.
+- [ ] Paredes, aberturas, barrado, portas e LEDs em código, com as medidas do modelo.
+- [ ] Animações e ritmo de cada fase, com a pose de câmera de cada fase.
+- [ ] Paleta amostrada do render, texturas atribuídas por papel.
+- [ ] Luz do dia com sombras fantasmas. Cortina, se houver, como voil.
+- [ ] Pose 7 por `solvePnP`, conferida com sobreposição a 50%.
+- [ ] Etapa 05 calibrada com `regioes.py` (geral e regiões principais a ±10 de luminância
+      e saturação).
+- [ ] Objetos de perto revisados um por um.
+- [ ] Capa do card (pose `capa`), fluxo do card, celular e tema testados.
+- [ ] README atualizado, build, prévia publicada, commit e push.
+
+**O código hoje é do Solar.** `main.js` tem `SALA`, `PALETA`, `POSES`, `organiza()`,
+`criaParedes()`, `criaLeds()` e `PUXADORES` do Solar, e o `converter.py` tem `PIECES` e
+`role()` do Solar. Ao entrar o segundo projeto, separe esses dados num arquivo por projeto
+(por exemplo, `src/projetos/solar.js` e `ferramentas/projetos/solar.py`) e faça o card
+receber o projeto como parâmetro. Use um renderizador só: renderiza apenas o card visível
+ou aberto. Os detalhes estão em `referencias/cena-e-animacao.md`.

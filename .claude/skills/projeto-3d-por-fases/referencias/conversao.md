@@ -1,0 +1,167 @@
+# 2–4. Inspeção do .dae, mapa de peças e conversão
+
+## Ambiente Python
+
+```bash
+python3 -m venv "$SCRATCH/venv"     # SCRATCH = pasta temporária da sessão
+"$SCRATCH/venv/bin/pip" install numpy trimesh fast-simplification networkx scipy opencv-python-headless
+```
+
+- `networkx` é obrigatório para o `smooth_shade` do trimesh.
+- `opencv` é usado pela câmera (`solvePnP`), pelas texturas e pelas comparações.
+- Rode tudo que lê arquivos baixados com `python -I`.
+- Nomes com acento (ex.: `GABRIELA DORMITÓRIO.dae`) podem vir com outra normalização
+  Unicode. Use glob (`model-in/*.dae`) em vez de digitar o nome.
+
+## 2. Inspeção
+
+```bash
+python -I scripts/inspeciona_dae.py modelo.dae     # resumo geral
+python -I scripts/arvore_dae.py modelo.dae 2       # árvore com caixas em cm, até 2 níveis
+```
+
+**`inspeciona_dae.py`** mostra:
+- imagens (texturas) e materiais;
+- total de triângulos já expandido (instâncias contadas);
+- o atributo `layer` dos nós, que quase nunca vem;
+- os filhos do topo, ordenados por peso;
+- as câmeras.
+
+**`arvore_dae.py`** mostra, para cada nó:
+- os triângulos;
+- a caixa mínima e máxima em cm;
+- os materiais principais;
+- os componentes dentro dele.
+
+Com a árvore, ache:
+- o **centro do ambiente** (x, y em cm no SketchUp), que vira a origem;
+- o **pé-direito**;
+- **as paredes do SketchUp**: no Solar elas foram descartadas e recriadas em código, porque
+  precisam se dissolver e ter aberturas limpas;
+- **cada móvel**: nó, caixa, materiais e peso;
+- **o que é pesado**: plantas, roupa de cama, cadeira, relógio, objetos do 3D Warehouse.
+  No Solar, o arquivo tinha 566 mil triângulos.
+
+Para olhar a fundo uma peça (materiais, faces, filhos), carregue o conversor sem a parte
+de gravação e chame `tris_of('<nó>')`. Para ver só os papéis de material, faça
+`exec(src.split('# ---- papéis de material')[0])`.
+
+## 3. Mapa de peças
+
+Para cada peça visível no render, preencha:
+
+| peça (id) | nó no .dae | fase | animação | observação |
+|---|---|---|---|---|
+| laje | group_34 | 0 (base, sempre visível) | base | |
+| piso_* | group_122–124, Instance_14–22 | 1 | piso | réguas entram em onda ao longo de x |
+| teto | group_121 | 1 | teto | só aparece com a câmera dentro |
+| batentes | group_2/3/6, 23/24/27 | 1 | batente | `extra={'parede': 'xmin'}` faz dissolver com a parede |
+| janela | Instance_80 | 1 | janela | `parede: 'ymax'` |
+| bancada | group_44 | 2 | sobe | |
+| gaveteiro | group_45 | 2 | desliza | **sem simplificar** |
+| ripado_* | group_119/120 | 2 | ripado | `extra={'eixo': 'x'}` ou `'z'`: a revelação ripa a ripa segue o eixo |
+| marcenaria_* | group_71..106 | 2 | desce | módulos entram em ordem ao longo do L |
+| cama | Instance_23 | 4 | pousa | separada por `partes` |
+| cadeira | Instance_33 | 4 | gira | target 7000 |
+| pendente | Instance_9 | 5 | pendura | sem simplificar |
+| almofadas | Instance_23 (partes) | 6 | cai | |
+| cortina | Instance_200 | 6 | cortina | target 12000, `parede: 'ymax'` |
+| livros, letreiro, relógio, planta, notebook | ... | 6 | surge | `alvos` por material |
+
+Regras práticas:
+- Tudo o que fica preso a uma parede (batente, janela, cortina, interruptor) leva
+  `extra={'parede': '<lado>'}`, para sumir junto com a parede e não projetar sombra solta.
+- Peças que entram em momentos diferentes precisam ser nós diferentes. Quando vêm juntas
+  num componente só (a cama do Solar: cabeceira, lençol, edredom, travesseiros e almofadas
+  num nó), separe por material **e** por parte conexa, com uma função `partes`.
+- Peças orgânicas vão em `SUAVES`, que dá sombreamento suave. O resto usa `flatShading`, que
+  é imune às faces invertidas do SketchUp.
+
+## 4. Conversor (`experiencia-3d/ferramentas/converter.py`)
+
+```bash
+python -I ferramentas/converter.py modelo/<projeto>.dae modelo/<projeto>-raw.glb
+npx gltf-transform meshopt modelo/<projeto>-raw.glb public/modelos/<projeto>.glb
+# (no Solar: npm run modelo)
+```
+
+### Partes genéricas (servem para qualquer projeto)
+
+- **`to_world`**: SketchUp em cm com Z para cima vira glTF em metros com Y para cima:
+  `X=(x-CX)/100`, `Y=z/100`, `Z=-(y-CY)/100`. `CX` e `CY` são o centro do ambiente em cm,
+  e o .dae está em polegadas (`CM = 2.54`).
+- **Leitura dos nós:**
+  - `geo` lê os triângulos de cada geometria;
+  - `collect` desce por `node` e `instance_node` acumulando a matriz e guardando o caminho;
+  - `tris_of(nome, skip)` devolve `(caminho, material, triângulos)` de um nó.
+  - Use `skip=('parafuso',)` e similares para descartar detalhes invisíveis.
+- **`build_mesh`**: aplica `merge_vertices(4 casas)`, tira faces degeneradas, aplica
+  `unique_faces()` (o SketchUp exporta frente e verso sobrepostos, e as normais se anulam) e
+  simplifica proporcionalmente com `fast_simplification` se passar do alvo. Nas peças
+  suaves, roda `fix_winding` e depois `smooth_shade(50°)`.
+- **`faces_de_fora`**: quando há duas faces coincidentes com materiais diferentes (madeira
+  por fora, branco por dentro), fica só a que aponta para fora do centro da caixa. Aplicado
+  à marcenaria.
+- **`partes`**: separa por parte conexa (`mesh.split`) e decide `(peça, papel)` pela
+  posição ou pelo material. `None` descarta a parte, por exemplo uma cópia duplicada.
+- **`alvos`**: limite de triângulos por papel de material, para simplificar a planta sem
+  deformar as folhas ou o notebook sem estragar o teclado.
+- **Extras do nó** (`cat`, `anim`, `parede`, `eixo`, `suave`, `mostrador`) vão para o
+  `extras` do glTF e chegam no `userData` do three.
+- **GLB escrito à mão** (JSON + BIN): um material por papel, com `name` = papel, sem UV. As
+  cores e texturas são aplicadas na web.
+
+### Partes do projeto (trocar a cada projeto)
+
+- `CX`, `CY`: o centro do ambiente.
+- **`role(material_sketchup, peça)`**: dá a cada material o seu papel. Exemplos do Solar:
+  - `Cinza` → `laca`; `laca_branca*` → `madeira`; `Linha-Nativa*` → `piso`;
+  - batentes `M00_Soft_Cloud` → `terracota`; metais → `metal`, `cromo`;
+  - livros: `material_57` → `paginas`, o resto → `livro:<material>` (uma cor por capa);
+  - planta: `planta:<material>`;
+  - notebook: tabela por material (`aluminio`, `tecla`, `monitor`, `papel`, `cortica`);
+  - relógio: `cromo`, `vermelho` (ponteiro dos segundos), `preto`, `vidro`, `mostrador`,
+    `esmalte`;
+  - pendente: `globo`, `bronze`, `preto`, e `Color_E03` → `None`, porque era uma esfera
+    duplicada.
+  - `None` descarta o material: arestas (`edge_color`), duplicatas.
+- **`PIECES`**: as chamadas `add(nó, id, fase, animação, target, skip, mat_filter, extra,
+  partes, alvos)`.
+- `SUAVES` e as regras especiais, como `cama_partes` e o `mostrador` do relógio.
+
+### Quanto simplificar
+
+| Peça | Alvo | Por quê |
+|---|---|---|
+| marcenaria, bancada, piso | sem alvo | geometria simples, já leve |
+| gaveteiro | **sem simplificar** | a simplificação apagou as frentes finas das gavetas ("está faltando uma porta") |
+| cama, lençol, edredom, almofadas | **sem simplificar** | com simplificação, o lençol atravessava o edredom e os travesseiros se cruzavam |
+| pendente | sem simplificar | globo e soquete ficavam com formato estranho de perto |
+| cadeira | 7000 | |
+| cortina | 12000 | |
+| relógio | 14000 | |
+| planta | 5000, folhas 4500 | |
+| notebook | `alvos={'papel': 400}` | o resto sem simplificar, para o teclado ficar inteiro |
+| maçanetas | 900 | |
+
+Meta: cerca de 130 mil triângulos e menos de 1 MB depois do meshopt. Confira a tabela que
+o conversor imprime no fim (as 15 maiores peças e o total).
+
+### Compressão
+
+- `gltf-transform meshopt` quantiza as posições e põe a escala no nó. Na web, o `emMetros()`
+  devolve a geometria para metros em Float32, porque o shader e as texturas trabalham em
+  metros.
+- **Não use `gltf-transform optimize`**: ele deduplica materiais iguais (todos brancos) e os
+  nomes de papel se perdem.
+
+### Conferência depois de converter
+
+- Abra com `?debug`, chame `__solar.tudo(true)` e fotografe de vários ângulos
+  (`scripts/foto.cjs`).
+- Procure:
+  - peças faltando (frentes finas);
+  - faces brancas onde deveria ser madeira (faces duplicadas: `faces_de_fora`);
+  - esferas e cascas duplicadas;
+  - tecidos se atravessando;
+  - objetos pretos, quando um papel caiu na regra errada.
