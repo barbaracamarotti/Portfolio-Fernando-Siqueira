@@ -140,19 +140,44 @@ Há uma pose por fase, que a câmera visita ao ligar a fase (`vaiPara`, cerca de
 - Progresso por quadro: compare com `<` e `>` explícitos. A versão com `alvo > p ? ... :
   desce` fazia o progresso tremer em 1 e o render nunca aparecia.
 
-## Segundo projeto: como separar
+## Vários projetos: como está separado
 
-Hoje há um card e um projeto. Para o próximo:
+Desde o 505, o motor é um só e cada projeto é um arquivo de dados.
 
-1. Mova para `src/projetos/<nome>.js` os dados do projeto:
-   - `SALA`, `PALETA`, `LIVROS`, `PLANTA`, `ACABAMENTO`, `EMISSIVOS`, `TEXTURA`;
-   - `SOL`, `NOITE`, `POSES`, `DURACAO`;
-   - as regras de `organiza()`;
-   - paredes, LEDs e `PUXADORES`;
-   - caminho do `.glb` e do render.
-2. Em `ferramentas/projetos/<nome>.py`, coloque `CX`, `CY`, `role()`, `PIECES`, `SUAVES` e as
-   funções especiais. O `converter.py` importa o projeto pelo nome.
-3. Um `<article class="cartao">` por projeto. Use um renderizador WebGL só, que desenha
-   apenas o card visível ou aberto (`IntersectionObserver`), e troque a cena quando o
-   visitante abrir outro card.
-4. O `previa.mjs` embute um `.glb` por projeto (`window.__glb['<nome>']`).
+1. `src/experiencia.js` exporta `criaExperiencia(cartao, P, { mapas, mapasProntos,
+   aoCarregar })`. Cada card tem o seu renderizador, que só desenha quando o palco está na
+   tela (`IntersectionObserver`) e quando algo mudou (`sujo`).
+2. `src/projetos/<id>.js` exporta o projeto `P`: `id`, `modelo`, `glbGlobal`, `paleta`,
+   `acabamento`, `emissivos`, `transparente`, `tecidos`, `textura`, `mapas`, `onda`,
+   `cortina`, `NOITE`, `DIA`, `SOL`, `janelas`, `rebate`, `frente`, `geral`, `chao`,
+   `limites`, `distanciaMax`, `duracao`, `poses`, `camadas`, `organiza()` e ganchos
+   opcionais:
+   - `paredes`: `{ fora(posCamera), dentro(posCamera) }`, quais paredes se dissolvem e
+     quando o teto aparece;
+   - `extras(ctx)`: o que é feito em código (paredes do Solar, LEDs, spots do 505);
+   - `luzes(ctx, n)`: liga as luzes próprias do projeto na fase 05;
+   - `preparaPeca(obj, extras, ctx)`: chamado para cada peça depois dos materiais (no 505,
+     a arte dos quadros e a cor da lavadora);
+   - `depoisDeMontar(ctx)`.
+3. `ferramentas/projetos/<id>.py`: `CX`, `CY`, `role()`, `PIECES`, `SUAVES` e as funções
+   especiais. O `converter.py` importa o projeto pelo nome (primeiro argumento).
+4. Um `<article class="cartao" id="<id>" data-projeto="<id>">` por projeto no `index.html`
+   e a entrada em `PROJETOS` no `src/main.js`.
+5. O `previa.mjs` embute um `.glb` por projeto (`MODELOS`: `window.__solarGLB`,
+   `window.__apto505GLB`).
+
+### Ajustes do motor por projeto
+
+- **`camadas`** `{ papel: n }`: `polygonOffset` para a camada de baixo recuar. O SketchUp
+  desenha pintura bordô, verde e zellige como faces no mesmo plano do branco da parede, e o
+  piso no plano do topo da laje; sem isso, piscam. No 505: `{ base: 3, parede: 2, laca: 2,
+  porta: 2, bordo_parede: 1 }`.
+- **`perto`** na pose: plano de corte (near) da câmera naquela pose. Volta a 0,05 conforme
+  a câmera se afasta da pose (0,25 a 1,2 m). O Lumion usa plano de corte para pôr a câmera
+  atrás de uma parede; no 505, `perto: 0.85` na pose 7.
+- **`cortina.tom`**: cor do brilho do voil contra a janela (o 505 é bem mais quente que o
+  Solar: `[1.0, 0.8, 0.52]`).
+- **`ctx.redesenha()`**: pede novos quadros quando algo chega depois (uma textura carregada
+  num gancho).
+- Shader protegido contra NaN (normal de `dFdx`/`dFdy` degenerada, `pow` de negativo): sem
+  isso, o bloom espalha um pixel NaN e o quadro fica preto. Ver `armadilhas.md`.

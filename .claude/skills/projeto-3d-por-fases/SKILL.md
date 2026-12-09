@@ -44,7 +44,7 @@ funcionaram e os erros que já custaram tempo.
 | 9 | Câmera exata do render | `scripts/camera_pnp.py` | `referencias/calibracao.md` |
 | 10 | Luz da etapa 05 calibrada contra o render | `scripts/luz.sh`, `scripts/regioes.py` | `referencias/calibracao.md` |
 | 11 | Objetos de perto e conferência detalhada | `scripts/foto.cjs` | `referencias/calibracao.md` |
-| 12 | Navegação, página inicial, card e tema | `main.js`, `lampada.js` | `referencias/pagina-inicial.md` |
+| 12 | Navegação, página inicial, card e tema | `experiencia.js`, `main.js`, `lampada.js` | `referencias/pagina-inicial.md` |
 | 13 | Testes, build, prévia e commit | `scripts/fluxo_card.cjs`, `ferramentas/previa.mjs` | `referencias/testes-e-publicacao.md` |
 
 Os valores exatos do Solar, que servem de ponto de partida para o próximo projeto, estão em
@@ -179,13 +179,14 @@ sessão em nuvem.
 | `inspeciona_dae.py <dae>` | resumo do `.dae`: imagens, materiais, triângulos, maiores nós, câmeras |
 | `arvore_dae.py <dae> [prof]` | árvore de nós com caixa em cm, triângulos e materiais |
 | `lumion_varre.py <ls12> <pasta>` | nomes de materiais, imagens e DDS dentro do arquivo do Lumion (só para olhar) |
-| `camera_pnp.py <pontos.json>` | câmera do render por `solvePnP` (exemplo: `exemplos/solar-pontos.json`) |
+| `camera_pnp.py <pontos.json>` | câmera do render por `solvePnP` (exemplos: `exemplos/solar-pontos.json`, `exemplos/505-pontos.json`) |
 | `foto.cjs <url> <saida> [js] [espera] [w] [h]` | foto da experiência em qualquer estado (`ELEMENTO='.palco'` recorta o palco) |
 | `compara.py <ref> <cena> <saida> [pilha\|lado\|mistura]` | render e cena juntos para comparar a olho |
-| `regioes.py <cena> <ref> <regioes.json>` | tabela de RGB, luminância e saturação por região (exemplo: `exemplos/solar-regioes.json`) |
-| `luz.sh <nome> "<js>"` | uma rodada do laço de luz: foto, tabela e comparação |
-| `fluxo_card.cjs [url] [pasta]` | teste do card: capa, giro, volta, abrir, montar tudo, render, Esc |
-| `celular_tema.cjs [url] [pasta]` | teste no iPhone 13 e do tema escuro pela lâmpada |
+| `regioes.py <cena> <ref> <regioes.json>` | tabela de RGB, luminância e saturação por região (exemplos: `exemplos/solar-regioes.json`, `exemplos/505-regioes.json`) |
+| `luz.sh <nome> "<js>"` | uma rodada do laço de luz: foto, tabela e comparação (`PROJ=apto505` para outro projeto) |
+| `lote.sh <variantes.json>` (+ `lote.cjs`) | várias variantes de luz numa carga de página só, com a tabela de cada uma |
+| `fluxo_card.cjs [url] [pasta] [projeto]` | teste do card: capa, giro, volta, abrir, montar tudo, render, Esc |
+| `celular_tema.cjs [url] [pasta] [projeto]` | teste no iPhone 13 e do tema escuro pela lâmpada |
 
 O conversor (`experiencia-3d/ferramentas/converter.py`), as texturas
 (`ferramentas/texturas.py`) e a prévia (`ferramentas/previa.mjs`) ficam no projeto.
@@ -237,9 +238,32 @@ Serve para prever as rodadas de ajuste do próximo projeto.
 - [ ] Capa do card (pose `capa`), fluxo do card, celular e tema testados.
 - [ ] README atualizado, build, prévia publicada, commit e push.
 
-**O código hoje é do Solar.** `main.js` tem `SALA`, `PALETA`, `POSES`, `organiza()`,
-`criaParedes()`, `criaLeds()` e `PUXADORES` do Solar, e o `converter.py` tem `PIECES` e
-`role()` do Solar. Ao entrar o segundo projeto, separe esses dados num arquivo por projeto
-(por exemplo, `src/projetos/solar.js` e `ferramentas/projetos/solar.py`) e faça o card
-receber o projeto como parâmetro. Use um renderizador só: renderiza apenas o card visível
-ou aberto. Os detalhes estão em `referencias/cena-e-animacao.md`.
+**Código por projeto.** O motor comum fica em `src/experiencia.js` (cena, materiais e
+shader, animações, fases, luz, câmera, navegação), e cada projeto é um arquivo de dados:
+`src/projetos/<id>.js` (paleta, acabamentos, texturas, `NOITE`/`DIA`/`SOL`, poses,
+paredes, ordem da montagem e ganchos como `extras`, `luzes`, `preparaPeca`) e
+`ferramentas/projetos/<id>.py` (as peças para o conversor). Para um projeto novo: os dois
+arquivos, um card no `index.html` com `data-projeto="<id>"`, a entrada em `PROJETOS` no
+`src/main.js` e o comando `modelo:<id>` no `package.json`. Copie o arquivo do projeto mais
+parecido (`apto505` para apartamento inteiro com paredes vindas do arquivo, `solar` para um
+ambiente só com paredes feitas em código). Os detalhes estão em
+`referencias/cena-e-animacao.md`.
+
+## Como foi no 505 (o segundo projeto)
+
+1. **Arquivos** por TransferNow: um zip com `.dae`, `.skp`, o arquivo do Lumion e 15 renders, todos de um projeto
+   só. Resultado: o render 5 (sala e cozinha vistas do hall).
+2. **Conversão.** 7,4 milhões de triângulos, a maior parte em objetos comprados (palha,
+   plantas). Junção de vértices em grade (`AGRUPA_VERTICES`) e limites por peça: 146 mil
+   triângulos, 1,15 MB. Paredes vieram do arquivo e foram divididas por posição (`tri`).
+3. **Câmera** por `solvePnP` (erro médio 4,9 px em 6000 px). A câmera do Lumion fica atrás
+   da parede do quarto: plano de corte `perto` na pose 7.
+4. **Quadro preto** na pose 7: NaN no shader espalhado pelo bloom. Ver `armadilhas.md`.
+5. **Cores de perto:** plantas, frutas e esculturas com cor fixa (`cor:#...`), almofadas e
+   utensílios remapeados, espelho quente, arte dos quadros recortada do próprio render.
+6. **Geometria:** rack dividido em corpo e ripado; portas só com a fechadura simplificada.
+   Pinturas no mesmo plano da parede: `camadas`.
+7. **Luz** calibrada em lote (várias variantes de `NOITE` numa carga de página) até
+   luminância 80 contra 80 e saturação 97 contra 100. Não há controle de exposição: para
+   "expor", todas as luzes sobem juntas na mesma proporção. Spots embutidos com facho
+   (`SpotLight` para baixo) e cor própria por luz pontual (`corHall`, `corFacho`).

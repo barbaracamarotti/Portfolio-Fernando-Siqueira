@@ -1,6 +1,6 @@
 // Celular (iPhone 13) e tema claro/escuro.
 //
-// uso: node celular_tema.cjs [url=http://127.0.0.1:5173/] [pasta das fotos=.]
+// uso: node celular_tema.cjs [url=http://127.0.0.1:5173/] [pasta das fotos=.] [projeto do card aberto no celular=solar]
 //
 // No celular: capa do card, card aberto cabendo na tela sem o painel rolar.
 // No celular e no computador: tocar na lâmpada liga o tema escuro, e ele continua
@@ -10,7 +10,9 @@ const { chromium, devices } = require('playwright');
 const path = require('path');
 const URL0 = process.argv[2] || 'http://127.0.0.1:5173/';
 const PASTA = process.argv[3] || '.';
-const pronto = (p) => p.waitForFunction(() => document.getElementById('carregando').classList.contains('pronto'), null, { timeout: 150000 });
+const C = `#${process.argv[4] || 'solar'}`;
+// todos os cards carregados
+const pronto = (p) => p.waitForFunction(() => [...document.querySelectorAll('.cartao .carregando')].every((e) => e.classList.contains('pronto')), null, { timeout: 200000 });
 
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -32,15 +34,15 @@ const pronto = (p) => p.waitForFunction(() => document.getElementById('carregand
     await p.screenshot({ path: path.join(PASTA, `${nome}-escuro.png`) });
 
     if (nome === 'cel') {
-      await p.evaluate(() => document.querySelector('.cartao').scrollIntoView({ block: 'center' }));
+      await p.evaluate((C) => document.querySelector(C).scrollIntoView({ block: 'center' }), C);
       await p.waitForTimeout(5000);
       await p.screenshot({ path: path.join(PASTA, 'cel-capa.png') });
-      await p.tap('#abrir');
+      await p.tap(`${C} .abrir`);
       await p.waitForTimeout(9000);
-      console.log('cel card aberto: topo', await p.evaluate(() => Math.round(document.querySelector('.cartao').getBoundingClientRect().top)),
-        'base', await p.evaluate(() => Math.round(document.querySelector('.cartao').getBoundingClientRect().bottom)),
+      console.log('cel card aberto: topo', await p.evaluate((C) => Math.round(document.querySelector(C).getBoundingClientRect().top), C),
+        'base', await p.evaluate((C) => Math.round(document.querySelector(C).getBoundingClientRect().bottom), C),
         'janela', await p.evaluate(() => innerHeight),
-        'painel rola (px):', await p.evaluate(() => { const e = document.querySelector('.etapas-dentro') || document.querySelector('.etapas'); return e.scrollHeight - e.clientHeight; }));
+        'painel rola (px):', await p.evaluate((C) => { const e = document.querySelector(`${C} .etapas-dentro`) || document.querySelector(`${C} .etapas`); return e.scrollHeight - e.clientHeight; }, C));
       await p.screenshot({ path: path.join(PASTA, 'cel-aberto.png') });
     }
 

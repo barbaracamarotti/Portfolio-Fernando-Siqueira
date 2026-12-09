@@ -87,11 +87,36 @@ Cada rodada gera:
 - `<nome>-cmp.jpg`, com o render em cima e a cena embaixo.
 
 Na primeira rodada, o script também fotografa a referência (a página com o render visível)
-e a guarda em `fotos/referencia-<largura>x<altura>.png`. Apague esse arquivo para refazer a
+e a guarda em `fotos/referencia-<projeto>-<largura>x<altura>.png`. Apague esse arquivo para refazer a
 referência, por exemplo depois de mudar a pose 7. Os botões por cima do palco (`OCULTAR`)
 ficam escondidos nas duas fotos.
 **Mude uma coisa por vez** e compare a soma `|dLum| + |dSat|` entre as variantes. Abra o
 `-cmp.jpg` para ver onde está a diferença.
+
+Outro projeto: `PROJ=apto505 REGIOES=$SKILL/exemplos/505-regioes.json $SKILL/luz.sh base`
+(e `__apto505` no lugar de `__solar`).
+
+### Em lote (`lote.sh`)
+
+Com o SwiftShader, abrir a página leva 1 a 2 minutos, e cada rodada do `luz.sh` abre de
+novo. O `lote.sh` abre uma vez e fotografa uma lista de variantes, cada uma partindo da
+`NOITE` do projeto:
+
+```bash
+cat > variantes.json <<'J'
+[["base", {}],
+ ["janela2", {"janela": 2.0}],
+ ["quente", {"corJanela": "#ffc080", "corSol": "#ffa850"}],
+ ["spots", {"js:spots": "A.NOITE.facho = 4.5"}],
+ ["expoe10", {"js:expoe": "for (const k of ['ceu','sol','janela','rebate','frente','geral','led','pendente','hall','facho']) A.NOITE[k] *= 1.1"}]]
+J
+PROJ=apto505 REGIOES=$SKILL/exemplos/505-regioes.json $SKILL/lote.sh variantes.json
+```
+
+Não há controle de exposição na cena: para "expor" mais, multiplique todas as luzes pelo
+mesmo fator, como em `expoe10`. Ajuste primeiro a exposição geral (luminância de `tudo`),
+depois a cor (saturação), depois as regiões. Copie para a `NOITE` do projeto só a variante
+que ganhou.
 
 ### Como ler a tabela (sintoma → onde mexer)
 
@@ -123,6 +148,18 @@ ficam escondidos nas duas fotos.
   **Neutral**.
 - A luz de dia (fases 01–04) foi conferida contra o render de dia (solar-26), a olho, nas
   poses 4 e 6: mancha de sol na cama e no piso, voil claro e janela visível.
+
+### Metas e histórico do 505
+
+- Final: **luminância 80 contra 80** e **saturação 97 contra 100** na imagem toda; regiões
+  grandes (parede vermelha, parede branca, cortina, teto, sofá, tapete, mesa, armários,
+  geladeira) a cerca de ±17.
+- O render 5 é de fim de tarde com a luz muito quente: `corSol`, `corJanela`, `corGeral` e o
+  tom da cortina (`cortina.tom`) bem alaranjados, e a parede branca pintada levemente creme.
+- Antes de calibrar, a pose 7 estava toda preta: um NaN no shader que o bloom espalhava
+  (ver `armadilhas.md`). Se a foto da pose 7 sair preta, procure NaN antes de mexer em luz.
+- Os spots embutidos do teto precisaram de facho (`SpotLight` para baixo, `NOITE.facho`)
+  para as manchas de luz na parede; luz pontual sozinha não faz o cone.
 
 ## 11. Objetos de perto e conferência detalhada
 

@@ -80,10 +80,14 @@ Regras práticas:
 ## 4. Conversor (`experiencia-3d/ferramentas/converter.py`)
 
 ```bash
-python -I ferramentas/converter.py modelo/<projeto>.dae modelo/<projeto>-raw.glb
+python -I ferramentas/converter.py <projeto> modelo/<projeto>.dae modelo/<projeto>-raw.glb
 npx gltf-transform meshopt modelo/<projeto>-raw.glb public/modelos/<projeto>.glb
-# (no Solar: npm run modelo)
+# (npm run modelo:solar, npm run modelo:505)
 ```
+
+O conversor é genérico; o que é de cada projeto fica em `ferramentas/projetos/<projeto>.py`
+(`CX`, `CY`, `Z0`, `role()`, `PIECES`, `SUAVES` e ganchos opcionais: `faces_de_fora`,
+`pos_peca`, `AGRUPA_VERTICES`, `SKIP`). O `__init__.py` documenta todas as opções de `add()`.
 
 ### Partes genéricas (servem para qualquer projeto)
 
@@ -105,7 +109,21 @@ npx gltf-transform meshopt modelo/<projeto>-raw.glb public/modelos/<projeto>.glb
 - **`partes`**: separa por parte conexa (`mesh.split`) e decide `(peça, papel)` pela
   posição ou pelo material. `None` descarta a parte, por exemplo uma cópia duplicada.
 - **`alvos`**: limite de triângulos por papel de material, para simplificar a planta sem
-  deformar as folhas ou o notebook sem estragar o teclado.
+  deformar as folhas ou o notebook sem estragar o teclado. Com `alvos` e sem `target`, só
+  os papéis listados são simplificados: é o jeito certo para peças com uma parte pesada e
+  o resto fino (porta com fechadura de 16 mil triângulos: `alvos={'inox': 700}`).
+- **`caminho`**: só os subnós cujo caminho passa no teste. Serve para dividir um nó em duas
+  peças com regras diferentes (o rack do 505: corpo sem simplificar, ripado simplificado).
+- **`tri`**: máscara por triângulo (centro em cm, normal, material). As paredes do 505 vêm
+  do arquivo e são divididas por posição em faces externas e internas.
+- **`AGRUPA_VERTICES`** (no projeto) e **`agrupa=False`** (na peça): peças compradas com
+  milhares de partes soltas (palha, folhas) travam a simplificação; os vértices se juntam
+  numa grade antes. Painéis finos e tecidos somem com isso: `agrupa=False` neles.
+- **`pos_peca(pc, prims)`** (no projeto): mexe nas malhas prontas de uma peça. No Solar,
+  acha o mostrador do relógio; no 505, separa o disco da porta da lavadora (desenhado só pela
+  textura, no mesmo plano da frente) num papel próprio, `vidro_escuro`.
+- **`mapa={material: None}`** descarta um material (a costura da sacola do cabideiro, 30 mil
+  triângulos).
 - **Extras do nó** (`cat`, `anim`, `parede`, `eixo`, `suave`, `mostrador`) vão para o
   `extras` do glTF e chegam no `userData` do three.
 - **GLB escrito à mão** (JSON + BIN): um material por papel, com `name` = papel, sem UV. As
@@ -126,7 +144,10 @@ npx gltf-transform meshopt modelo/<projeto>-raw.glb public/modelos/<projeto>.glb
     duplicada.
   - `None` descarta o material: arestas (`edge_color`), duplicatas.
 - **`PIECES`**: as chamadas `add(nó, id, fase, animação, target, skip, mat_filter, extra,
-  partes, alvos)`.
+  partes, alvos, caminho, tri, agrupa)`. No 505, `peca()` envolve o `add` e aceita
+  `branco`, `bordo`, `metal`, `padrao` e `mapa` (material → papel) por peça.
+- Objetos comprados (plantas, frutas, esculturas) costumam ter textura e nenhuma cor: dê
+  uma cor tirada do render com o papel `cor:#rrggbb`.
 - `SUAVES` e as regras especiais, como `cama_partes` e o `mostrador` do relógio.
 
 ### Quanto simplificar
@@ -143,6 +164,10 @@ npx gltf-transform meshopt modelo/<projeto>-raw.glb public/modelos/<projeto>.glb
 | planta | 5000, folhas 4500 | |
 | notebook | `alvos={'papel': 400}` | o resto sem simplificar, para o teclado ficar inteiro |
 | maçanetas | 900 | |
+| 505: portas | `alvos={'inox': 700}` | com limite na peça toda, a folha bordô perdia triângulos |
+| 505: rack | corpo sem limite e `agrupa=False`; ripado 5000 | os painéis finos do corpo sumiam |
+| 505: pendente de palha | 9000 | 1,5 milhão de triângulos no original |
+| 505: cabideiro | `alvos` na sacola, no jeans e no trilho; costura descartada | a sacola virava um triângulo |
 
 Meta: cerca de 130 mil triângulos e menos de 1 MB depois do meshopt. Confira a tabela que
 o conversor imprime no fim (as 15 maiores peças e o total).
@@ -157,11 +182,17 @@ o conversor imprime no fim (as 15 maiores peças e o total).
 
 ### Conferência depois de converter
 
-- Abra com `?debug`, chame `__solar.tudo(true)` e fotografe de vários ângulos
-  (`scripts/foto.cjs`).
+- Abra com `?debug&aberto=<projeto>`, chame `__<projeto>.tudo(true)` e fotografe de
+  vários ângulos (`scripts/foto.cjs`). Para objetos de perto, ponha a câmera **dentro** do
+  ambiente do objeto (`pose(pos, alvo, fov)`): câmera calculada só pela caixa do objeto cai
+  dentro das paredes.
 - Procure:
   - peças faltando (frentes finas);
   - faces brancas onde deveria ser madeira (faces duplicadas: `faces_de_fora`);
   - esferas e cascas duplicadas;
   - tecidos se atravessando;
-  - objetos pretos, quando um papel caiu na regra errada.
+  - objetos pretos, quando um papel caiu na regra errada;
+  - detalhes que eram só textura no SketchUp (porta de lavadora, mostrador, arte de quadro):
+    resolver no `pos_peca`, em código ou com recorte do render;
+  - triângulos brancos sobre pintura colorida: simplificação na peça (ver `alvos`) ou
+    faces no mesmo plano (ver `camadas` em `cena-e-animacao.md`).

@@ -54,6 +54,8 @@ export function criaExperiencia(cartao, P, { mapas = {}, mapasProntos = Promise.
   const onda = P.onda || { dir: [0.62, 0, -0.78], desloc: 2.1, escala: 4.2 };
   const ONDA = `clamp((dot(vMundo, vec3(${onda.dir.map(f4).join(', ')})) + ${f4(onda.desloc)}) / ${f4(onda.escala)}, 0.0, 1.0)`;
   // regiões da cortina na frente das janelas (smoothstep em x e em y, nas coordenadas da peça)
+  // cor do sol atravessando o voil (o Solar é quase branco; o 505, de fim de tarde, dourado)
+  const TOM_CORTINA = (P.cortina?.tom || [1.0, 0.99, 0.97]).map(f4).join(', ');
   const JANELAS = (P.cortina?.janelas || []).map((j) => `smoothstep(${f4(j[0])}, ${f4(j[1])}, vRep.x) * (1.0 - smoothstep(${f4(j[2])}, ${f4(j[3])}, vRep.x))
               * smoothstep(${f4(j[4])}, ${f4(j[5])}, vRep.y) * (1.0 - smoothstep(${f4(j[6])}, ${f4(j[7])}, vRep.y))`).join(' + ') || '0.0';
 
@@ -78,6 +80,15 @@ export function criaExperiencia(cartao, P, { mapas = {}, mapasProntos = Promise.
     // vidro leitoso aceso por dentro: o reflexo do ambiente manchava o globo
     // (com scene.environment o three ignora envMapIntensity; por isso o envMap próprio)
     if (ac.envMapIntensity != null) { mat.envMap = scene.environment; mat.envMapIntensity = ac.envMapIntensity; }
+    // camadas: pintura desenhada por cima de outra no mesmo plano (o bordô sobre o branco da
+    // parede, o revestimento sobre a pintura, o piso sobre a laje). A de baixo recua na
+    // profundidade e perde o empate, senão as duas brigam em triângulos (z-fighting)
+    const camada = P.camadas?.[papel];
+    if (camada) {
+      mat.polygonOffset = true;
+      mat.polygonOffsetFactor = camada;
+      mat.polygonOffsetUnits = camada * 2;
+    }
     if (P.transparente[papel]) {
       mat.transparent = true;
       mat.opacity = P.transparente[papel];
@@ -127,6 +138,12 @@ export function criaExperiencia(cartao, P, { mapas = {}, mapasProntos = Promise.
 vMundo = (modelMatrix * vec4(transformed, 1.0)).xyz;
 vRep = transformed;`);
       sh.fragmentShader = defs + sh.fragmentShader
+        // normal plana segura: de lado (quase de perfil para a câmera) as derivadas ficam
+        // paralelas, a normal vira NaN e o bloom espalha o NaN pela tela inteira (tela preta)
+        .replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin
+          .replace('vec3 normal = normalize( cross( fdx, fdy ) );', 'vec3 nPl = cross( fdx, fdy );\n\tvec3 normal = dot( nPl, nPl ) > 1e-30 ? normalize( nPl ) : vec3( 0.0, 0.0, 1.0 );'))
+        .replace('#include <dithering_fragment>', `#include <dithering_fragment>
+  if (any(isnan(gl_FragColor))) gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0);`)
         .replace('#include <common>', `#include <common>
 varying vec3 vMundo; varying vec3 vRep; varying vec3 vNorR;
 uniform vec3 uBranco; uniform vec3 uCor; uniform float uOnda; uniform float uFade;
@@ -170,12 +187,13 @@ float bayer4(vec2 p) {
 #ifdef TRIPLANAR
   // coordenadas da peça montada (a textura acompanha a peça enquanto ela se move)
   #ifdef FLAT_SHADED
-    vec3 nB = normalize(cross(dFdx(vRep), dFdy(vRep)));
+    vec3 nB = cross(dFdx(vRep), dFdy(vRep));
+    nB = dot(nB, nB) > 1e-30 ? normalize(nB) : vec3(0.0, 1.0, 0.0);
   #else
     vec3 nB = normalize(vNorR);
   #endif
   vec3 bw = pow(abs(nB), vec3(4.0));
-  bw /= (bw.x + bw.y + bw.z);
+  bw /= max(bw.x + bw.y + bw.z, 1e-6);
   vec3 P = vRep / uEscala;
   vec2 uvX = P.zy;
   vec2 uvY = uGiro > 0.5 ? P.zx : P.xz;
@@ -215,16 +233,16 @@ float bayer4(vec2 p) {
   {
     // voil: véu fino. De frente quase transparente, mais denso onde o tecido dobra
     // e fica de lado para quem olha (como um tecido de verdade)
-    float fres = 1.0 - abs(dot(normalize(normal), normalize(vViewPosition)));
+    float fres = clamp(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 0.0, 1.0);
     diffuseColor.a = clamp(mix(0.58, 0.96, pow(fres, 1.4)) * (0.9 + 0.4 * (gDet - 0.5)), 0.0, 1.0);
     // brilho do sol atravessando o tecido na frente da janela
     float jan = min(1.0, ${JANELAS});
-    totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.99, 0.97) * uLuzCortina
+    totalEmissiveRadiance += diffuseColor.rgb * vec3(${TOM_CORTINA}) * uLuzCortina
                            * (0.05 + 0.95 * jan) * (0.7 + 0.6 * gDet);
   }
 #endif`);
     };
-    mat.customProgramCacheKey = () => `exp-v3-${P.id}${defs}`;
+    mat.customProgramCacheKey = () => `exp-v4-${P.id}${defs}`;
     return mat;
   }
 
@@ -891,6 +909,8 @@ float bayer4(vec2 p) {
   const ctx = {
     THREE, scene, camera, renderer, material, registra, criaSombra, caixaMesh, criaFita, profCortina,
     pecas, fitas, estado, ease, cl, get noite() { return estado.noite; },
+    // pede novos quadros (uma textura que terminou de carregar, por exemplo)
+    redesenha() { sujo = Math.max(sujo, 3); },
   };
 
   // ---------------------------------------------------------------- quadro a quadro

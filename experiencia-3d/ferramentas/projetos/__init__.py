@@ -14,12 +14,17 @@ def pecas():
                aceitos (para dividir uma peça, como as paredes, por posição)
     partes     função(material, componente) -> (peça, papel) ou None
     extra      metadados gravados no nó (parede, eixo...)
+    agrupa     False: nunca junta vértices em grade nesta peça (painéis finos, como o
+               corpo de um rack, sumiriam; vale só com AGRUPA_VERTICES no projeto)
+    papel_caminho  função(caminho, material) -> papel ou None: papel pelo subnó, antes do
+               role() (a cama do 505 tem o mesmo material em travesseiros de cores diferentes)
     """
     lista = []
 
     def add(sk_name, pid, cat, anim, target=None, skip=(), mat_filter=None, extra=None,
-            partes=None, alvos=None, caminho=None, tri=None):
+            partes=None, alvos=None, caminho=None, tri=None, agrupa=True, papel_caminho=None):
         lista.append(dict(sk=sk_name, id=pid, cat=cat, anim=anim, target=target,
                           skip=skip, mat_filter=mat_filter, extra=extra or {}, partes=partes,
-                          alvos=alvos or {}, caminho=caminho, tri=tri))
+                          alvos=alvos or {}, caminho=caminho, tri=tri, agrupa=agrupa,
+                          papel_caminho=papel_caminho))
     return lista, add

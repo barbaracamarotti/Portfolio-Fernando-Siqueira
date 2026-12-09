@@ -93,6 +93,10 @@ def role(m, pid):
 
 PIECES, add = pecas()
 
+# plantas e esculturas vêm do 3D Warehouse com textura e sem cor: cores tiradas dos renders
+FOLHA, FOLHA_CLARA, CAULE = 'cor:#556b2f', 'cor:#668833', 'cor:#667733'
+TERRA, CARAMELO = 'cor:#3b2b1e', 'cor:#bb6633'
+
 
 def peca(sk, pid, cat, anim, target=None, **kw):
     cfg = {k: kw.pop(k) for k in ('branco', 'bordo', 'metal', 'padrao', 'mapa') if k in kw}
@@ -148,13 +152,14 @@ peca('group_159', 'piso_banho', 1, 'piso', mat_filter=lambda m: m in ('PASTILHA_
 peca('group_159', 'piso_box', 1, 'piso', mat_filter=lambda m: m == 'zellige_verde_')
 peca('group_401', 'teto', 1, 'teto', branco='teto', bordo='bordo_parede')
 peca('group_350', 'soleira', 1, 'piso', padrao='granito')
-# portas: folha, batente e fechadura (a fechadura tinha 16 mil triângulos)
-peca('SketchUp_Instance_336', 'porta_entrada', 1, 'batente', 1600, metal='inox',
+# portas: folha, batente e fechadura. Só a fechadura (16 mil triângulos) é simplificada:
+# com um limite para a peça toda, a folha bordô perdia triângulos e o branco aparecia
+peca('SketchUp_Instance_336', 'porta_entrada', 1, 'batente', alvos={'inox': 700}, metal='inox',
      mapa={'material': 'porta', 'material_14': 'inox', 'material_26': 'porta', 'material_15': 'inox'},
      extra={'parede': 'sul'})
-peca('SketchUp_Instance_281', 'porta_quarto', 1, 'batente', 1600, metal='inox',
+peca('SketchUp_Instance_281', 'porta_quarto', 1, 'batente', alvos={'inox': 700}, metal='inox',
      mapa={'material': 'porta', 'material_14': 'inox', 'material_26': 'porta', 'material_15': 'inox'})
-peca('group_326', 'porta_banho', 1, 'batente', 1600, metal='inox',
+peca('group_326', 'porta_banho', 1, 'batente', alvos={'inox': 700}, metal='inox',
      mapa={'material': 'porta', 'material_14': 'inox', 'material_26': 'porta', 'material_15': 'inox'})
 peca('SketchUp_Instance_482', 'janela_sala', 1, 'janela', 1400, padrao='esquadria', mapa={'Vidro_comum': 'vidro'},
      extra={'parede': 'norte'})
@@ -190,13 +195,16 @@ peca('group_24', 'gabinete_banho', 2, 'sobe', 1500, caminho=lambda c: 'group_30'
 # estar e jantar: banco, painel ripado em arco, rack e prateleira
 peca('group_68', 'banco', 2, 'sobe', 1500, caminho=lambda c: 'group_69' in c)
 peca('group_290', 'ripado', 2, 'ripado', extra={'eixo': 'z'})
-peca('group_351', 'rack', 2, 'sobe', 2000, caminho=lambda c: 'group_390' in c)
+# rack: o corpo (painéis de 1 a 2 cm) não passa pela simplificação, que achata painel fino
+# primeiro; só a frente ripada é simplificada
+peca('group_351', 'rack', 2, 'sobe', caminho=lambda c: 'group_390' in c and 'group_398' not in c)
+peca('group_351', 'rack_ripado', 2, 'sobe', 5000, caminho=lambda c: 'group_398' in c, agrupa=False)
 peca('group_1', 'prateleira_sala', 2, 'desce', 1500, padrao='preto', mapa={'madeira_escura_': 'madeira'},
      caminho=lambda c: 'SketchUp_Instance_0' not in c)
 peca('group_309', 'aparador', 2, 'sobe', 2500)
 
 # 04 mobiliário e equipamentos -------------------------------------------
-peca('SketchUp_Instance_745', 'sofa', 4, 'pousa', 16000, mapa={'MaterialASDFASDFASDFASDF300': 'madeira'})
+peca('SketchUp_Instance_745', 'sofa', 4, 'pousa', 16000, mapa={'MaterialASDFASDFASDFASDF300': 'sofa', 'Generic_2': 'madeira'})
 peca('SketchUp_Instance_472', 'mesa', 4, 'pousa', 3000)
 peca('group_65', 'cadeira1', 4, 'gira', 5000, padrao='veludo', metal='dourado',
      mapa={'_0131_Silver': 'dourado', '_0057_DarkKhaki': 'dourado', '__0057_DarkKhaki_1': 'dourado',
@@ -206,23 +214,37 @@ peca('group_348', 'cadeira2', 4, 'gira', 5000, padrao='veludo', metal='dourado',
            '_0021_DarkRed': 'veludo'})
 peca('group_68', 'banco_estofado', 4, 'cai', 3000, padrao='veludo',
      caminho=lambda c: 'group_69' not in c)
-peca('SketchUp_Instance_236', 'cama', 4, 'pousa', 18000,
-     mapa={'_Buddemeyer_Jogo_de_cama_Menton_Tecido_Bege_e_Branco_1': 'travesseiro',
-           '_Buddemeyer_Jogo_de_cama_Menton_Tecido_Bege_e_Branco_2': 'lencol',
-           '_Buddemeyer_Jogo_de_cama_Menton_Tecido_Bege_e_Branco_4': 'colchao',
+# cama: o SketchUp usa o mesmo tecido em travesseiros de cores diferentes e couro na manta;
+# os papéis vêm de cada parte, como no render 12: travesseiros verdes atrás e brancos na
+# frente, lençol e edredom brancos, manta verde nos pés
+CAMA = {'MENTON_0': 'lencol', 'MENTON_5': 'lencol', 'MENTON_7': 'travesseiro', 'MENTON_8': 'travesseiro',
+        'MENTON_3': 'colchao', 'MENTON_6': 'travesseiro', 'MENTON_9': 'lencol'}
+
+
+def papel_cama(caminho, m):
+    if m.startswith('edge_color'):
+        return None
+    return CAMA.get(caminho.split('/')[-1])
+
+
+peca('SketchUp_Instance_236', 'cama', 4, 'pousa', 18000, papel_caminho=papel_cama,
+     mapa={'_Buddemeyer_Jogo_de_cama_Menton_Tecido_Bege_e_Branco_4': 'colchao',
            '_Buddemeyer_Jogo_de_cama_Menton_Tecido_Bege_e_Branco_5': 'colchao'})
 peca('SketchUp_Instance_307', 'criado', 4, 'pousa', 2500, metal='preto', mapa={'Ferro1': 'preto'})
 peca('SketchUp_Instance_320', 'geladeira', 4, 'sobe', 3500, padrao='eletro',
      mapa={'LOGO_E_ITENS_BRANCOS': 'eletro', 'ITENS_CINZA': 'eletro_cinza'})
 peca('group_236', 'forno', 4, 'surge', 2500, padrao='eletro', caminho=lambda c: 'SketchUp_Instance_143' in c,
      mapa={'metal_forno': 'eletro_cinza', 'botao': 'inox', 'metal': 'inox', 'metal_7': 'inox'})
-peca('group_236', 'lavadora', 4, 'surge', 2000, padrao='eletro', caminho=lambda c: 'SketchUp_Instance_166' in c)
+peca('group_236', 'lavadora', 4, 'surge', padrao='eletro', caminho=lambda c: 'SketchUp_Instance_166' in c)
 peca('group_253', 'cooktop', 4, 'surge', 1500, padrao='eletro', caminho=lambda c: 'SketchUp_Instance_84' in c)
 peca('group_253', 'cuba_cozinha', 4, 'surge', 2500, metal='inox',
      caminho=lambda c: 'group_254' in c or 'SketchUp_Instance_133' in c,
      mapa={'PVC_-_Branco': 'louca', '__auto_3': 'inox', '__auto_6': 'inox', '__auto_4': 'inox', '__auto_2': 'inox'})
 peca('group_9', 'vaso', 4, 'pousa', 2500, metal='dourado')
-peca('group_24', 'cuba_banho', 4, 'pousa', 3000, metal='dourado', caminho=lambda c: 'group_25' in c)
+# cuba de apoio: 79 mil triângulos na louça e 110 mil na torneira; com um limite só, a louça
+# ficava amassada. Limite por papel e sem junção em grade
+peca('group_24', 'cuba_banho', 4, 'pousa', metal='dourado', caminho=lambda c: 'group_25' in c,
+     alvos={'terrazzo': 7000, 'dourado': 1800}, agrupa=False)
 peca('SketchUp_Instance_355', 'chuveiro', 4, 'surge', 2500, metal='dourado',
      mapa={'PLASTICO_LEXXA': 'dourado', 'MANGUEIRA_LEXXA': 'dourado', 'CHUVEIRINHO_LEXXA': 'dourado'})
 peca('SketchUp_Instance_469', 'box', 4, 'sobe', 1500, metal='dourado')
@@ -253,29 +275,78 @@ peca('SketchUp_Instance_234', 'espelho_quarto', 6, 'surge', 2000)
 peca('Espelho_Ipanema', 'espelho_hall', 6, 'surge', 2500, metal='inox', mapa={'__auto_1': 'espelho'})
 peca('group_330', 'espelho_banho', 6, 'surge', 3000, padrao='preto',
      mapa={'_323898_decora_material_2': 'espelho', '_323898_decora_material_4': 'couro'})
-peca('SketchUp_Instance_717', 'palmeira', 6, 'surge', 7000)
-peca('group_340', 'planta_banho', 6, 'surge', 2500)
-peca('SketchUp_Instance_278', 'bonsai_quarto', 6, 'surge', 3000)
-peca('SketchUp_Instance_488', 'bonsai_cozinha', 6, 'surge', 3500)
-peca('group_351', 'plantas_rack', 6, 'surge', 5000, caminho=lambda c: 'SketchUp_Instance_228' in c)
+peca('SketchUp_Instance_717', 'palmeira', 6, 'surge', 7000, padrao=FOLHA,
+     mapa={'Ravenala_17072019_STVOL': CAULE, 'Ravenala_17072019_STVOL_1': CAULE, 'material': CAULE,
+           'ROTTAN_POT_17072019': 'palha', 'SOIL_1': TERRA, 'wood_0901': 'madeira', 'wood_0901_1_1': 'madeira'})
+peca('group_340', 'planta_banho', 6, 'surge', 2500, padrao=FOLHA,
+     mapa={'Oruy_-_Couro_Nude': 'cor:#bb8866', 'material': 'louca', 'material_95': 'louca',
+           'material_96': 'louca', 'vaso': 'louca'})
+peca('SketchUp_Instance_278', 'bonsai_quarto', 6, 'surge', 3000, padrao=CAULE,
+     mapa={'Vegetation_Bark_Cedar': FOLHA, 'gres_rustico': 'cor:#885533', 'land-soil-pebbles': TERRA})
+peca('SketchUp_Instance_488', 'bonsai_cozinha', 6, 'surge', 3500, padrao=CAULE,
+     mapa={'material_132': FOLHA, 'material_133': FOLHA, 'material_134': 'louca', 'material_134_5647': TERRA})
+peca('group_351', 'plantas_rack', 6, 'surge', 5000, caminho=lambda c: 'SketchUp_Instance_228' in c,
+     padrao=FOLHA_CLARA, mapa={'Material_1': TERRA})
 peca('group_351', 'alexa_sala', 6, 'surge', 500, caminho=lambda c: 'SketchUp_Instance_226' in c)
-peca('group_50', 'cacto', 6, 'surge', 3000)
-peca('group_291', 'frutas', 6, 'surge', 3000)
+peca('group_50', 'cacto', 6, 'surge', 3000, padrao=FOLHA,
+     mapa={'_0014_DarkSalmon': 'louca', '_0131_Silver': 'louca', 'Material__14': TERRA, 'ToalheiroFit8': 'louca'})
+peca('group_291', 'frutas', 6, 'surge', 3000,
+     mapa={'Material__7': 'dourado', 'banana1': 'cor:#ddaa33', 'material90': 'cor:#dd7722',
+           'MAÇA_DO_SKETCHFAB_-_HP_Material__35': 'cor:#992211'})
 peca(['group_7', 'group_329'], 'potes', 6, 'surge', 3000, metal='dourado', branco='louca')
-peca(['SketchUp_Instance_239', 'SketchUp_Instance_232', 'SketchUp_Instance_351'], 'utensilios', 6, 'surge', 2500)
-peca(['SketchUp_Instance_485', 'SketchUp_Instance_470'], 'esculturas', 6, 'surge', 3000)
-peca('group_1', 'escultura_prateleira', 6, 'surge', 1500, caminho=lambda c: 'SketchUp_Instance_0' in c)
+peca(['SketchUp_Instance_239', 'SketchUp_Instance_232', 'SketchUp_Instance_351'], 'utensilios', 6, 'surge', 2500,
+     mapa={'Color_B01': 'madeira', '__auto_21': 'preto'})
+peca(['SketchUp_Instance_485', 'SketchUp_Instance_470'], 'esculturas', 6, 'surge', 3000, padrao=CARAMELO,
+     mapa={'Color_M08': 'preto', 'Stacy_Hair': 'preto'})
+peca('group_1', 'escultura_prateleira', 6, 'surge', 1500, caminho=lambda c: 'SketchUp_Instance_0' in c,
+     padrao=CARAMELO, mapa={'Stacy_Hair': 'preto', 'madeira_escura_': 'madeira'})
 peca('SketchUp_Instance_235', 'roupas', 6, 'surge', 6000)
-peca('group_299', 'cabideiro', 6, 'surge', 3000)
+# cabideiro: a costura da sacola (30 mil triângulos) sai; lona, jeans e trilho com limite próprio
+# (com um limite só e a junção em grade, a sacola virava um triângulo branco)
+SACOLA, JEANS = 'cor:#e0d3bd', 'cor:#3e4a5c'
+peca('group_299', 'cabideiro', 6, 'surge', agrupa=False,
+     mapa={'ModelUp_Tote-bag_Stitches': None, 'ModelUp_Tote-bag_Two-Sided-Canvas': SACOLA,
+           'jeans_wardrobe_2_1': JEANS, '_2': JEANS, 'CO': 'cobre', 'ferro_preto': 'preto'},
+     alvos={SACOLA: 3000, JEANS: 1200, 'cobre': 1200})
 peca('group_305', 'cesto_banho', 6, 'surge', 3000)
 peca(['SketchUp_Instance_459', 'SketchUp_Instance_460', 'SketchUp_Instance_265', 'SketchUp_Instance_233',
       'SketchUp_Instance_273', 'SketchUp_Instance_274', 'SketchUp_Instance_264', 'SketchUp_Instance_468',
       'group_235', 'group_304', 'group_321', 'SketchUp_Instance_318', 'SketchUp_Instance_334', 'group_161',
       'group_162', 'SketchUp_Instance_296', 'SketchUp_Instance_353', 'SketchUp_Instance_467'],
-     'acessorios_banho', 6, 'surge', 6000, metal='dourado')
+     'acessorios_banho', 6, 'surge', 6000, metal='dourado',
+     mapa={'Material_7': 'cor:#7e1a12'})   # a toalha de rosto é bordô no render 1
 peca('SketchUp_Instance_308', 'despertador', 6, 'surge', 1500)
 peca(['SketchUp_Instance_479', '_3DGeom_7', 'SketchUp_Instance_480'], 'objetos_quarto', 6, 'surge', 2500)
 
 SUAVES = {'sofa', 'cama', 'cadeira1', 'cadeira2', 'banco_estofado', 'cortina', 'palmeira', 'planta_banho',
           'bonsai_quarto', 'bonsai_cozinha', 'plantas_rack', 'cacto', 'frutas', 'roupas', 'vaso',
           'cuba_banho', 'esculturas', 'escultura_prateleira', 'pendente', 'tapete', 'cesto_banho'}
+
+
+# a porta redonda da lavadora é, no SketchUp, um disco no mesmo plano da frente, desenhado
+# pela textura (que não vem para a web): o disco vira vidro escuro
+PORTA_LAVADORA = dict(frente=2.935, centro=(0.471, 1.365), raio=0.26)   # m: x da frente, (y, z), raio
+
+
+def pos_peca(pc, prims):
+    if pc['id'] != 'lavadora':
+        return
+    import trimesh
+    for i, (r, m) in enumerate(prims):
+        if r != 'eletro':
+            continue
+        t = m.triangles
+        cy, cz = PORTA_LAVADORA['centro']
+        dist = np.hypot(t[:, :, 1] - cy, t[:, :, 2] - cz)
+        disco = (np.abs(m.face_normals[:, 0]) > 0.9) & (t[:, :, 0].max(1) < PORTA_LAVADORA['frente']) \
+            & (dist.max(1) < PORTA_LAVADORA['raio'])
+        if not disco.any():
+            return
+        corpo = trimesh.Trimesh(m.vertices, m.faces[~disco], process=False)
+        porta = trimesh.Trimesh(m.vertices, m.faces[disco], process=False)
+        corpo.remove_unreferenced_vertices()
+        porta.remove_unreferenced_vertices()
+        prims[i] = (r, corpo)
+        prims.append(('vidro_escuro', porta))
+        print('lavadora: porta com', int(disco.sum()), 'triângulos')
+        return

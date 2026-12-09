@@ -1,4 +1,4 @@
-# Página inicial e experiência 3D: Solar
+# Página inicial e experiência 3D por projeto
 
 Tudo numa página só:
 
@@ -8,14 +8,16 @@ Tudo numa página só:
   e depois balança de leve; o cursor, ao passar pelo globo, dá um empurrão
   (`src/lampada.js`). Tocar na lâmpada apaga a luz e a página toda passa para o tema
   escuro (cores em `:root[data-tema="escuro"]` no `src/estilo.css`, fundo da maquete em
-  `FUNDOS` no `src/main.js`); tocar de novo acende. A escolha fica guardada no navegador. Embaixo, a linha de cota com "Arquitetura e interiores" e o texto
-  sobre o trabalho. Os eixos A, B e C com bolhas, a cota e o carimbo dos cards são as
+  `FUNDOS` no `src/experiencia.js`); tocar de novo acende. A escolha fica guardada no
+  navegador. Embaixo, a linha de cota com "Arquitetura e interiores" e o texto sobre o
+  trabalho. Os eixos A, B e C com bolhas, a cota e o carimbo dos cards são as
   referências de prancha de arquitetura.
-- **Projetos em cards** (por enquanto só o Solar). A capa é a maquete 3D pronta: só gira
-  (não desloca nem aproxima) e, 5 s depois de largada, volta à pose original em ease
-  in-out de 18 quadros (`VOLTA` em `src/main.js`: 18 quadros a 30 por segundo = 0,6 s).
-  "Abrir projeto" faz o card crescer no próprio lugar, sem outra página; a maquete se
-  desfaz e se monta de novo, fase a fase. Esc, "Fechar" ou "Fechar projeto" voltam à capa.
+- **Projetos em cards**: Solar (dormitório e home office) e Apartamento 505. A capa é a
+  maquete 3D pronta: só gira (não desloca nem aproxima) e, 5 s depois de largada, volta à
+  pose original em ease in-out de 18 quadros (`VOLTA` em `src/experiencia.js`: 18 quadros
+  a 30 por segundo = 0,6 s). "Abrir projeto" faz o card crescer no próprio lugar, sem
+  outra página; a maquete se desfaz e se monta de novo, fase a fase. Esc, "Fechar" ou
+  "Fechar projeto" voltam à capa.
 
 As fases ficam numa lista de caixas de seleção, com a dica em letras miúdas: marcada =
 a fase entra no projeto; ao passar o mouse aparece "+ incluir" ou "− retirar", e uma
@@ -23,13 +25,33 @@ linha terracota enche enquanto a fase se monta:
 
 01 Layout · 02 Marcenaria · 03 Cores e revestimentos · 04 Mobiliário · 05 Iluminação · 06 Decoração · 07 Resultado
 
-Em 07, a câmera para no ângulo exato do render `solar-24` e a imagem do Lumion aparece por cima.
+Em 07, a câmera para no ângulo exato do render final e a imagem do Lumion aparece por
+cima: `solar-24` no Solar, `505-05` (sala e cozinha vistas do hall) no 505.
 
 Navegação com o card aberto: arrastar gira; botão direito (ou Shift + arrastar, ou dois
 dedos) desloca a câmera para os lados; a roda aproxima na direção do cursor e, colada no
-alvo, segue em frente; W A S D ou setas andam pelo quarto (com o cursor sobre a maquete;
-Q e E descem e sobem); duplo clique numa peça voa até ela. Os botões das etapas trazem a
-câmera de volta ao enquadramento. Na capa, a roda e as setas rolam a página normalmente.
+alvo, segue em frente; W A S D ou setas andam pelo ambiente (com o cursor sobre a
+maquete; Q e E descem e sobem); duplo clique numa peça voa até ela. Os botões das etapas
+trazem a câmera de volta ao enquadramento. Na capa, a roda e as setas rolam a página
+normalmente.
+
+## Onde fica cada coisa
+
+| Arquivo | O que tem |
+|---|---|
+| `index.html` | abertura, texto e um `<article class="cartao" data-projeto="...">` por projeto |
+| `src/main.js` | carrega as texturas uma vez e cria uma experiência por card |
+| `src/experiencia.js` | o que é comum a todos: cena, materiais e shader, animações, fases, luz, câmera, navegação |
+| `src/projetos/solar.js`, `src/projetos/apto505.js` | os dados de cada projeto: paleta, acabamentos, texturas, luz (`NOITE`, `DIA`, `SOL`), poses, paredes, ordem da montagem e ganchos próprios |
+| `ferramentas/converter.py` | `.dae` do SketchUp → `.glb` com uma peça por nó e um papel por material |
+| `ferramentas/projetos/solar.py`, `ferramentas/projetos/apto505.py` | as peças de cada projeto (nó, fase, animação, papéis, limites de triângulos) |
+| `ferramentas/texturas.py` | texturas procedurais |
+| `ferramentas/previa.mjs` | prévia num arquivo só, para o servidor de artefatos |
+
+Para um projeto novo: um `src/projetos/<id>.js`, um `ferramentas/projetos/<id>.py`, um
+card no `index.html` com `data-projeto="<id>"`, a entrada em `PROJETOS` no `src/main.js`
+e o comando `modelo:<id>` no `package.json`. O processo completo, etapa por etapa, está
+na skill `.claude/skills/projeto-3d-por-fases/`.
 
 ## Rodar
 
@@ -39,81 +61,112 @@ npm run dev       # desenvolvimento
 npm run build     # gera a pasta dist/ (estática, pode ir para o Netlify)
 ```
 
-## Atualizar o modelo
+## Atualizar os modelos
 
-O `.dae` exportado do SketchUp **não fica no repositório** (o repositório é público e o arquivo tem 43 MB).
-Para gerar o modelo de novo a partir dele:
+Os `.dae` exportados do SketchUp **não ficam no repositório** (o repositório é público
+e os arquivos são do cliente). Eles ficam em `modelo/`, que o git ignora. Para gerar um
+modelo de novo:
 
 ```bash
 pip install numpy trimesh fast-simplification networkx
-python ferramentas/converter.py "GABRIELA DORMITÓRIO.dae" modelo/solar-raw.glb
-npm run modelo    # comprime (meshopt) para public/modelos/solar.glb
+python ferramentas/converter.py solar "GABRIELA DORMITÓRIO.dae" modelo/solar-raw.glb
+python ferramentas/converter.py apto505 APARTAMENTO_505.dae modelo/505-raw.glb
+npm run modelo:solar   # comprime (meshopt) para public/modelos/solar.glb
+npm run modelo:505     # idem, public/modelos/505.glb
 ```
 
-O conversor separa as peças por categoria, define o papel de cada material
-(laca, madeira, terracota...), descarta o que não aparece (parafusos, dobradiças)
-e simplifica os objetos pesados (566 mil → 127 mil triângulos; 43 MB → 0,75 MB).
-Os tecidos da cama e o pendente não são simplificados; notebook, relógio e planta
-têm limites por material (`alvos`), para não deformar teclado, ponteiros e folhas.
-O jogo de cama chega do SketchUp como um componente só e é separado por parte
-(cabeceira, lençol, edredom, travesseiros, almofadas); a cópia duplicada das
-almofadas da frente que existia no arquivo é descartada.
+Nunca use `gltf-transform optimize`: ele junta materiais iguais e os nomes de papel se
+perdem.
 
-Objetos de perto: o relógio ganha um mostrador desenhado (números e marcas, que no
-SketchUp eram uma imagem); o pendente perde uma segunda esfera sobreposta que
-manchava o globo; nos livros, o miolo (páginas) fica creme e cada capa tem sua cor.
-O gaveteiro não é simplificado (a simplificação apagava as frentes finas das gavetas)
-e as maçanetas do lado de dentro das portas vêm do SketchUp. Onde o SketchUp tem um
-material de cada lado da mesma face (a prateleira do letreiro: madeira por fora,
-branco por dentro), fica só a face de fora (`faces_de_fora` no conversor).
+O conversor separa as peças por fase, define o papel de cada material (laca, madeira,
+bordô, piso...), descarta o que não aparece (parafusos, dobradiças) e simplifica os
+objetos pesados. No Solar, 566 mil → 127 mil triângulos (43 MB → 0,75 MB); no 505,
+7,4 milhões → cerca de 143 mil (1,1 MB).
 
-Feitos à parte, porque não vieram no arquivo exportado: paredes com o barrado
-terracota, folhas das portas, fitas de LED e os puxadores redondos de madeira dos
-armários de cima, nas posições medidas no render (`PUXADORES` em `src/main.js`).
+Opções por peça (`ferramentas/projetos/__init__.py`): `target` (limite da peça),
+`alvos` (limite por papel), `mat_filter`, `caminho` (subnós), `tri` (triângulos por
+posição, usado para dividir as paredes), `partes`, `agrupa=False` (nunca junta vértices
+em grade). Regras que já custaram tempo:
+
+- Tecidos, gaveteiros, portas e painéis finos não podem ser simplificados: a
+  simplificação apaga frentes finas e abre buracos. Nas portas do 505 só a fechadura
+  (16 mil triângulos) tem limite (`alvos={'inox': 700}`); com limite na peça toda, a folha
+  bordô perdia triângulos e o branco de baixo aparecia.
+- O rack do 505 é duas peças: o corpo sem simplificação e o ripado da frente, que pode
+  ser simplificado.
+- Objetos comprados (plantas, frutas, esculturas) têm cor fixa com o papel
+  `cor:#rrggbb`.
+
+Solar, objetos de perto: o relógio ganha um mostrador desenhado (números e marcas, que
+no SketchUp eram uma imagem); o pendente perde uma segunda esfera sobreposta que
+manchava o globo; nos livros, o miolo fica creme e cada capa tem sua cor. Onde o
+SketchUp tem um material de cada lado da mesma face (a prateleira do letreiro), fica só
+a face de fora (`faces_de_fora` no conversor). Feitos à parte, porque não vieram no
+arquivo: paredes com o barrado terracota, folhas das portas, fitas de LED e os
+puxadores redondos dos armários de cima (`PUXADORES` em `src/projetos/solar.js`).
+
+505: as paredes vêm do arquivo, divididas por posição (quatro faces externas, que se
+dissolvem quando a câmera está do lado de fora, e as internas). Os quadros recebem a
+arte recortada e retificada dos próprios renders (`OBRAS` em `src/projetos/apto505.js`,
+imagens `public/renders/505-quadro*.jpg`).
 
 ## Texturas e luz
 
-As texturas são geradas por código, sem imagens de terceiros
-(madeira, piso em réguas, tecido, lona, sarja, voil e pintura). Lona e sarja
-seguem as tramas que o projeto usa no Lumion (canvas nas almofadas e
-travesseiros, cotton twill no edredom); os arquivos do Lumion não são copiados.
-As texturas são geradas pelo comando:
+As texturas são geradas por código, sem imagens de terceiros (madeira, piso em réguas,
+espinha de peixe, zellige, granilite, canelado, tecido, lona, sarja, voil, tapete e
+pintura). Os arquivos do Lumion servem só de referência de trama e de cor; nada deles é
+copiado.
 
 ```bash
 pip install numpy opencv-python-headless
 python ferramentas/texturas.py public/texturas
 ```
 
-Como o modelo não tem coordenadas UV, elas são aplicadas por projeção triplanar
-no shader (`TEXTURA` em `src/main.js`: escala, contraste e relevo por material).
-Se o escritório tiver as texturas originais do SketchUp (piso Linha Nativa Belém,
-tecido Campana), dá para trocá-las mantendo o mesmo formato.
+Como os modelos não têm coordenadas UV, as texturas são aplicadas por projeção
+triplanar no shader (`TEXTURA` em cada projeto: escala, contraste e relevo por papel).
 
-O sol entra pela janela e atravessa o voil; paredes, teto, caixilho e cortina têm
-"sombras fantasmas" (camada 1) que seguram a luz mesmo quando a parede visível se
-dissolve na vista de fora. Até a etapa 04 é dia claro, como no render solar-26.
-A etapa 05 acende LED, letreiro e pendente e leva o quarto ao fim de tarde do render
-solar-24: luz quente (~3000 K), sol baixo, a luz principal vindo do lado da janela
-(atrás da câmera do render: `luzJanela` e `luzFrente`) e as fitas de LED rentes ao ripado,
-inclusive a que fica sob os armários de cima e ilumina o letreiro (`NOITE` em `src/main.js`, calibrado região por região
-contra o render, no mesmo enquadramento).
+Até a etapa 04 é dia claro: o sol entra pelas janelas e atravessa o voil; paredes, teto,
+caixilho e cortina têm "sombras fantasmas" (camada 1) que seguram a luz mesmo quando a
+parede visível se dissolve. A etapa 05 leva cada projeto à luz do seu render final
+(`NOITE` em cada projeto), calibrada região por região contra o render, no mesmo
+enquadramento:
+
+- Solar: fim de tarde do render 24, LED rente ao ripado, letreiro e pendente.
+- 505: render 5 com luminância 80 contra 80 e saturação 97 contra 100; fita de LED,
+  pendente de palha, pendente do hall, quatro spots embutidos (`SPOTS`, com facho para
+  baixo) e luminária; a cortina tem o tom quente do render (`cortina.tom`).
+
 A cortina é um voil translúcido: de frente deixa ver a janela clara, nas dobras fica
-mais denso. Vidro e tela da cadeira também são transparentes.
+mais denso. Vidro e tela são transparentes.
 
-O meshopt grava as posições comprimidas com a escala no nó; ao carregar, a
-geometria volta para metros (`emMetros` em `src/main.js`), porque as texturas e as
-máscaras do shader trabalham em metros.
+Ajustes do motor que valem para todo projeto:
+
+- `camadas` (por papel): o SketchUp tem pinturas e revestimentos como faces no mesmo
+  plano da parede branca, e o piso no plano do topo da laje. A camada de baixo recua
+  (`polygonOffset`) para não piscar.
+- `perto` (por pose): plano de corte da câmera. A câmera do render 5 do 505 fica atrás
+  da parede do quarto, como no Lumion; `perto: 0.85` corta a parede e o que está perto.
+- O shader protege as normais calculadas em ângulo rasante e a cortina contra NaN: um
+  pixel NaN o bloom espalha pelo quadro todo, que fica preto.
+
+O meshopt grava as posições comprimidas com a escala no nó; ao carregar, a geometria
+volta para metros (`emMetros` em `src/experiencia.js`), porque as texturas e as máscaras
+do shader trabalham em metros.
 
 ## Ajustes rápidos
 
-- Cores do projeto: `PALETA` em `src/main.js`.
-- Sol, claridade da janela e brilho da cortina: `SOL`, `luzJanela`, `uLuzCortina` em `src/main.js`.
-- Luz da etapa 05 em diante (cor, LED, janela, céu): `NOITE` em `src/main.js`.
-- Ângulos de câmera de cada etapa e da capa do card: `POSES` em `src/main.js`.
-- Volta da capa (espera, quadros e quadros por segundo): `VOLTA` em `src/main.js`.
-- Lâmpada da abertura (tamanho ao lado do nome, balanço, tempo para acender): `TAMANHO`,
-  `PERIODO`, `ACENDE` em `src/lampada.js`.
-- Texto da abertura e dados do card (medidas, programa): `index.html`.
-- Ordem e ritmo das animações: `organiza()` e `DURACAO` em `src/main.js`.
-- `?debug` na URL expõe `window.__solar` (e `window.__lampada`) para calibrar câmeras;
-  `?aberto` abre o card do Solar ao carregar.
+Em `src/projetos/<projeto>.js`:
+
+- Cores e acabamentos: `PALETA`, `ACABAMENTO`.
+- Texturas por papel: `TEXTURA`.
+- Luz do dia: `DIA`, `SOL`, `janelas`, `cortina`.
+- Luz da etapa 05 em diante (cor, LED, janela, céu, pendentes, spots): `NOITE`.
+- Câmeras de cada etapa e da capa do card: `poses` (com `perto` opcional).
+- Ordem e ritmo das animações: `organiza()` / `ORDEM` e `duracao`.
+
+Em `src/experiencia.js`: volta da capa (`VOLTA`) e fundo dos temas (`FUNDOS`). Em
+`src/lampada.js`: tamanho, balanço e tempo para acender da lâmpada da abertura
+(`TAMANHO`, `PERIODO`, `ACENDE`). Texto da abertura e dados dos cards: `index.html`.
+
+`?debug` na URL expõe `window.__solar`, `window.__apto505` (e `window.__lampada`) para
+calibrar câmeras e luz; `?aberto=<id>` abre o card daquele projeto ao carregar.

@@ -1,6 +1,6 @@
 # Armadilhas já resolvidas (sintoma → causa → correção)
 
-Leia isto antes de depurar. Todas aconteceram no Solar.
+Leia isto antes de depurar. Aconteceram no Solar e no Apartamento 505 (marcadas com 505).
 
 ## Arquivos e conversão
 
@@ -21,6 +21,11 @@ Leia isto antes de depurar. Todas aconteceram no Solar.
 | globo do pendente manchado | segunda esfera (`Color_E03`) sobre o vidro | descartar no `role()` |
 | mostrador do relógio virado para trás | normal calculada pelo centro dos ponteiros (o corpo preto entra junto) | usar o centro do vidro |
 | teclado serrilhado | simplificação geral do notebook | `alvos` só no papel que pode simplificar |
+| folha de porta bordô com triângulos brancos (505) | limite de triângulos na peça toda: a simplificação tira triângulos da folha, e aparece o branco da face de baixo | `alvos` só no papel pesado (a fechadura, `inox`); o resto sem limite |
+| corpo do rack sumindo (505) | painéis finos: primeiro a junção de vértices em grade, depois a simplificação os achata | dividir a peça (`caminho`): corpo sem simplificar e com `agrupa=False`, ripado da frente simplificado |
+| plantas, frutas e esculturas cinza-claro (505) | o material tinha textura embutida e caiu no papel padrão | papel `cor:#rrggbb` por material (`mapa`) ou para a peça toda (`padrao`) |
+| almofadas do sofá com cor de madeira (505) | material genérico do 3D Warehouse mapeado pelo nome errado | conferir cada material da peça na foto de perto e fixar no `mapa` |
+| 7,4 milhões de triângulos, conversão lenta (505) | objetos comprados com milhares de partes soltas (palha, folhas) | `AGRUPA_VERTICES` no projeto (junta vértices numa grade antes de simplificar) |
 
 ## Cena e shader
 
@@ -44,6 +49,11 @@ Leia isto antes de depurar. Todas aconteceram no Solar.
 | volta da capa terminando fora da pose | inércia do amortecimento do OrbitControls | `enableDamping=false; update(); enableDamping=true` antes de voltar |
 | roda do mouse saindo do quarto | empurrar o alvo sem limite | só empurrar se o alvo continuar em `LIM_ALVO` e a câmera acima de 0,35 m |
 | avisos de depreciação | `Clock`, `PCFSoftShadowMap` | `THREE.Timer`, `PCFShadowMap` com `radius` |
+| quadro todo preto na pose do render (505) | um pixel NaN: normal de `dFdx`/`dFdy` degenerada em ângulo rasante (vidro canelado, geladeira) e `pow` de negativo na cortina; o bloom espalha o NaN pelo quadro | normal protegida (`dot(n,n) > 1e-30`), `clamp` no fresnel, `max` no peso triplanar e, no fim do shader, NaN vira preto. Para achar: render num alvo `FloatType`, ler os pixels e lançar raios nos que dão NaN |
+| piso e pinturas "piscando" (505) | o SketchUp tem bordô, verde e zellige como faces no mesmo plano do branco, e o piso no plano do topo da laje | `camadas` no projeto: `polygonOffset` por papel (a camada de baixo recua) |
+| parede ou objeto na frente da câmera do render (505) | a câmera do Lumion fica atrás da parede do quarto, com plano de corte próximo | `perto` na pose (plano near; volta a 0,05 quando a câmera sai da pose) |
+| `pose()` do modo debug "perdia" o `perto` | `pose()` sobrescreve `POSES[7]` | depois de testar outras câmeras, recarregar a página antes de conferir a pose 7 |
+| quadros brancos (505) | a arte é imagem no Lumion | recortar e retificar a arte do próprio render (`OBRAS`), UV planar no `preparaPeca` |
 
 ## Página e card
 
@@ -72,3 +82,5 @@ Leia isto antes de depurar. Todas aconteceram no Solar.
 | sites de textura sem resposta | rede da sessão bloqueia | texturas procedurais (`texturas.py`) |
 | WeTransfer bloqueado | rede da sessão | pedir para liberar `wetransfer.com` e `download.wetransfer.com` |
 | `rm` em massa recusado | proteção da sessão | sobrescrever os arquivos em vez de apagar |
+| TransferNow ou outro serviço de envio | links de download são temporários | baixar tudo logo e guardar fora do repositório; nunca gravar os metadados do envio (e-mail de quem mandou) |
+| sessão reiniciada no meio do trabalho (código 137) | falta de memória do contêiner | fazer commit do que está pronto com frequência; o Vite precisa ser reaberto |

@@ -324,10 +324,11 @@ def gera_granilite():
 def gera_tapete():
     n = 1024
     f = campo(n, 2.2, 2.2, 47) + 0.35 * campo(n, 4, 4, 48)
-    k = 3.2
+    # linhas de nível: poucas e grossas, como as do tapete do render (cerca de 1,5 cm)
+    k = 2.4
     d = np.abs(((f * k) % 1) - 0.5)                               # 0.5 = sobre a linha
     gy, gx = np.gradient(f * k)
-    larg = np.hypot(gx, gy) * 2.2 + 1e-6
+    larg = np.hypot(gx, gy) * 4.5 + 1e-6
     linha = np.clip(1 - (0.5 - d) / larg, 0, 1)
     pelo = campo(n, 220, 220, 49)
     g = 0.5 + 0.48 * linha + 0.03 * pelo

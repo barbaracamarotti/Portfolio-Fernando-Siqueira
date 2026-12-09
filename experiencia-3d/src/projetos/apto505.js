@@ -12,20 +12,21 @@ const APTO = { xMin: -3.5, xMax: 3.5, zSala: -1.725, zQuarto: -2.275, zMax: 2.27
 // Cores tiradas dos renders (bordô, verde-oliva, madeira escura, voil de linho).
 const PALETA = {
   base: '#e4ded6', laca: '#efeae3', branco: '#f3f1ed',
-  parede: '#efe6db', teto: '#f2ece4', bordo_parede: '#741812', bordo: '#7a1914', verde: '#57552f',
+  parede: '#fbf4ec', teto: '#f2ece4', bordo_parede: '#6a120b', bordo: '#6e0f08', verde: '#57552f',
   piso: '#8f5a34', pastilha: '#ece8e1', zellige: '#2f5b3d', granito: '#efe9e1', terrazzo: '#e8e2d9',
   madeira: '#9a5b2e', porta: '#efebe5', esquadria: '#f2f1ee', vidro: '#d6dfe2', canelado: '#efe3d2',
-  espelho: '#c9ced0', dourado: '#c8955a', cobre: '#b8734e', inox: '#c9c9c7', cromo: '#d2d2cf',
-  preto: '#262423', eletro: '#1e1e20', eletro_cinza: '#3b3b3d', louca: '#f4f2ee',
-  sofa: '#6c6b3b', veludo: '#a51f18', cortina: '#ede2d2', tapete: '#a7231c', couro: '#5b3b29',
+  espelho: '#c08a64', dourado: '#c8955a', cobre: '#b8734e', inox: '#c9c9c7', cromo: '#d2d2cf',
+  preto: '#262423', vidro_escuro: '#141416', eletro: '#1e1e20', eletro_cinza: '#3b3b3d', louca: '#f4f2ee',
+  sofa: '#4f4520', veludo: '#a51f18', cortina: '#e3d3bf', tapete: '#7c1a12', couro: '#5b3b29',
   lencol: '#55603a', travesseiro: '#ede8df', colchao: '#f0ece5',
-  palha: '#c99a5e', lampada: '#fff4e2', spot: '#fff6ea', quadro: '#33492c', led: '#fff1dc',
+  palha: '#c99a5e', lampada: '#fff4e2', spot: '#fff6ea', quadro: '#ffffff', led: '#fff1dc',
 };
 const ACABAMENTO = {
   cromo: { metalness: 1, roughness: 0.25 }, inox: { metalness: 0.9, roughness: 0.32 },
   dourado: { metalness: 1, roughness: 0.3 }, cobre: { metalness: 1, roughness: 0.32 },
-  espelho: { metalness: 1, roughness: 0.04 }, vidro: { roughness: 0.05 }, canelado: { roughness: 0.15 },
-  preto: { roughness: 0.45 }, eletro: { roughness: 0.3, metalness: 0.3 }, eletro_cinza: { roughness: 0.4, metalness: 0.5 },
+  // espelho: sem reflexo calculado, reflete o ambiente da cena (senão fica preto)
+  espelho: { metalness: 1, roughness: 0.08, envMapIntensity: 0.9 }, vidro: { roughness: 0.05 }, canelado: { roughness: 0.15 },
+  preto: { roughness: 0.45 }, vidro_escuro: { roughness: 0.08, metalness: 0.4 }, eletro: { roughness: 0.3, metalness: 0.3 }, eletro_cinza: { roughness: 0.4, metalness: 0.5 },
   laca: { roughness: 0.5 }, bordo: { roughness: 0.45 }, madeira: { roughness: 0.55 }, piso: { roughness: 0.42 },
   zellige: { roughness: 0.18 }, granito: { roughness: 0.3 }, terrazzo: { roughness: 0.45 }, louca: { roughness: 0.2 },
   pastilha: { roughness: 0.4 }, porta: { roughness: 0.5 }, esquadria: { roughness: 0.4 },
@@ -54,23 +55,26 @@ const TEXTURA = {
   travesseiro: { mapa: 'tecido', escala: 0.075, contraste: [0.1, 0.1, 0.11], normal: 0.55 },
   colchao: { mapa: 'tecido', escala: 0.075, contraste: [0.1, 0.1, 0.11], normal: 0.55 },
   cortina: { mapa: 'voil', escala: 0.55, contraste: [0.16, 0.17, 0.19], normal: 0.6 },
-  tapete: { mapa: 'tapete', escala: 1.5, contraste: [0.1, 0.1, 0.1], normal: 0.6, cor2: '#efe2d4' },
+  tapete: { mapa: 'tapete', escala: 2.0, contraste: [0.1, 0.1, 0.1], normal: 0.6, cor2: '#efe2d4' },
   palha: { mapa: 'lona', escala: 0.05, contraste: [0.6, 0.65, 0.7], normal: 1.4 },
 };
 
 // luz da etapa 05 em diante (render 05): fim de tarde, sol baixo e alaranjado pela cortina,
 // LED sob os armários da cozinha, spots e o pendente de palha
 const NOITE = {
-  ceu: 0.4, corCeu: new THREE.Color('#ffcf9e'), corChao: new THREE.Color('#c08a68'),
-  ambiente: 0.14,
-  sol: 2.2, corSol: new THREE.Color('#ffb066'),
-  janela: 1.6, corJanela: new THREE.Color('#ffc890'),
-  rebate: 0.3,
-  frente: 0.9, corFrente: new THREE.Color('#ffcf9e'),
-  geral: 0.6, corGeral: new THREE.Color('#ffcf9a'),
-  led: 9, ledBrilho: 8,
-  pendente: 0.6, spots: 1.2, luminaria: 0.35,
-  cortina: 0.35,
+  // calibrado contra o render 5 com regioes.py (geral: luminância +1, saturação -2)
+  ceu: 1.69, corCeu: new THREE.Color('#a07858'), corChao: new THREE.Color('#ffa060'),
+  // pouco reflexo do ambiente neutro: senão o bordô e o oliva desbotam
+  ambiente: 0.065,
+  sol: 2.86, corSol: new THREE.Color('#ffb066'),
+  janela: 2.08, corJanela: new THREE.Color('#ffc890'),
+  rebate: 0.39,
+  frente: 0.26, corFrente: new THREE.Color('#ffb878'),
+  geral: 0.52, corGeral: new THREE.Color('#ffb070'),
+  led: 18.2, ledBrilho: 8,
+  // o pendente do hall fica perto da câmera do render: é ele que acende o pilar e a parede branca
+  pendente: 3.9, hall: 6.5, corHall: new THREE.Color('#ffdcb4'), spots: 1.2, luminaria: 0.455, facho: 3.5, corFacho: new THREE.Color('#ffd2a0'),
+  cortina: 0.22,
 };
 const DIA = {
   ceu: 0.45, corCeu: new THREE.Color('#fbf6f0'), corChao: new THREE.Color('#cdbfb1'),
@@ -97,9 +101,45 @@ const LEDS = [
 const PONTOS = [
   { nome: 'pendente', pos: [0.03, 1.45, -0.865], cor: '#ffc994', dist: 4, chave: 'pendente' },
   { nome: 'luminaria_piso', pos: [3.6, 1.32, -0.55], cor: '#ffc28a', dist: 3, chave: 'luminaria' },
-  { nome: 'pendente_hall', pos: [-1.21, 1.88, 0.92], cor: '#ffc994', dist: 3, chave: 'pendente' },
+  { nome: 'pendente_hall', pos: [-1.21, 1.84, 0.92], cor: '#ffc994', dist: 6, chave: 'hall' },
 ];
 const luzes = [];
+const LAVADORA = '#4a3a32';
+
+// fachos dos spots de embutir (cones para baixo, sem sombra): cozinha, sala, quarto e banho
+const SPOTS = [[2.12, 2.35, 1.222], [2.48, 2.35, -0.55], [-2.295, 2.35, -0.825], [-2.565, 2.27, 1.12]];
+const fachos = [];
+
+// obras dos quadros: recortes retificados dos renders do escritório (sala: render 5, pela
+// câmera do solvePnP; quarto: render 12). Vão como imagem na face da obra, sem UV no modelo.
+const OBRAS = { quadro_sala1: '505-quadro1.jpg', quadro_sala2: '505-quadro2.jpg', quadro_quarto: '505-quadro3.jpg' };
+const carregaObra = (arquivo, ctx) => {
+  const t = new THREE.TextureLoader().load(new URL(`renders/${arquivo}`, document.baseURI).href, () => ctx.redesenha());
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+};
+
+function poeObra(obj, arquivo, ctx) {
+  obj.traverse((o) => {
+    if (!o.isMesh || o.material.userData.papel !== 'quadro') return;
+    const g = o.geometry;
+    g.computeBoundingBox();
+    const b = g.boundingBox;
+    // quadros nas paredes leste (x > 0, visto olhando para +X: a direita é +Z) e oeste
+    const leste = b.min.x + b.max.x > 0;
+    const pos = g.getAttribute('position');
+    const uv = new Float32Array(pos.count * 2);
+    for (let i = 0; i < pos.count; i++) {
+      const u = (pos.getZ(i) - b.min.z) / (b.max.z - b.min.z);
+      uv[i * 2] = leste ? u : 1 - u;
+      uv[i * 2 + 1] = (pos.getY(i) - b.min.y) / (b.max.y - b.min.y);
+    }
+    g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    o.material.map = carregaObra(arquivo, ctx);
+    o.material.needsUpdate = true;
+  });
+}
 
 // ordem dentro de cada fase (atraso, duração), pelo nome da peça
 const ORDEM = {
@@ -115,7 +155,7 @@ const ORDEM = {
     cozinha_baixo: [0, 0.25], bancada_cozinha: [0.18, 0.2], cozinha_alto: [0.28, 0.22],
     prateleira_cozinha: [0.66, 0.18], prateleira_cozinha2: [0.7, 0.18],
     closet: [0.08, 0.25], closet_gavetas: [0.3, 0.25], gabinete_banho: [0.14, 0.22],
-    banco: [0.36, 0.22], ripado: [0.42, 0.4], rack: [0.5, 0.22], prateleira_sala: [0.76, 0.18], aparador: [0.58, 0.2],
+    banco: [0.36, 0.22], ripado: [0.42, 0.4], rack: [0.5, 0.22], rack_ripado: [0.56, 0.22], prateleira_sala: [0.76, 0.18], aparador: [0.58, 0.2],
   },
   4: {
     sofa: [0, 0.5], mesa: [0.12, 0.4], cadeira1: [0.28, 0.45], cadeira2: [0.34, 0.45], banco_estofado: [0.42, 0.35],
@@ -151,6 +191,7 @@ export default {
   onda: { dir: [-0.8, 0, -0.6], desloc: 4.4, escala: 8.8 },
   // as duas janelas da sala atrás do voil (coordenadas da cortina)
   cortina: {
+    tom: [1.0, 0.8, 0.52],
     janelas: [
       [-0.62, -0.42, 0.83, 1.03, 1.0, 1.3, 1.95, 2.2],
       [2.03, 2.23, 2.98, 3.18, 1.0, 1.3, 1.95, 2.2],
@@ -177,13 +218,16 @@ export default {
     4: { pos: [5.6, 4.4, -5.2], alvo: [0.4, 0.5, 0.1], fov: 34 },
     5: { pos: [3.2, 1.4, -1.4], alvo: [0.0, 1.2, 1.2], fov: 60 },
     6: { pos: [-0.6, 1.4, -1.45], alvo: [3.0, 1.1, -0.7], fov: 55 },
-    // câmera do render 05 (calculada por solvePnP)
-    // render 5 por solvePnP (erro médio 4,9 px em 6000 px). A câmera do Lumion fica dentro do
-    // quarto, atrás da parede e da porta: "perto" corta o que está a menos de 0,6 m.
-    7: { pos: [-1.415, 1.193, 0.591], alvo: [1.084, 1.143, 0.580], fov: 44.25, render: true, perto: 0.6 },
+    // câmera do render 5, por solvePnP (erro médio 4,9 px em 6000 px). A câmera do Lumion fica dentro do
+    // quarto, atrás da parede e da porta: "perto" corta o que está a menos de 0,85 m (o cacto do hall
+    // também não aparece no render).
+    7: { pos: [-1.415, 1.193, 0.591], alvo: [1.084, 1.143, 0.580], fov: 44.25, render: true, perto: 0.85 },
     // capa do card: o apartamento pronto visto de fora, do lado das janelas da sala
     capa: { pos: [-6.6, 7.0, -7.0], alvo: [0.2, 0.55, 0.2], fov: 30 },
   },
+  // o SketchUp tem o bordô, o verde e o zellige como faces no mesmo plano do branco da parede,
+  // e o piso no plano do topo da laje: a camada de baixo recua (ver material() na experiência)
+  camadas: { base: 3, parede: 2, laca: 2, porta: 2, bordo_parede: 1 },
   paredes: {
     // paredes externas entre a câmera e o apartamento se dissolvem
     fora: (cp) => ({
@@ -194,8 +238,25 @@ export default {
       && cp.z > (cp.x < APTO.xQuarto ? APTO.zQuarto : APTO.zSala) && cp.y < APTO.alt,
   },
 
+  preparaPeca(obj, ex, ctx) {
+    if (OBRAS[obj.name]) poeObra(obj, OBRAS[obj.name], ctx);
+    // a lavadora do render é grafite com fundo bronze, mais clara que o preto dos outros eletros
+    if (obj.name === 'lavadora') {
+      obj.traverse((o) => {
+        if (o.isMesh && o.material.userData.papel === 'eletro') o.material.userData.u.uCor.value.set(LAVADORA);
+      });
+    }
+  },
+
   extras(ctx) {
     LEDS.forEach((d, i) => ctx.criaFita(d, { atraso: 0.22 + i * 0.1, duracao: 0.4 }));
+    for (const [x, y, z] of SPOTS) {
+      const f = new THREE.SpotLight(NOITE.corFacho, 0, 6, 0.75, 0.85, 2);
+      f.position.set(x, y, z);
+      f.target.position.set(x, 0, z);
+      ctx.scene.add(f, f.target);
+      fachos.push(f);
+    }
     for (const l of PONTOS) {
       const luz = new THREE.PointLight(l.cor, 0, l.dist, 2);
       luz.position.set(...l.pos);
@@ -234,8 +295,13 @@ export default {
       const p = pecas.find((x) => x.nome === nome);
       return p ? cl((estado.prog[5] - p.atraso) / p.duracao) : 0;
     };
-    for (const l of luzes) l.luz.intensity = NOITE[l.chave] * n * liga(l.nome);
+    for (const l of luzes) {
+      l.luz.intensity = NOITE[l.chave] * n * liga(l.nome);
+      const cor = NOITE['cor' + l.chave[0].toUpperCase() + l.chave.slice(1)];
+      if (cor) l.luz.color.copy(cor);
+    }
     const spots = liga('spots');
+    for (const f of fachos) { f.intensity = NOITE.facho * n * spots; f.color.copy(NOITE.corFacho); }
     for (const p of pecas) {
       for (const m of p.mats) {
         const papel = m.userData.papel;

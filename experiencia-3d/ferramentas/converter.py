@@ -210,7 +210,7 @@ def agrupa_vertices(mesh, want):
     return m
 
 
-def build_mesh(tris, target_total, total_in, suave):
+def build_mesh(tris, target_total, total_in, suave, agrupa=True):
     """Une triângulos de um papel de material, solda vértices e simplifica."""
     v = tris.reshape(-1, 3)
     f = np.arange(len(v)).reshape(-1, 3)
@@ -229,7 +229,7 @@ def build_mesh(tris, target_total, total_in, suave):
             vs, fs = fast_simplification.simplify(mesh.vertices.astype(np.float32),
                                                   mesh.faces.astype(np.int32), red)
             mesh = trimesh.Trimesh(vs, fs, process=True, validate=False)
-            if AGRUPA and len(mesh.faces) > want * 1.25:
+            if AGRUPA and agrupa and len(mesh.faces) > want * 1.25:
                 mesh = agrupa_vertices(mesh, want)
     if suave:
         # tecidos, cadeira, planta: orienta as faces de forma coerente e suaviza.
@@ -328,7 +328,9 @@ for pc in P.PIECES:
         for path, m, t in tris:
             if pc['mat_filter'] and not pc['mat_filter'](m):
                 continue
-            r = P.role(m, pc['id'])
+            r = pc['papel_caminho']('/'.join(path), m) if pc.get('papel_caminho') else None
+            if r is None:
+                r = P.role(m, pc['id'])
             if r is None:
                 continue
             by_role[r].append(to_world(t.reshape(-1, 3)).reshape(-1, 3, 3))
@@ -339,9 +341,9 @@ for pc in P.PIECES:
     for r, lst in by_role.items():
         arr = np.concatenate(lst)  # (n,3,3) m
         if r in pc['alvos']:
-            mesh = build_mesh(arr, pc['alvos'][r], len(arr), pc['id'] in P.SUAVES)
+            mesh = build_mesh(arr, pc['alvos'][r], len(arr), pc['id'] in P.SUAVES, pc.get('agrupa', True))
         else:
-            mesh = build_mesh(arr, pc['target'], total, pc['id'] in P.SUAVES)
+            mesh = build_mesh(arr, pc['target'], total, pc['id'] in P.SUAVES, pc.get('agrupa', True))
         if len(mesh.faces):
             prims.append((r, mesh))
     if pos_peca:

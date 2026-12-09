@@ -33,10 +33,10 @@ O servidor cai de vez em quando (`ERR_CONNECTION_REFUSED` no Playwright). É só
 
 | Script | O que confere |
 |---|---|
-| `foto.cjs <url> <saida> [js] [espera] [w] [h]` | foto de qualquer estado (`__solar.*`), da página inteira ou de um elemento |
+| `foto.cjs <url> <saida> [js] [espera] [w] [h]` | foto de qualquer estado (`__solar.*`, `__apto505.*`; `CARTAO=<id>` espera o card certo), da página inteira ou de um elemento |
 | `luz.sh <nome> "<js>"` | foto na pose do render, tabela por região e lado a lado (ver `calibracao.md`) |
-| `fluxo_card.cjs [url] [pasta]` | capa, giro, volta em 18 quadros, abrir, "Montar tudo" até o render, tirar a 05, Esc |
-| `celular_tema.cjs [url] [pasta]` | iPhone 13 (capa, card aberto cabendo), tema escuro pela lâmpada no celular e no computador, tema mantido depois de recarregar |
+| `fluxo_card.cjs [url] [pasta] [projeto]` | capa, giro, volta em 18 quadros, abrir, "Montar tudo" até o render, tirar a 05, Esc (rode uma vez por projeto) |
+| `celular_tema.cjs [url] [pasta] [projeto]` | iPhone 13 (capa, card aberto cabendo), tema escuro pela lâmpada no celular e no computador, tema mantido depois de recarregar |
 
 Resultado esperado do `fluxo_card.cjs` no Solar:
 - a roda não aproxima na capa;
@@ -59,11 +59,11 @@ node ferramentas/previa.mjs    # dist-previa/: o .glb embutido em base64 num .js
 
 O servidor de artefatos **não serve `.glb`**. O `previa.mjs`:
 - copia `dist` para `dist-previa`;
-- grava `modelos/solar-glb.js` (`window.__solarGLB = "..."`);
+- grava um `modelos/<arquivo>-glb.js` por modelo (`solar-glb.js` com `window.__solarGLB`, `505-glb.js` com `window.__apto505GLB`; a tabela é `MODELOS`);
 - apaga o `.glb`;
 - põe o `<script>` antes do módulo.
 
-O `main.js` usa o base64 quando ele existe.
+O `experiencia.js` usa o base64 quando ele existe (`P.glbGlobal`).
 
 ## Publicar a prévia (artefato)
 
