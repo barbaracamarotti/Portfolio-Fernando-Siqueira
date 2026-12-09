@@ -19,6 +19,7 @@ const pronto = (p) => p.waitForFunction(() => [...document.querySelectorAll('.ca
   for (const [nome, opcoes] of [['cel', devices['iPhone 13']], ['desk', { viewport: { width: 1440, height: 900 } }]]) {
     const ctx = await b.newContext(opcoes);
     const p = await ctx.newPage();
+    p.setDefaultTimeout(120000);   // SwiftShader: um quadro pode levar mais de 2 s
     const logs = [];
     p.on('pageerror', (e) => logs.push('ERRO: ' + e.message));
     await p.goto(URL0);

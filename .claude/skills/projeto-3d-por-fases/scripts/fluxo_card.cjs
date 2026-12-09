@@ -22,6 +22,7 @@ const C = `#${ID}`;
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const logs = [];
   const p = await b.newPage({ viewport: { width: 1000, height: 640 } });
+  p.setDefaultTimeout(120000);   // SwiftShader: um quadro pode levar mais de 2 s
   p.on('pageerror', (e) => logs.push('ERRO: ' + e.message));
   await p.goto(URL0);
   // os cards carregam a maquete quando chegam perto da tela
