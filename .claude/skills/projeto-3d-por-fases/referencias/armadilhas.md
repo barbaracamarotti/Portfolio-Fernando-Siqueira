@@ -25,7 +25,13 @@ Leia isto antes de depurar. Aconteceram no Solar e no Apartamento 505 (marcadas 
 | corpo do rack sumindo (505) | painéis finos: primeiro a junção de vértices em grade, depois a simplificação os achata | dividir a peça (`caminho`): corpo sem simplificar e com `agrupa=False`, ripado da frente simplificado |
 | plantas, frutas e esculturas cinza-claro (505) | o material tinha textura embutida e caiu no papel padrão | papel `cor:#rrggbb` por material (`mapa`) ou para a peça toda (`padrao`) |
 | almofadas do sofá com cor de madeira (505) | material genérico do 3D Warehouse mapeado pelo nome errado | conferir cada material da peça na foto de perto e fixar no `mapa` |
-| 7,4 milhões de triângulos, conversão lenta (505) | objetos comprados com milhares de partes soltas (palha, folhas) | `AGRUPA_VERTICES` no projeto (junta vértices numa grade antes de simplificar) |
+| 7,4 milhões de triângulos, conversão lenta (505) | objetos comprados com milhares de partes soltas (palha, folhas) | `AGRUPA_VERTICES` no projeto (junta vértices numa grade antes de simplificar), só nas peças de `AGRUPA_PECAS` |
+| privada "derretida", roupas em lascas, puxadores amassados (505) | costuras de décimos de milímetro travavam a simplificação (a privada parava em 26 mil triângulos) e a junção em grade terminava o serviço | soldar os vértices a 1 mm antes de simplificar (no conversor); junção em grade só para palha e plantas; limites maiores (e `alvos`) no que se vê de perto |
+| espelho do hall em cacos de triângulo cinza (505) | o vidro é uma chapa de 1 cm: simplificada (e juntada em grade), a frente e o fundo se cruzavam e o fundo cinza aparecia | vidro sem simplificar (`alvos={'espelho': ...}` acima da contagem) e fundo escondido removido (`tira_cobertas`) |
+| puxadores e metais "amassados" de perto (505) | sombreamento plano em superfície curva de metal: cada faceta reflete para um lado; nos puxadores concha, bordô do outro lado da mesma face brigando com o dourado | peça em `SUAVES` (quinas acima de 50° continuam vivas) e `faces_de_fora` no projeto |
+| espelho do banho preto com anel espelhado (505) | materiais trocados: o disco liso (`material_1`) é o vidro, o anel (`material_2`) é a moldura | conferir cada material do espelho na foto de perto e no render |
+| listras vermelhas no zellige, só no celular (505) | a tinta bordô fica 2 mm atrás do zellige, no mesmo sentido; no celular a profundidade não separa | `tira_cobertas` no conversor (sai a face coberta por outra do mesmo lado a menos de 6 mm) e passo dobrado nas `camadas` |
+| limite pedido não chega no resultado (chuveiro: 7000 pedidos, 2440 entregues) | o limite é dividido pela contagem bruta, que tem frente e verso duplicados | pedir o dobro nas peças com faces duplicadas, ou usar `LISTA=` para conferir a saída |
 
 ## Cena e shader
 
@@ -35,7 +41,7 @@ Leia isto antes de depurar. Aconteceram no Solar e no Apartamento 505 (marcadas 
 | laje gigante, armários voando | geometria compartilhada transformada duas vezes | clonar as geometrias compartilhadas **antes** de converter |
 | sombras flutuando (batentes, caixilho) | paredes não projetam sombra, as peças delas sim | peça com `parede` não projeta; a sombra vem do fantasma |
 | o sol não entra pela janela | o vidro estava entre as sombras fantasmas | tirar `vidro` e `exterior` dos fantasmas |
-| sol entrando por paredes dissolvidas | parede visível sumida | sombras fantasmas na camada 1 |
+| sol entrando por paredes baixas ou dissolvidas | parede visível sumida | sombras fantasmas na camada 1 |
 | cortina "piscando" com o caixilho | z-fighting | afastar 18 mm e reduzir a profundidade das dobras |
 | cortina "grossa" | material opaco | voil: opacidade por fresnel, brilho na área da janela |
 | peneira da sombra do voil com padrão | hash com `sin` impreciso | hash com `fract` |
@@ -67,6 +73,11 @@ Leia isto antes de depurar. Aconteceram no Solar e no Apartamento 505 (marcadas 
 | caixa do espelho enorme | raio escapando pela janela ou pela porta | menor de três raios (perto do piso, no meio, acima das portas) |
 | fruteira ilegível | cesto de arame com 191 mil triângulos, simplificado até virar mancha | cesto refeito em código com as medidas do original; frutas com `alvos` por papel |
 | fio de cobre preto à noite | metal fino só reflete o ambiente, que é escuro na etapa 05 | cor de cobre sem metal (`cor:#b06a3e`) |
+| paredes "se desfazendo" ao chegar perto do banho (505) | dois planos de corte pelo alvo cortavam as paredes no meio do comprimento | segmentos de parede (`paredes.segmentos`) que sobem ou descem inteiros, pela posição do alvo e com histerese; dentro, na altura dos olhos, sem corte |
+| escadinha na quina de duas paredes baixas (Solar) | a ponta de uma parede ficava na folga de 4 cm da outra, no mesmo plano | o miolo (±1 mm) manda sobre a folga; paredes do Solar param 6 mm antes do barrado |
+| faixa branca riscada no meio do poché (Solar) | parede montada em caixas ao lado da janela, com as tampas de dentro no mesmo plano | peitoril numa caixa só, de ponta a ponta; laterais começam acima dele |
+| duplo clique no rodapé de uma parede baixa levanta a parede | o alvo caía na própria parede e ela deixava de estar entre a câmera e o alvo | o alvo passa 0,9 m para o lado de dentro |
+| câmera posta direto no teste não muda a foto | a maquete só é desenhada quando algo muda | `pose(pos, alvo, fov)` e `render(0)` no modo debug, ou disparar o evento `tema` |
 | fotos do teste no meio do voo | SwiftShader faz 2 a 3 quadros por segundo e o voo é medido em quadros (dt até 0,05) | `__<id>.comodo(i)` e `poseN(n)` sem voo |
 
 ## Página e card

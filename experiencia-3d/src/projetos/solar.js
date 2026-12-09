@@ -116,19 +116,22 @@ function criaParedes(ctx) {
         caixaMesh(-1.222, -1.218, 0, BAR, a, b, 'terracota')]),
       caixaMesh(-1.32, -1.22, 2.1, H, 0.555, 1.255, 'parede'),
     ],
-    // parede da bancada, com a segunda porta
+    // parede da bancada, com a segunda porta. As paredes da bancada e da janela param 6 mm antes
+    // das outras duas (e do barrado): a ponta encostada, no mesmo plano, piscava no corte
     ymin: [
-      caixaMesh(-1.22, -1.12, 0, H, 1.545, 1.645, 'parede'),
-      caixaMesh(-1.218, -1.12, 0, BAR, 1.543, 1.547, 'terracota'),
+      caixaMesh(-1.214, -1.12, 0, H, 1.545, 1.645, 'parede'),
+      caixaMesh(-1.214, -1.12, 0, BAR, 1.543, 1.547, 'terracota'),
       caixaMesh(-1.12, -0.52, 2.1, H, 1.545, 1.645, 'parede'),
-      caixaMesh(-0.52, 1.22, 0, H, 1.545, 1.645, 'parede'),
+      caixaMesh(-0.52, 1.214, 0, H, 1.545, 1.645, 'parede'),
     ],
-    // parede da janela
+    // parede da janela: o peitoril é uma caixa só, de ponta a ponta. Com as laterais descendo
+    // até o piso, as tampas das caixas ficavam dentro da parede, no mesmo plano, e o corte
+    // baixo mostrava uma faixa branca riscada no meio do poché
     ymax: [
-      caixaMesh(-1.22, -0.83, 0, H, -1.695, -1.545, 'parede'),
-      caixaMesh(-0.83, 0.37, 0, 1.1, -1.695, -1.545, 'parede'),
+      caixaMesh(-1.214, 1.214, 0, 1.1, -1.695, -1.545, 'parede'),
+      caixaMesh(-1.214, -0.83, 1.1, H, -1.695, -1.545, 'parede'),
       caixaMesh(-0.83, 0.37, 2.1, H, -1.695, -1.545, 'parede'),
-      caixaMesh(0.37, 1.22, 0, H, -1.695, -1.545, 'parede'),
+      caixaMesh(0.37, 1.214, 1.1, H, -1.695, -1.545, 'parede'),
       ceuLaFora(ctx),
     ],
     // parede da cabeceira
@@ -283,12 +286,15 @@ export default {
     { nome: 'Cama', pose: { pos: [-4.3, 3.9, -0.35], alvo: [0.35, 0.5, -0.35], fov: 34 } },
     { nome: 'Bancada', pose: { pos: [0.25, 3.9, -4.3], alvo: [0.25, 0.7, 0.9], fov: 34 } },
   ],
-  // paredes entre a câmera e o quarto se dissolvem; o teto só aparece com a câmera dentro
+  // trechos de parede do corte de casa de bonecas ([eixo da normal, x0, z0, x1, z1]); o teto
+  // só aparece com a câmera dentro, na altura dos olhos
   paredes: {
-    fora: (cp) => ({
-      xmin: cp.x < SALA.xMin - 0.05, xmax: cp.x > SALA.xMax + 0.05,
-      ymin: cp.z > SALA.zMax + 0.05, ymax: cp.z < SALA.zMin - 0.05,
-    }),
+    segmentos: [
+      ['x', -1.32, -1.695, -1.218, 1.645],   // porta de entrada (barrado)
+      ['z', -1.22, 1.543, 1.22, 1.645],      // bancada, com a segunda porta
+      ['z', -1.22, -1.76, 1.22, -1.545],     // janela (com o céu lá fora)
+      ['x', 1.22, -1.695, 1.37, 1.645],      // cabeceira (o ripado fica na folga de 4 cm)
+    ],
     dentro: (cp) => cp.x > SALA.xMin && cp.x < SALA.xMax && cp.z > SALA.zMin && cp.z < SALA.zMax && cp.y < SALA.alt,
   },
 

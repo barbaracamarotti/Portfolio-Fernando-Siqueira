@@ -92,8 +92,9 @@ finas e faz o lençol atravessar o edredom. Use limites por material (`alvos`) e
 detalhe, como teclado, ponteiros e folhas.
 
 **5. O que falta, em código.**
-- Paredes recriadas como caixas, com aberturas medidas e barrado. Elas se dissolvem quando
-  a câmera está do lado de fora.
+- Paredes recriadas como caixas, com aberturas medidas e barrado (ou vindas do arquivo,
+  divididas por posição). Para o corte, cada trecho de parede vira um segmento em planta
+  (`paredes.segmentos`).
 - Folhas de porta e fitas de LED (com `RectAreaLight`).
 - Puxadores posicionados por raio a partir de pixels do render.
 
@@ -119,7 +120,7 @@ detalhe, como teclado, ponteiros e folhas.
 **8. Luz do dia** (fases 01–04):
 - `DirectionalLight` como sol entrando pela janela, com sombras PCF;
 - **sombras fantasmas** (camada 1) de paredes, teto, janela e cortina, que seguram o sol
-  mesmo com a parede visível dissolvida;
+  mesmo com a parede visível baixa no corte;
 - o voil deixa passar cerca de 70% do sol (dither no `customDepthMaterial`);
 - `RectAreaLight` na janela, luz rebatida, céu (Hemisphere) e `RoomEnvironment`.
 
@@ -159,10 +160,11 @@ calibração seguiu o render, e não só a impressão de uma rodada: o usuário 
 - Com o card aberto, a navegação é livre: girar, deslizar pelo piso, roda na direção do
   cursor, W A S D e duplo clique ou duplo toque. Botões de cômodo (`comodos`) levam a
   vistas de cima de cada ambiente.
-- Com a câmera fora do ambiente vale o **corte de casa de bonecas**: entre a câmera e o
-  alvo, paredes, portas e janelas baixam até um rodapé de 30 cm e o resto some acima de
-  1,05 m, com o miolo das paredes em poché. Espelhos refletem a
-  cena capturada do lugar deles.
+- Com a câmera fora do ambiente (ou acima da altura dos olhos) vale o **corte de casa
+  de bonecas**: cada trecho de parede entre a câmera e o alvo baixa **inteiro** até um
+  rodapé de 30 cm, com o miolo em poché; os do fundo ficam de pé. Nunca pela metade: o
+  usuário pediu "ou ela some completamente, ou ela não some". Junto à parede baixa, o
+  resto some acima de 1,05 m. Espelhos refletem a cena capturada do lugar deles.
 - No celular, as fases são uma barra fina por cima da maquete. A maquete só é desenhada
   quando algo muda, as luzes da noite saem do shader de dia e a qualidade baixa sozinha
   se os quadros ficam lentos.
@@ -268,15 +270,25 @@ ambiente só com paredes feitas em código). Os detalhes estão em
    só. Resultado: o render 5 (sala e cozinha vistas do hall).
 2. **Conversão.** 7,4 milhões de triângulos, a maior parte em objetos comprados (palha,
    plantas). Junção de vértices em grade (`AGRUPA_VERTICES`) e limites por peça: 146 mil
-   triângulos, 1,15 MB. Paredes vieram do arquivo e foram divididas por posição (`tri`).
+   triângulos, 1,15 MB. Depois, "objetos muito simplificados, tipo essa privada": a
+   junção em grade amassava tudo que a simplificação não alcançava. Com solda a 1 mm antes
+   de simplificar, a junção ficou só para palha e plantas, e o que se vê de perto ganhou
+   limite maior: 249 mil triângulos, 1,94 MB. Paredes vieram do arquivo e foram
+   divididas por posição (`tri`).
 3. **Câmera** por `solvePnP` (erro médio 4,9 px em 6000 px). A câmera do Lumion fica atrás
    da parede do quarto: plano de corte `perto` na pose 7.
 4. **Quadro preto** na pose 7: NaN no shader espalhado pelo bloom. Ver `armadilhas.md`.
 5. **Cores de perto:** plantas, frutas e esculturas com cor fixa (`cor:#...`), almofadas e
    utensílios remapeados, espelho quente, arte dos quadros recortada do próprio render.
 6. **Geometria:** rack dividido em corpo e ripado; portas só com a fechadura simplificada.
-   Pinturas no mesmo plano da parede: `camadas`.
+   Pinturas no mesmo plano da parede: `camadas`. Tinta debaixo do zellige e fundo atrás
+   do vidro do espelho saem no conversor (`tira_cobertas`): no celular viravam listras e
+   cacos.
 7. **Luz** calibrada em lote (várias variantes de `NOITE` numa carga de página) até
    luminância 80 contra 80 e saturação 97 contra 100. Não há controle de exposição: para
    "expor", todas as luzes sobem juntas na mesma proporção. Spots embutidos com facho
    (`SpotLight` para baixo) e cor própria por luz pontual (`corHall`, `corFacho`).
+8. **Corte:** primeiro dois planos de corte que entravam conforme o ângulo (as paredes se
+   desfaziam pela metade ao chegar perto do banho). Depois, segmentos de parede que sobem
+   ou descem inteiros, pela posição do alvo e com histerese; dentro do cômodo, na altura
+   dos olhos, nada é cortado.

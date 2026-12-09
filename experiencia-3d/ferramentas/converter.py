@@ -167,6 +167,7 @@ if getattr(P, 'USA_COR_DAS_ARESTAS', False):
 
 # ---------------------------------------------------------------- malhas
 AGRUPA = getattr(P, 'AGRUPA_VERTICES', False)
+PECA_ATUAL = ''
 
 
 def agrupa_vertices(mesh, want):
@@ -226,10 +227,20 @@ def build_mesh(tris, target_total, total_in, suave, agrupa=True):
         want = max(30, int(target_total * share))
         red = 1.0 - want / len(mesh.faces)
         if red > 0.05:
+            # o SketchUp deixa costuras de décimos de milímetro entre as partes de um
+            # objeto: sem soldar a 1 mm, a simplificação trava nelas (a privada do 505
+            # parava em 26 mil triângulos e a junção em grade a deixava amassada)
+            mesh.merge_vertices(digits_vertex=3)
+            mesh.update_faces(mesh.nondegenerate_faces())
+            mesh.update_faces(mesh.unique_faces())
+            mesh.remove_unreferenced_vertices()
+            red = 1.0 - want / max(1, len(mesh.faces))
+        if red > 0.05:
             vs, fs = fast_simplification.simplify(mesh.vertices.astype(np.float32),
                                                   mesh.faces.astype(np.int32), red)
             mesh = trimesh.Trimesh(vs, fs, process=True, validate=False)
             if AGRUPA and agrupa and len(mesh.faces) > want * 1.25:
+                print(f'  {PECA_ATUAL}: junção em grade ({len(mesh.faces)} -> {want} triângulos)')
                 mesh = agrupa_vertices(mesh, want)
     if suave:
         # tecidos, cadeira, planta: orienta as faces de forma coerente e suaviza.
@@ -276,6 +287,99 @@ def faces_de_fora(by_role, nome):
     return novo
 
 
+# papéis que perdem o empate quando duas faces ficam no mesmo plano (a tinta debaixo do
+# revestimento) e papéis transparentes, que nunca escondem a face de trás
+PINTURAS = set(getattr(P, 'PINTURAS', ('parede', 'bordo_parede', 'verde', 'teto', 'branco')))
+TRANSPARENTES = set(getattr(P, 'TRANSPARENTES', ('vidro', 'cortina', 'voil', 'lampada')))
+
+
+def _celulas(t, h):
+    """Células (grade de lado h) cujo centro cai dentro do triângulo 2D t."""
+    q0 = np.floor(t.min(0) / h).astype(int)
+    q1 = np.ceil(t.max(0) / h).astype(int)
+    if (q1 - q0).prod() > 2_000_000:
+        return np.zeros((0, 2), int)
+    gx, gy = np.meshgrid(np.arange(q0[0], q1[0]) + 0.5, np.arange(q0[1], q1[1]) + 0.5)
+    p = np.stack([gx.ravel(), gy.ravel()], 1) * h
+    a, b, c = t
+
+    def cr(u, v):
+        return (v[0] - u[0]) * (p[:, 1] - u[1]) - (v[1] - u[1]) * (p[:, 0] - u[0])
+    d1, d2, d3 = cr(a, b), cr(b, c), cr(c, a)
+    dentro = ((d1 >= -1e-12) & (d2 >= -1e-12) & (d3 >= -1e-12)) | ((d1 <= 1e-12) & (d2 <= 1e-12) & (d3 <= 1e-12))
+    return np.floor(p[dentro] / h).astype(int)
+
+
+def tira_cobertas(by_role, nome, folga=0.006, h=0.004):
+    """Faces escondidas atrás de outra do mesmo lado, a menos de 6 mm: a tinta debaixo
+    do zellige, o fundo atrás do vidro do espelho. Na tela do computador a diferença de
+    profundidade resolve, mas no celular as duas brigam e a de trás aparece em listras.
+    Sai a face de trás coberta (em planta, numa grade de 4 mm); no mesmo plano, o
+    espelho ganha de tudo e a tinta perde para tudo. Só faces alinhadas aos
+    eixos (paredes, espelhos, tampos), que é onde isso acontece."""
+    papeis = list(by_role)
+    if len(papeis) < 2:
+        return by_role
+    arrs = {r: np.concatenate(by_role[r]) for r in papeis}
+
+    def prio(r):
+        return 2 if r == 'espelho' else 0 if r in PINTURAS else 1
+    remover = {r: set() for r in papeis}
+    for k in range(3):
+        o = [i for i in range(3) if i != k]
+        for sg in (1, -1):
+            cand = []   # (papel, índice, plano*sinal, triângulo 2D)
+            for r, arr in arrs.items():
+                n = np.cross(arr[:, 1] - arr[:, 0], arr[:, 2] - arr[:, 0])
+                a = np.linalg.norm(n, axis=1)
+                ok = (a > 2e-6) & (n[:, k] * sg > 0.995 * np.maximum(a, 1e-12))
+                for i in np.where(ok)[0]:
+                    cand.append((r, i, float(arr[i, :, k].mean()) * sg, arr[i][:, o]))
+            if len({c[0] for c in cand}) < 2:
+                continue
+            cand.sort(key=lambda c: c[2])
+            ds = np.array([c[2] for c in cand])
+            cache = {}
+            for j, (rb, ib, db, tb) in enumerate(cand):
+                lo, hi = np.searchsorted(ds, db - 0.0005), np.searchsorted(ds, db + folga, 'right')
+                cobre = [c for c in cand[lo:hi] if c[0] != rb and c[0] not in TRANSPARENTES
+                         and (c[2] - db >= 0.0005 or prio(c[0]) > prio(rb))]
+                if not cobre:
+                    continue
+                chave = (rb, lo, hi)
+                if chave not in cache:
+                    cel = set()
+                    for c in cobre:
+                        cel.update(map(tuple, _celulas(c[3], h)))
+                    cache[chave] = cel
+                cel = cache[chave]
+                if not cel:
+                    continue
+                # coberta: quase toda a face (sobra no máximo uma tira de 3% e menos de
+                # 1 dm², como a tinta que passa uns milímetros do zellige junto ao teto)
+                minhas = _celulas(tb, h)
+                if len(minhas) < 4:
+                    # face pequena: vértices, meios das arestas e centro
+                    c0 = tb.mean(0)
+                    minhas = np.floor(np.concatenate([(tb + c0) / 2, (tb + np.roll(tb, 1, 0) + 2 * c0) / 4,
+                                                      c0[None]]) / h).astype(int)
+                    if any(tuple(q) not in cel for q in minhas):
+                        continue
+                fora = sum(tuple(q) not in cel for q in minhas)
+                if fora <= 0.03 * len(minhas) and fora * h * h < 0.01:
+                    remover[rb].add(ib)
+    n = sum(len(v) for v in remover.values())
+    if not n:
+        return by_role
+    print(f'  {nome}: {n} faces escondidas atrás de outra descartadas', {r: len(v) for r, v in remover.items() if v})
+    novo = {}
+    for r, arr in arrs.items():
+        keep = np.array([i for i in range(len(arr)) if i not in remover[r]], int)
+        if len(keep):
+            novo[r] = [arr[keep]]
+    return novo
+
+
 SKIP = getattr(P, 'SKIP', ('parafuso',))
 usa_faces_de_fora = getattr(P, 'faces_de_fora', lambda pid: False)
 pos_peca = getattr(P, 'pos_peca', None)
@@ -307,7 +411,12 @@ def triangulos(pc):
 
 out_nodes = []
 stats = []
+# SO=vaso,roupas converte só essas peças (para testar limites de uma peça sem esperar o resto)
+SO = set(filter(None, os.environ.get('SO', '').split(',')))
 for pc in P.PIECES:
+    if SO and pc['id'] not in SO:
+        continue
+    PECA_ATUAL = pc['id']
     tris = triangulos(pc)
     by_role = collections.defaultdict(list)   # papel -> [(n,3,3) em metros]
     if pc['partes']:
@@ -336,6 +445,7 @@ for pc in P.PIECES:
             by_role[r].append(to_world(t.reshape(-1, 3)).reshape(-1, 3, 3))
         if usa_faces_de_fora(pc['id']):
             by_role = faces_de_fora(by_role, pc['id'])
+        by_role = tira_cobertas(by_role, pc['id'])
     total = sum(t.shape[0] for v in by_role.values() for t in v)
     prims = []
     for r, lst in by_role.items():

@@ -266,11 +266,11 @@ export default {
     // também não aparece no render).
     7: { pos: [-1.415, 1.193, 0.591], alvo: [1.084, 1.143, 0.580], fov: 44.25, render: true, perto: 0.85 },
     // capa do card: o apartamento pronto visto de fora, do lado das janelas da sala
-    capa: { pos: [-6.6, 7.0, -7.0], alvo: [0.2, 0.55, 0.2], fov: 30 },
+    capa: { pos: [-6.2, 7.0, -6.2], alvo: [0.6, 0.55, 1.0], fov: 30 },
   },
   // atalhos para os ambientes: vistas de cima, de fora, com o corte de casa de bonecas
   comodos: [
-    { nome: 'Geral', pose: { pos: [-6.6, 7.0, -7.0], alvo: [0.2, 0.55, 0.2], fov: 30 } },
+    { nome: 'Geral', pose: { pos: [-6.2, 7.0, -6.2], alvo: [0.6, 0.55, 1.0], fov: 30 } },
     { nome: 'Planta', pose: { pos: [0, 10.8, 0.01], alvo: [0, 0, 0], fov: 30 } },
     { nome: 'Estar e jantar', pose: { pos: [1.4, 4.9, -4.4], alvo: [1.4, 0.5, -0.45], fov: 34 } },
     { nome: 'Cozinha', pose: { pos: [1.6, 4.7, -2.1], alvo: [1.6, 0.7, 1.5], fov: 34 } },
@@ -283,11 +283,22 @@ export default {
   // e o piso no plano do topo da laje: a camada de baixo recua (ver material() na experiência)
   camadas: { base: 3, parede: 2, laca: 2, porta: 2, bordo_parede: 1 },
   paredes: {
-    // paredes externas entre a câmera e o apartamento se dissolvem
-    fora: (cp) => ({
-      sul: cp.z > APTO.zMax + 0.2, norte: cp.z < APTO.zSala - 0.22, quarto: cp.z < APTO.zQuarto - 0.2,
-      oeste: cp.x < APTO.xMin - 0.2, leste: cp.x > APTO.xMax + 0.2,
-    }),
+    // trechos retos de parede para o corte de casa de bonecas: [eixo da normal, x0, z0, x1, z1],
+    // medidos nas faces das paredes do modelo; cada um desce inteiro ou fica de pé
+    segmentos: [
+      ['x', -3.66, -2.44, -3.49, 2.42],      // oeste (quarto e banho)
+      ['x', -3.49, 1.465, -3.215, 2.265],    // duto no canto do banho
+      ['x', -1.095, -2.44, -0.93, 0.775],    // quarto | estar (com o dente da fachada)
+      ['x', -1.635, 0.775, -1.485, 2.275],   // banho | hall
+      ['x', 3.505, -1.89, 3.67, 2.42],       // leste (estar e cozinha)
+      ['z', -3.66, -2.44, -0.93, -2.275],    // fachada do quarto
+      ['z', -1.095, -1.89, 3.67, -1.725],    // fachada do estar
+      ['z', -3.49, 0.625, -0.93, 0.775],     // quarto | banho e hall
+      ['z', 1.355, 0.625, 3.505, 0.775],     // estar | cozinha
+      ['z', -3.66, 2.265, 3.67, 2.425],      // sul (banho, entrada e cozinha)
+      ['z', 2.805, 1.965, 3.505, 2.275],     // nicho da cozinha
+      ['z', 0.705, 2.125, 2.805, 2.275],     // sanca da cozinha
+    ],
     dentro: (cp) => cp.x > APTO.xMin && cp.x < APTO.xMax && cp.z < APTO.zMax
       && cp.z > (cp.x < APTO.xQuarto ? APTO.zQuarto : APTO.zSala) && cp.y < APTO.alt,
   },

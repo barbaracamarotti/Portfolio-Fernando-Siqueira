@@ -34,19 +34,24 @@ Navegação com o card aberto:
 
 - **Cômodos**: botões no alto da maquete (`comodos` em cada projeto) levam a vistas de
   cima de cada ambiente; "Planta" é a planta baixa, vista de cima com o corte.
-- **Corte de casa de bonecas** (como as "paredes baixas" do The Sims): com a câmera fora
-  do ambiente, entre a câmera e o alvo, as paredes, portas, janelas e ripados baixam até
-  um rodapé de 30 cm, e o resto (armários altos, luminárias) some acima de 1,05 m, para
-  não fatiar sofá e cama. São dois planos paralelos às paredes, que entram conforme o
-  ângulo; de cima, o corte vale para a planta inteira. O miolo das paredes cortadas fica
-  em poché (tom escuro chapado); a cortina e as roupas penduradas somem por inteiro; a
-  sombra no chão de fora some durante o corte. Ajustes em `CORTE` no `src/experiencia.js`
-  ou `corte` no projeto (`parede`, `baixas`, `altura`, `folga`, `inteiras`, `poche`).
+- **Corte de casa de bonecas** (como as "paredes baixas" do The Sims): cada trecho de
+  parede (`paredes.segmentos` no projeto: eixo e caixa em planta) sobe ou desce
+  **inteiro**, nunca pela metade. Desce o trecho que fica entre a câmera e o alvo: girando
+  45° para a direita, baixam as paredes da esquerda e da frente, e as do fundo ficam de pé.
+  De cima, desce tudo. A troca é animada (meio segundo) e tem histerese, para não piscar
+  num ângulo de fronteira. A parede baixa fica num rodapé de 30 cm, com o miolo em poché
+  (tom escuro chapado). Junto a uma parede baixa, armários altos e luminárias somem acima
+  de 1,05 m, para não fatiar sofá e cama; cortina, roupas e cabideiro somem inteiros. Com
+  a câmera dentro de um cômodo, na altura dos olhos (até 1,75 m), não há corte: paredes
+  e teto ficam inteiros. A sombra no chão de fora some durante o corte. Ajustes em `CORTE`
+  no `src/experiencia.js` ou `corte` no projeto (`parede`, `altura`, `faixa`, `olho`,
+  `tempo`, `baixas`, `inteiras`, `poche`).
 - Arrastar gira; dois dedos (ou botão direito, ou Shift + arrastar) deslizam pelo piso,
   como num mapa; a roda aproxima na direção do cursor e, colada no alvo, segue em frente;
   W A S D ou setas andam (com o cursor sobre a maquete; Q e E descem e sobem).
 - Duplo clique ou duplo toque: de fora, a câmera chega mais perto daquele ponto mantendo
-  a vista de cima; de dentro do ambiente, voa até a peça e gira em volta dela.
+  a vista de cima (num rodapé de parede, o alvo passa para o lado de dentro, para a parede
+  continuar baixa); de dentro do ambiente, voa até a peça e gira em volta dela.
 - Depois que o visitante pega a câmera (ou escolhe um cômodo), as fases continuam se
   montando sem tirar a câmera dele; "07 Resultado", "Montar tudo" e "Recomeçar" voltam
   aos enquadramentos.
@@ -99,12 +104,32 @@ perdem.
 O conversor separa as peças por fase, define o papel de cada material (laca, madeira,
 bordô, piso...), descarta o que não aparece (parafusos, dobradiças) e simplifica os
 objetos pesados. No Solar, 566 mil → 127 mil triângulos (43 MB → 0,75 MB); no 505,
-7,2 milhões → 145 mil (1,13 MB).
+7,2 milhões → 249 mil (1,94 MB), com mais detalhe no que se vê de perto: privada,
+chuveiro, cuba, acessórios do banho, espelhos, roupas, criado-mudo, gaveteiro.
 
 Opções por peça (`ferramentas/projetos/__init__.py`): `target` (limite da peça),
 `alvos` (limite por papel), `mat_filter`, `caminho` (subnós), `tri` (triângulos por
-posição, usado para dividir as paredes), `partes`, `agrupa=False` (nunca junta vértices
-em grade). Regras que já custaram tempo:
+posição, usado para dividir as paredes), `partes`, `agrupa` (junta vértices em grade; no
+505 só a palha do pendente e as plantas, `AGRUPA_PECAS`). `SO=vaso,roupas` converte só
+essas peças, para testar limites sem esperar o resto. Regras que já custaram tempo:
+
+- O SketchUp deixa costuras de décimos de milímetro entre as partes de um objeto. Antes
+  de simplificar, o conversor solda os vértices a 1 mm; sem isso a simplificação trava (a
+  privada parava em 26 mil triângulos) e a junção em grade terminava o serviço amassando
+  a forma: privada "derretida", espelho em cacos, roupas em lascas.
+- Faces escondidas atrás de outra do mesmo lado, a menos de 6 mm, saem
+  (`tira_cobertas`): a tinta bordô debaixo do zellige, o fundo atrás do vidro do
+  espelho. No celular elas brigavam com a da frente e apareciam em listras. No mesmo
+  plano, o espelho ganha de tudo e a tinta (`PINTURAS`) perde para tudo; vidro e voil
+  (`TRANSPARENTES`) nunca escondem nada.
+- O vidro dos espelhos não é simplificado: é uma chapa de 1 cm e, simplificada, a frente
+  e o fundo se cruzavam. No espelho do banho, o disco liso é o vidro e o anel é a
+  moldura preta (estavam trocados).
+- Metais e peças curvas vistos de perto (puxadores, chuveiro, acessórios do banho,
+  torneiras, molduras) têm sombreamento suave (`SUAVES`): com faces planas, cada faceta
+  refletia para um lado e o metal parecia papel amassado. Os puxadores concha das
+  gavetas do quarto tinham ainda bordô do outro lado da mesma face; fica só a de fora
+  (`faces_de_fora`), e as corrediças, por dentro, saem.
 
 - Tecidos, gaveteiros, portas e painéis finos não podem ser simplificados: a
   simplificação apaga frentes finas e abre buracos. Nas portas do 505 só a fechadura
@@ -128,7 +153,9 @@ arquivo: paredes com o barrado terracota, folhas das portas, fitas de LED e os
 puxadores redondos dos armários de cima (`PUXADORES` em `src/projetos/solar.js`).
 
 505: as paredes vêm do arquivo, divididas por posição (quatro faces externas e as
-internas). Os quadros recebem a
+internas); os trechos do corte (`paredes.segmentos`) foram medidos nos planos das faces
+das paredes. No Solar, as paredes do fundo e da bancada param 6 mm antes da lâmina do
+barrado: as pontas no mesmo plano, com o corte, viravam uma escadinha. Os quadros recebem a
 arte recortada e retificada dos próprios renders (`OBRAS` em `src/projetos/apto505.js`,
 imagens `public/renders/505-quadro*.jpg`).
 
@@ -149,7 +176,7 @@ triplanar no shader (`TEXTURA` em cada projeto: escala, contraste e relevo por p
 
 Até a etapa 04 é dia claro: o sol entra pelas janelas e atravessa o voil; paredes, teto,
 caixilho e cortina têm "sombras fantasmas" (camada 1) que seguram a luz mesmo quando a
-parede visível se dissolve. A etapa 05 leva cada projeto à luz do seu render final
+parede visível está baixa no corte. A etapa 05 leva cada projeto à luz do seu render final
 (`NOITE` em cada projeto), calibrada região por região contra o render, no mesmo
 enquadramento:
 
@@ -171,7 +198,8 @@ Ajustes do motor que valem para todo projeto:
 
 - `camadas` (por papel): o SketchUp tem pinturas e revestimentos como faces no mesmo
   plano da parede branca, e o piso no plano do topo da laje. A camada de baixo recua
-  (`polygonOffset`) para não piscar.
+  (`polygonOffset`, com passo dobrado, porque a profundidade do celular é mais grossa)
+  para não piscar. O vidro do espelho vem para a frente (camada −1 por padrão).
 - `perto` (por pose): plano de corte da câmera. A câmera do render 5 do 505 fica atrás
   da parede do quarto, como no Lumion; `perto: 0.85` corta a parede e o que está perto.
 - O shader protege as normais calculadas em ângulo rasante e a cortina contra NaN: um

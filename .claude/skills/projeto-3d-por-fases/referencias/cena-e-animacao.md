@@ -70,36 +70,52 @@ Tudo passa por `onBeforeCompile` no `material()`. O cache é dado por
 - `uOnda` (global): de 0 a 1 com o progresso da fase 03. Uma frente diagonal no plano
   (`dot(mundo, (0.62, 0, -0.78))`) troca `uBranco` (#f2efea, maquete) por `uCor` (cor do
   projeto). O relevo das texturas cresce junto: 35% na maquete, 100% na cor.
-- `uFade`: dissolve com dither Bayer 4×4 (`discard`). Serve para as paredes entre a câmera
-  e o quarto, a vista de "casa de bonecas", e para o teto, que só aparece com a câmera
-  dentro. Encaixe no valor final quando a diferença for menor que 0,02, senão sobram
-  pontinhos.
+- `uFade`: dissolve com dither Bayer 4×4 (`discard`). Serve para o teto, que só aparece
+  com a câmera dentro, e para as peças que surgem. Encaixe no valor final quando a
+  diferença for menor que 0,02, senão sobram pontinhos.
 - `uModo 1` corta ao longo de um eixo. `uModo 2` é o ripado: `uEixo`/`uFaixa` dão a ordem das
   ripas (largura `uPasso` = 0,026 m / comprimento) e `uEixo2`/`uFaixa2` dão a altura.
 - `TRIPLANAR` e `CORTINA` são `#define`s: ver `texturas-e-luz.md`.
-- **Corte de casa de bonecas** (pedido: "visão tipo The Sims, quando é virado, a parede
-  que fica na frente some", inclusive armários e objetos presos nela). Uniforms globais
-  `uCorteS`, `uCorteD`, `uCorteH`: o fragmento é descartado se está acima de `uCorteH` e
-  `uCorteS.x * x < uCorteD.x` ou `uCorteS.y * z < uCorteD.y`. São dois planos paralelos
-  às paredes, pelo alvo menos `folga` (0,6 m), cada um com peso pela direção do olhar
-  (`smoothstep(|d|, 0.2, 0.45)`; sem peso, o plano vai 30 m para longe). Olhando de cima
-  (inclinação de 55° a 77°), o plano avança até cortar a planta inteira, que vira planta
-  baixa. Liga quando a câmera sai do ambiente (`paredes.dentro`), com as paredes
-  baixando de 4 m até `altura` (1,05 m) e as paredes até `parede` (0,3 m; ver
-  `CORTE_PAREDE`). **Um plano só, perpendicular ao olhar, não
-  serve**: de quina, ele passa na diagonal e deixa de pé metade das paredes externas
-  viradas para a câmera.
+- **Corte de casa de bonecas** (pedidos: "visão tipo The Sims, quando é virado, a parede
+  que fica na frente some"; depois, "ou ela some completamente, ou ela não some"). Cada
+  trecho de parede é um segmento do projeto, `paredes.segmentos`: `[eixo, x0, z0, x1, z1]`,
+  a caixa do miolo da parede em planta (até 16; medidos nos planos das faces das paredes
+  do `.glb`). O motor passa três listas de uniforms: `uSegCaixa` (o miolo), `uSegFaixa`
+  (o miolo alargado `corte.faixa` = 0,7 m para os dois lados, onde ficam armários e
+  objetos presos na parede) e `uSegH` (altura de corte da parede, dos móveis e das peças
+  que somem inteiras); `uNSeg` = 0 desliga tudo.
+  - **Decisão por segmento, na CPU**, a cada quadro: com `v` a direção horizontal do alvo
+    para a câmera, o segmento baixa se fica do lado da câmera, a mais de 0,25 m do alvo
+    (`d`), e se a câmera olha de frente para ele (`|v|` > 0,42 no eixo dele). Histerese:
+    para voltar a subir, `d` < 0,1 ou `|v|` < 0,3. De cima (inclinação acima de 70°, volta
+    abaixo de 65°), todos baixam: a planta baixa. Cada segmento anima sozinho em 0,5 s
+    (`corte.tempo`, `inOutCubic`).
+  - Liga quando a câmera sai do ambiente (`paredes.dentro`) ou sobe acima de `corte.olho`
+    (1,75 m, com 0,1 m de histerese). Dentro, na altura dos olhos, nada é cortado e o
+    teto aparece. Por isso o banho visto de perto não se desfaz mais.
+  - **Por que não planos de corte**: dois planos paralelos às paredes, pelo alvo,
+    cortavam as paredes no meio do comprimento ao aproximar ("as paredes se desfazem").
+    Com segmentos, uma parede sobe ou desce inteira.
+  - Paredes (`CORTE_PAREDE`): um fragmento dentro do miolo (±1 mm) de algum segmento usa
+    a maior altura entre esses segmentos; fora do miolo e a menos de 4 cm (o revestimento,
+    o rodapé), a maior entre os miolos próximos; senão, a altura da parede na faixa. Com a
+    regra "maior altura" só na folga de 4 cm, a ponta de uma parede baixa ficava dentro da
+    folga da parede de pé, no mesmo plano dela: virava uma escadinha (Solar). Por isso o
+    miolo manda, e as paredes do Solar param 6 mm antes da lâmina do barrado.
+  - Demais peças: a menor altura entre as faixas que as contêm (1,05 m; `CORTE_TUDO` vai
+    até −0,2 m, some inteira).
 - `POCHE` (`#define` nas peças `anim: 'parede'`): a face de trás da parede, vista por
   dentro do corte, sai em tom chapado (`corte.poche`, #3b322c). Só funciona se as paredes
   forem sólidos fechados com a orientação certa (as do 505 são; as do Solar são caixas).
   Barrado ou revestimento por cima: lâmina fina saindo 2 mm da parede, nunca uma caixa
   colada com face no mesmo plano (o miolo fica xadrez).
 - `CORTE_PAREDE` (peças com `anim` em `corte.baixas`: parede, batente, janela, ripado):
-  usam `uCorteHParede`, que desce até `corte.parede` (0,3 m). Paredes cortadas a meia
+  descem até `corte.parede` (0,3 m). Paredes cortadas a meia
   altura ficavam feias ("paredes cortadas no meio"); com só um rodapé, a planta fica
   legível como nas "paredes baixas" do The Sims. Os móveis continuam em 1,05 m: mais
   baixo, o corte fatiaria sofá, cama e bancada. O raio do duplo clique (`cortado(p, mat)`)
-  usa a altura do material atingido.
+  repete a regra do shader na CPU. Duplo clique no rodapé de uma parede baixa: o alvo
+  passa 0,9 m para o lado de dentro, senão a própria parede voltaria a subir.
 - `CORTE_TUDO` (peças em `corte.inteiras`: cortina; no 505 também roupas e cabideiro):
   somem inteiras no lado cortado. Cortada a 1,05 m, a cortina virava uma fileira de
   dentes, e as roupas viravam cabides soltos no ar.
@@ -206,8 +222,8 @@ Desde o 505, o motor é um só e cada projeto é um arquivo de dados.
    `cortina`, `NOITE`, `DIA`, `SOL`, `janelas`, `rebate`, `frente`, `geral`, `chao`,
    `limites`, `distanciaMax`, `duracao`, `poses`, `camadas`, `organiza()` e ganchos
    opcionais:
-   - `paredes`: `{ fora(posCamera), dentro(posCamera) }`, quais paredes se dissolvem e
-     quando o teto aparece;
+   - `paredes`: `{ segmentos, dentro(posCamera) }`, os trechos de parede do corte e
+     quando a câmera está dentro (sem corte, com teto);
    - `extras(ctx)`: o que é feito em código (paredes do Solar, LEDs, spots do 505);
    - `luzes(ctx, n)`: liga as luzes próprias do projeto na fase 05;
    - `preparaPeca(obj, extras, ctx)`: chamado para cada peça depois dos materiais (no 505,

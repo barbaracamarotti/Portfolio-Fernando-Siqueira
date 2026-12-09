@@ -116,9 +116,22 @@ O conversor é genérico; o que é de cada projeto fica em `ferramentas/projetos
   peças com regras diferentes (o rack do 505: corpo sem simplificar, ripado simplificado).
 - **`tri`**: máscara por triângulo (centro em cm, normal, material). As paredes do 505 vêm
   do arquivo e são divididas por posição em faces externas e internas.
-- **`AGRUPA_VERTICES`** (no projeto) e **`agrupa=False`** (na peça): peças compradas com
-  milhares de partes soltas (palha, folhas) travam a simplificação; os vértices se juntam
-  numa grade antes. Painéis finos e tecidos somem com isso: `agrupa=False` neles.
+- **Solda a 1 mm antes de simplificar** (no conversor, automática): o SketchUp deixa
+  costuras de décimos de milímetro entre as partes de um objeto, e a simplificação trava
+  nelas. No 505 a privada parava em 26 mil triângulos (pedidos 2500); soldada, chega ao
+  limite mantendo a forma.
+- **`AGRUPA_VERTICES`** (no projeto) e **`agrupa`** (na peça): quando a simplificação
+  ainda trava (palha, folhas: milhares de partes soltas), os vértices se juntam numa
+  grade. Isso amassa a forma (privada derretida, espelho em cacos, puxadores amassados):
+  use só em palha e plantas. No 505, `AGRUPA_PECAS` diz quais peças; nas demais,
+  `agrupa=False`.
+- **`tira_cobertas`** (no conversor, automática): em cada peça, sai a face escondida atrás
+  de outra do mesmo lado a menos de 6 mm (tinta debaixo do zellige, fundo atrás do vidro
+  do espelho). No celular elas brigavam com a da frente e viravam listras e cacos. No
+  mesmo plano, o espelho ganha de tudo e a tinta (`PINTURAS`) perde para tudo;
+  transparentes (`TRANSPARENTES`) nunca escondem nada.
+- **`SO=peca1,peca2`** (variável de ambiente): converte só essas peças, para testar limites
+  em segundos. `LISTA=300` imprime a contagem de todas as peças.
 - **`pos_peca(pc, prims)`** (no projeto): mexe nas malhas prontas de uma peça. No Solar,
   acha o mostrador do relógio; no 505, separa o disco da porta da lavadora (desenhado só pela
   textura, no mesmo plano da frente) num papel próprio, `vidro_escuro`.
@@ -168,9 +181,15 @@ O conversor é genérico; o que é de cada projeto fica em `ferramentas/projetos
 | 505: rack | corpo sem limite e `agrupa=False`; ripado 5000 | os painéis finos do corpo sumiam |
 | 505: pendente de palha | 9000 | 1,5 milhão de triângulos no original |
 | 505: cabideiro | `alvos` na sacola, no jeans e no trilho; costura descartada | a sacola virava um triângulo |
+| 505: privada | 10000, sem junção em grade | "muito simplificada": 2500 e grade a deixavam derretida |
+| 505: espelhos | vidro sem simplificar (`alvos={'espelho': 4000}`) | o vidro em chapa de 1 cm virava cacos |
+| 505: acessórios do banho | `alvos` nos suportes dourados, porta-papel, toalha | porta-papel virava um bloco |
+| 505: gavetas do quarto | `alvos={'dourado': 12000, 'bordo': 6000}` | os puxadores concha amassavam |
+| 505: roupas | 10000 | 4400 com grade virava lascas |
 
-Meta: cerca de 130 mil triângulos e menos de 1 MB depois do meshopt. Confira a tabela que
-o conversor imprime no fim (as 15 maiores peças e o total).
+Meta: no Solar, cerca de 130 mil triângulos e menos de 1 MB depois do meshopt. No 505,
+com o que se vê de perto mais detalhado, 249 mil e 1,9 MB (as normais suaves dos metais
+pesam). Confira a tabela que o conversor imprime no fim (as 15 maiores peças e o total).
 
 ### Compressão
 
