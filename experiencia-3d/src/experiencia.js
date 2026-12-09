@@ -58,6 +58,9 @@ export function criaExperiencia(cartao, P, { mapas = {}, mapasProntos = Promise.
   const uCorteH = { value: 1e3 };
   // peças que somem inteiras no corte (a cortina: cortada no meio, as dobras viravam dentes)
   const uCorteHTudo = { value: 1e3 };
+  // paredes, portas, janelas e ripados baixam mais: fica só um rodapé (como "paredes baixas"
+  // no The Sims); os móveis continuam cortados na altura de CORTE.altura
+  const uCorteHParede = { value: 1e3 };
   // poché: o miolo das paredes cortadas (as faces de trás, vistas por dentro) num tom chapado
   const uPoche = { value: new THREE.Color(P.corte?.poche ?? '#3b322c') };
   // a onda de cor da etapa 03 atravessa a maquete nesta direção (em metros)
@@ -114,7 +117,7 @@ export function criaExperiencia(cartao, P, { mapas = {}, mapasProntos = Promise.
       uCor: { value: mat.color.clone() },
       uOnda,
       uFade: { value: 1 },
-      uCorteS, uCorteD, uCorteH, uCorteHTudo, uPoche,
+      uCorteS, uCorteD, uCorteH, uCorteHTudo, uCorteHParede, uPoche,
       uModo: { value: 0 },
       uRevela: { value: 1 },
       uEixo: { value: new THREE.Vector3(1, 0, 0) },
@@ -174,7 +177,7 @@ vRep = transformed;`);
         .replace('#include <common>', `#include <common>
 varying vec3 vMundo; varying vec3 vRep; varying vec3 vNorR;
 uniform vec3 uBranco; uniform vec3 uCor; uniform float uOnda; uniform float uFade;
-uniform vec2 uCorteS; uniform vec2 uCorteD; uniform float uCorteH; uniform float uCorteHTudo; uniform vec3 uPoche;
+uniform vec2 uCorteS; uniform vec2 uCorteD; uniform float uCorteH; uniform float uCorteHTudo; uniform float uCorteHParede; uniform vec3 uPoche;
 uniform int uModo; uniform float uRevela; uniform vec3 uEixo; uniform vec2 uFaixa;
 uniform vec3 uEixo2; uniform vec2 uFaixa2; uniform float uPasso;
 #ifdef TRIPLANAR
@@ -198,11 +201,14 @@ float bayer4(vec2 p) {
 }`)
         .replace('vec4 diffuseColor = vec4( diffuse, opacity );', `
   if (uFade < 0.999 && bayer4(gl_FragCoord.xy) > uFade) discard;
-#ifdef CORTE_TUDO
-  if (vMundo.y > uCorteHTudo && (uCorteS.x * vMundo.x < uCorteD.x || uCorteS.y * vMundo.z < uCorteD.y)) discard;
+#if defined(CORTE_TUDO)
+  float hCorte = uCorteHTudo;
+#elif defined(CORTE_PAREDE)
+  float hCorte = uCorteHParede;
 #else
-  if (vMundo.y > uCorteH && (uCorteS.x * vMundo.x < uCorteD.x || uCorteS.y * vMundo.z < uCorteD.y)) discard;
+  float hCorte = uCorteH;
 #endif
+  if (vMundo.y > hCorte && (uCorteS.x * vMundo.x < uCorteD.x || uCorteS.y * vMundo.z < uCorteD.y)) discard;
   if (uModo == 1) {
     float r = (dot(vMundo, uEixo) - uFaixa.x) / (uFaixa.y - uFaixa.x);
     if (r > uRevela) discard;
@@ -449,10 +455,14 @@ float bayer4(vec2 p) {
   }
 
   // ---------------------------------------------------------------- peças
-  // corte de casa de bonecas: com a câmera fora do ambiente, some tudo o que está acima de
-  // CORTE.altura entre a câmera e o alvo (paredes, armários altos, luminárias). Visto de cima,
-  // o corte vale para a planta inteira. Em CORTE.inteiras, as peças que somem por inteiro.
-  const CORTE = { altura: 1.05, folga: 0.6, topo: 4, inteiras: ['cortina'], ...P.corte };
+  // corte de casa de bonecas: com a câmera fora do ambiente, entre a câmera e o alvo, as
+  // paredes (e portas, janelas, ripados: CORTE.baixas) baixam até um rodapé de CORTE.parede,
+  // e o resto some acima de CORTE.altura (armários altos, luminárias). Visto de cima, o corte
+  // vale para a planta inteira. Em CORTE.inteiras, as peças que somem por inteiro.
+  const CORTE = {
+    altura: 1.05, parede: 0.3, folga: 0.6, topo: 4, inteiras: ['cortina'],
+    baixas: ['parede', 'batente', 'janela', 'ripado'], ...P.corte,
+  };
   const pecas = [];          // { cat, anim, pivo, ancora, atraso, duracao, mats, parede, ... }
   const raiz = new THREE.Group();
   scene.add(raiz);
@@ -484,6 +494,7 @@ float bayer4(vec2 p) {
       // paredes: o corte de casa de bonecas mostra o miolo em poché
       if (extras.anim === 'parede' || extras.poche) o.material.defines = { ...o.material.defines, POCHE: '' };
       if (CORTE.inteiras.includes(extras.nome)) o.material.defines = { ...o.material.defines, CORTE_TUDO: '' };
+      else if (CORTE.baixas.includes(extras.anim)) o.material.defines = { ...o.material.defines, CORTE_PAREDE: '' };
     });
     const p = {
       nome: extras.nome || obj.name, cat: extras.cat, anim: extras.anim, parede: extras.parede || null,
@@ -777,8 +788,9 @@ float bayer4(vec2 p) {
     return !u || u.uFade.value > 0.5;
   }
   // o raio ignora o que o corte apagou (acima da altura do corte, entre a câmera e o alvo)
-  function cortado(p) {
-    return p.y > uCorteH.value && (uCorteS.value.x * p.x < uCorteD.value.x || uCorteS.value.y * p.z < uCorteD.value.y);
+  function cortado(p, mat) {
+    const h = mat?.defines?.CORTE_PAREDE !== undefined ? uCorteHParede.value : uCorteH.value;
+    return p.y > h && (uCorteS.value.x * p.x < uCorteD.value.x || uCorteS.value.y * p.z < uCorteD.value.y);
   }
   // duplo clique (ou duplo toque) num ponto: de fora, a câmera chega mais perto mantendo o
   // ângulo de casa de bonecas; de dentro do ambiente, voa até a peça e gira em volta dela
@@ -788,7 +800,7 @@ float bayer4(vec2 p) {
     _ndc.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
     _raio.setFromCamera(_ndc, camera);
     const hit = _raio.intersectObject(raiz, true)
-      .find((h) => visivel(h.object) && !(h.object.material || {}).transparent && !cortado(h.point));
+      .find((h) => visivel(h.object) && !(h.object.material || {}).transparent && !cortado(h.point, h.object.material));
     if (!hit) return;
     controls.dispatchEvent({ type: 'start' });
     const alvo = hit.point.clone();
@@ -1092,9 +1104,10 @@ float bayer4(vec2 p) {
   }
   function capturaEspelhos() {
     // a captura vê o cômodo inteiro: sem corte, paredes e teto no lugar, sem os próprios espelhos
-    const corteSalvo = [uCorteH.value, uCorteHTudo.value];
+    const corteSalvo = [uCorteH.value, uCorteHTudo.value, uCorteHParede.value];
     uCorteH.value = 1e3;
     uCorteHTudo.value = 1e3;
+    uCorteHParede.value = 1e3;
     const salvo = pecas.map((p) => [p.pivo.visible, p.mats.map((m) => m.userData.u.uFade.value)]);
     for (const p of pecas) {
       if (p.anim === 'teto') p.pivo.visible = estado.prog[1] >= 1;
@@ -1116,7 +1129,7 @@ float bayer4(vec2 p) {
       p.pivo.visible = salvo[i][0];
       p.mats.forEach((m, j) => { m.userData.u.uFade.value = salvo[i][1][j]; });
     });
-    [uCorteH.value, uCorteHTudo.value] = corteSalvo;
+    [uCorteH.value, uCorteHTudo.value, uCorteHParede.value] = corteSalvo;
     sujo = Math.max(sujo, 3);
   }
 
@@ -1204,11 +1217,16 @@ float bayer4(vec2 p) {
       sz * tg.z - CORTE.folga - (1 - wz) * 30 + (wx > wz ? 0 : deCima));
     uCorteH.value = corte > 0 ? THREE.MathUtils.lerp(CORTE.topo, CORTE.altura, ease.inOutCubic(corte)) : 1e3;
     uCorteHTudo.value = corte > 0 ? uCorteH.value - CORTE.altura - 0.1 : 1e3;
+    uCorteHParede.value = corte > 0 ? THREE.MathUtils.lerp(CORTE.topo, CORTE.parede, ease.inOutCubic(corte)) : 1e3;
+    // a sombra das paredes inteiras no chão de fora virava uma parede fantasma com o corte: some
+    // (dentro, a luz continua a de paredes inteiras, como no The Sims)
+    chao.material.opacity = 0.12 * (1 - ease.inOutCubic(corte));
+    chao.visible = chao.material.opacity > 0.002;
 
     // paredes externas entre a câmera e o ambiente se dissolvem só quando a câmera está baixa
     // (abaixo do corte, o resto da parede ainda tapava a vista)
     const fora = P.paredes.fora(cp);
-    const baixa = cp.y < CORTE.altura + 0.5;
+    const baixa = cp.y < CORTE.parede + 0.5;
     for (const k of chavesParede) {
       const alvo = fora[k] && baixa ? 0 : 1;
       estado.fadeParede[k] += (alvo - estado.fadeParede[k]) * Math.min(1, dt * 6);

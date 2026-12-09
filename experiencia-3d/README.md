@@ -34,12 +34,14 @@ Navegação com o card aberto:
 
 - **Cômodos**: botões no alto da maquete (`comodos` em cada projeto) levam a vistas de
   cima de cada ambiente; "Planta" é a planta baixa, vista de cima com o corte.
-- **Corte de casa de bonecas** (como no The Sims): com a câmera fora do ambiente, tudo o
-  que está entre a câmera e o alvo, acima de 1,05 m, some: paredes, armários altos,
-  luminárias. São dois planos paralelos às paredes, que entram conforme o ângulo; de
-  cima, o corte vale para a planta inteira. O miolo das paredes cortadas fica em poché
-  (tom escuro chapado) e a cortina some por inteiro. Ajustes em `CORTE` no
-  `src/experiencia.js` ou `corte` no projeto (`altura`, `folga`, `inteiras`, `poche`).
+- **Corte de casa de bonecas** (como as "paredes baixas" do The Sims): com a câmera fora
+  do ambiente, entre a câmera e o alvo, as paredes, portas, janelas e ripados baixam até
+  um rodapé de 30 cm, e o resto (armários altos, luminárias) some acima de 1,05 m, para
+  não fatiar sofá e cama. São dois planos paralelos às paredes, que entram conforme o
+  ângulo; de cima, o corte vale para a planta inteira. O miolo das paredes cortadas fica
+  em poché (tom escuro chapado); a cortina e as roupas penduradas somem por inteiro; a
+  sombra no chão de fora some durante o corte. Ajustes em `CORTE` no `src/experiencia.js`
+  ou `corte` no projeto (`parede`, `baixas`, `altura`, `folga`, `inteiras`, `poche`).
 - Arrastar gira; dois dedos (ou botão direito, ou Shift + arrastar) deslizam pelo piso,
   como num mapa; a roda aproxima na direção do cursor e, colada no alvo, segue em frente;
   W A S D ou setas andam (com o cursor sobre a maquete; Q e E descem e sobem).

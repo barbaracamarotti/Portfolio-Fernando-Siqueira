@@ -85,7 +85,8 @@ Tudo passa por `onBeforeCompile` no `material()`. O cache é dado por
   (`smoothstep(|d|, 0.2, 0.45)`; sem peso, o plano vai 30 m para longe). Olhando de cima
   (inclinação de 55° a 77°), o plano avança até cortar a planta inteira, que vira planta
   baixa. Liga quando a câmera sai do ambiente (`paredes.dentro`), com as paredes
-  baixando de 4 m até `altura` (1,05 m). **Um plano só, perpendicular ao olhar, não
+  baixando de 4 m até `altura` (1,05 m) e as paredes até `parede` (0,3 m; ver
+  `CORTE_PAREDE`). **Um plano só, perpendicular ao olhar, não
   serve**: de quina, ele passa na diagonal e deixa de pé metade das paredes externas
   viradas para a câmera.
 - `POCHE` (`#define` nas peças `anim: 'parede'`): a face de trás da parede, vista por
@@ -93,8 +94,18 @@ Tudo passa por `onBeforeCompile` no `material()`. O cache é dado por
   forem sólidos fechados com a orientação certa (as do 505 são; as do Solar são caixas).
   Barrado ou revestimento por cima: lâmina fina saindo 2 mm da parede, nunca uma caixa
   colada com face no mesmo plano (o miolo fica xadrez).
-- `CORTE_TUDO` (peças em `corte.inteiras`, a cortina): somem inteiras no lado cortado.
-  Cortada a 1,05 m, a cortina virava uma fileira de dentes.
+- `CORTE_PAREDE` (peças com `anim` em `corte.baixas`: parede, batente, janela, ripado):
+  usam `uCorteHParede`, que desce até `corte.parede` (0,3 m). Paredes cortadas a meia
+  altura ficavam feias ("paredes cortadas no meio"); com só um rodapé, a planta fica
+  legível como nas "paredes baixas" do The Sims. Os móveis continuam em 1,05 m: mais
+  baixo, o corte fatiaria sofá, cama e bancada. O raio do duplo clique (`cortado(p, mat)`)
+  usa a altura do material atingido.
+- `CORTE_TUDO` (peças em `corte.inteiras`: cortina; no 505 também roupas e cabideiro):
+  somem inteiras no lado cortado. Cortada a 1,05 m, a cortina virava uma fileira de
+  dentes, e as roupas viravam cabides soltos no ar.
+- A sombra no chão de fora (`chao`, `ShadowMaterial`) some durante o corte: as paredes
+  continuam inteiras no mapa de sombra (a luz de dentro não muda), e a sombra delas no
+  chão virava uma "parede fantasma" clara atrás da maquete.
 - `ESPELHO`: reflexo projetado na caixa do cômodo (ver "Espelhos" abaixo).
 
 Materiais:

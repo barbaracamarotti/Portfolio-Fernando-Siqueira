@@ -60,6 +60,9 @@ Leia isto antes de depurar. Aconteceram no Solar e no Apartamento 505 (marcadas 
 | miolo da parede cortada aparecendo como parede pintada | `DoubleSide`: a face de trás é desenhada com a cor da parede | `POCHE`: face de trás em tom chapado |
 | xadrez no topo cortado do barrado | caixa do barrado colada na parede, faces no mesmo plano | lâmina de 4 mm saindo 2 mm da parede |
 | cortina virando uma fileira de dentes no corte | o corte pega as dobras a 1,05 m | `corte.inteiras`: a cortina some inteira no lado cortado |
+| "paredes cortadas no meio estão feias" | paredes, portas e janelas cortadas na mesma altura dos móveis (1,05 m) | `CORTE_PAREDE`: paredes, batentes, janelas e ripados baixam até um rodapé de 0,3 m; móveis seguem em 1,05 m |
+| cabides soltos no ar na vista de fora | roupas penduradas cortadas a 1,05 m | `corte.inteiras` com `roupas` e `cabideiro` |
+| "parede fantasma" clara atrás da maquete no corte | a sombra das paredes inteiras continua no chão de fora | `chao` com opacidade zerada durante o corte |
 | espelho sem reflexo, "fundido na parede" | `metalness 1` com o ambiente neutro e cor de cobre | cubemap capturado do lugar do espelho, com projeção na caixa do cômodo, e cor clara |
 | caixa do espelho enorme | raio escapando pela janela ou pela porta | menor de três raios (perto do piso, no meio, acima das portas) |
 | fruteira ilegível | cesto de arame com 191 mil triângulos, simplificado até virar mancha | cesto refeito em código com as medidas do original; frutas com `alvos` por papel |

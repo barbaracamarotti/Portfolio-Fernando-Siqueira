@@ -277,6 +277,8 @@ export default {
     { nome: 'Dormitório', pose: { pos: [2.8, 5.2, -0.9], alvo: [-2.2, 0.55, -0.8], fov: 34 } },
     { nome: 'Banho', pose: { pos: [0.6, 4.6, -1.5], alvo: [-2.45, 0.7, 1.45], fov: 34 } },
   ],
+  // no corte, as roupas penduradas somem inteiras (cortadas, viravam cabides soltos no ar)
+  corte: { inteiras: ['cortina', 'roupas', 'cabideiro'] },
   // o SketchUp tem o bordô, o verde e o zellige como faces no mesmo plano do branco da parede,
   // e o piso no plano do topo da laje: a camada de baixo recua (ver material() na experiência)
   camadas: { base: 3, parede: 2, laca: 2, porta: 2, bordo_parede: 1 },

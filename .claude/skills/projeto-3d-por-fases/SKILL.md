@@ -160,7 +160,8 @@ calibração seguiu o render, e não só a impressão de uma rodada: o usuário 
   cursor, W A S D e duplo clique ou duplo toque. Botões de cômodo (`comodos`) levam a
   vistas de cima de cada ambiente.
 - Com a câmera fora do ambiente vale o **corte de casa de bonecas**: entre a câmera e o
-  alvo, tudo acima de 1,05 m some, com o miolo das paredes em poché. Espelhos refletem a
+  alvo, paredes, portas e janelas baixam até um rodapé de 30 cm e o resto some acima de
+  1,05 m, com o miolo das paredes em poché. Espelhos refletem a
   cena capturada do lugar deles.
 - No celular, as fases são uma barra fina por cima da maquete. A maquete só é desenhada
   quando algo muda, as luzes da noite saem do shader de dia e a qualidade baixa sozinha
