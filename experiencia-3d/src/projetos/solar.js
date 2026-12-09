@@ -109,15 +109,17 @@ function criaParedes(ctx) {
   const paredes = {
     // parede da porta de entrada (barrado terracota)
     xmin: [
+      // o barrado é uma lâmina de 4 mm do lado de dentro (2 mm para fora da parede): no corte,
+      // a parede vista de fora é branca, e o miolo não tem faces no mesmo plano
       ...[[-1.695, 0.555], [1.255, 1.645]].flatMap(([a, b]) => [
-        caixaMesh(-1.32, -1.22, 0, BAR, a, b, 'terracota'),
-        caixaMesh(-1.32, -1.22, BAR, H, a, b, 'parede')]),
+        caixaMesh(-1.32, -1.22, 0, H, a, b, 'parede'),
+        caixaMesh(-1.222, -1.218, 0, BAR, a, b, 'terracota')]),
       caixaMesh(-1.32, -1.22, 2.1, H, 0.555, 1.255, 'parede'),
     ],
     // parede da bancada, com a segunda porta
     ymin: [
-      caixaMesh(-1.22, -1.12, 0, BAR, 1.545, 1.645, 'terracota'),
-      caixaMesh(-1.22, -1.12, BAR, H, 1.545, 1.645, 'parede'),
+      caixaMesh(-1.22, -1.12, 0, H, 1.545, 1.645, 'parede'),
+      caixaMesh(-1.218, -1.12, 0, BAR, 1.543, 1.547, 'terracota'),
       caixaMesh(-1.12, -0.52, 2.1, H, 1.545, 1.645, 'parede'),
       caixaMesh(-0.52, 1.22, 0, H, 1.545, 1.645, 'parede'),
     ],
@@ -274,6 +276,13 @@ export default {
     // capa do card: a maquete pronta vista de fora, do canto da porta com a janela
     capa: { pos: [-4.75, 3.65, -4.2], alvo: [0.15, 0.82, 0.15], fov: 30 },
   },
+  // atalhos de vista (um ambiente só): de cima e de fora, com o corte de casa de bonecas
+  comodos: [
+    { nome: 'Geral', pose: { pos: [-4.75, 3.65, -4.2], alvo: [0.15, 0.82, 0.15], fov: 30 } },
+    { nome: 'Planta', pose: { pos: [-0.01, 8.4, 0], alvo: [0, 0, 0], fov: 30 } },
+    { nome: 'Cama', pose: { pos: [-4.3, 3.9, -0.35], alvo: [0.35, 0.5, -0.35], fov: 34 } },
+    { nome: 'Bancada', pose: { pos: [0.25, 3.9, -4.3], alvo: [0.25, 0.7, 0.9], fov: 34 } },
+  ],
   // paredes entre a câmera e o quarto se dissolvem; o teto só aparece com a câmera dentro
   paredes: {
     fora: (cp) => ({

@@ -41,11 +41,22 @@ function lampadaDoSolar(gltf) {
   } catch (e) { console.warn('lâmpada indisponível', e); }
 }
 
-for (const cartao of document.querySelectorAll('.cartao[data-projeto]')) {
+// cada card só carrega a maquete quando chega perto da tela (o primeiro, já na abertura):
+// no celular, menos memória de vídeo e menos download de uma vez
+const pedido = new URLSearchParams(location.search).get('aberto');
+const inicia = (cartao) => {
   const P = PROJETOS[cartao.dataset.projeto];
-  if (!P) continue;
+  if (!P || cartao.dataset.iniciado) return;
+  cartao.dataset.iniciado = 'true';
   const exp = criaExperiencia(cartao, P, {
     mapas: MAPAS, mapasProntos, aoCarregar: P.id === 'solar' ? lampadaDoSolar : null,
   });
   if (P.id === 'solar') cenaSolar = exp.cenaPronta;
-}
+};
+const perto = new IntersectionObserver((entradas) => {
+  for (const e of entradas) if (e.isIntersecting) { perto.unobserve(e.target); inicia(e.target); }
+}, { rootMargin: '600px 0px' });
+document.querySelectorAll('.cartao[data-projeto]').forEach((cartao, i) => {
+  if (i === 0 || cartao.dataset.projeto === pedido) inicia(cartao);
+  else perto.observe(cartao);
+});

@@ -144,6 +144,7 @@ button { font: inherit; }
 }
 .contagem { font: italic 400 .95rem var(--serifa); letter-spacing: 0; text-transform: none; color: var(--apagado); }
 .dica { margin: 0; font-size: .72rem; line-height: 1.5; color: var(--apagado); max-width: 17rem; }
+.fase-atual { display: none; }
 
 .etapas ol { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--linha); }
 .fase {
@@ -228,6 +229,23 @@ button { font: inherit; }
   opacity: 0; visibility: hidden; transition: opacity .4s ease, visibility 0s .4s;
 }
 .fechar span { font-size: 1.1rem; line-height: 1; }
+/* cômodos: atalhos para as vistas de cada ambiente */
+.comodos {
+  position: absolute; top: .9rem; left: .9rem; right: 8rem;
+  display: flex; flex-wrap: wrap; gap: .35rem;
+  opacity: 0; visibility: hidden; transition: opacity .4s ease, visibility 0s .4s;
+}
+.cartao[data-aberto="true"] .comodos { opacity: 1; visibility: visible; transition: opacity .4s ease .6s, visibility 0s; }
+.comodos button {
+  all: unset; box-sizing: border-box; cursor: pointer;
+  min-height: 32px; padding: 0 .75rem; display: inline-flex; align-items: center;
+  background: color-mix(in srgb, var(--papel) 86%, transparent); border: 1px solid var(--linha); border-radius: 2px;
+  font-size: .74rem; letter-spacing: .06em; white-space: nowrap;
+  transition: background-color .2s ease, color .2s ease, border-color .2s ease;
+}
+.comodos button:hover { border-color: var(--tinta); }
+.comodos button[aria-pressed="true"] { background: var(--tinta); color: var(--papel); border-color: var(--tinta); }
+.comodos button:focus-visible { outline: 2px solid var(--destaque); outline-offset: 2px; }
 .fechar:hover { border-color: var(--tinta); }
 .cartao[data-aberto="true"] .fechar { opacity: 1; visibility: visible; transition: opacity .4s ease .5s, visibility 0s; }
 
@@ -282,32 +300,54 @@ button { font: inherit; }
   .cota span { font-size: .6rem; letter-spacing: .16em; }
   .sobre { font-size: 1rem; margin-top: 1.8rem; }
   .projetos { padding-bottom: 4rem; }
+  /* card aberto: a maquete ocupa a tela; as fases viram uma barra fina por cima, embaixo */
   .cartao-corpo {
+    position: relative;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr) 0rem;
+    grid-template-rows: minmax(0, 1fr);
     height: calc(100cqw * .82);
-    transition: grid-template-rows var(--abre) var(--curva), height var(--abre) var(--curva);
+    transition: height var(--abre) var(--curva);
   }
   .cartao[data-aberto="true"] .cartao-corpo {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr) 17.5rem;
-    height: calc(100svh - 6.4rem);
+    height: calc(100svh - 7.2rem);
   }
-  .palco { grid-row: 1; }
-  .etapas { grid-row: 2; border-right: 0; border-top: 1px solid transparent; }
-  .cartao[data-aberto="true"] .etapas { border-top-color: var(--linha); }
-  .etapas-dentro { width: 100%; padding: .8rem .9rem .9rem; gap: .6rem; }
-  .etapas-cabeca { gap: .35rem; }
-  .etapas-titulo { font-size: .66rem; }
-  .contagem { font-size: .85rem; }
-  .dica { max-width: none; font-size: .68rem; line-height: 1.4; }
-  .etapas ol { display: grid; grid-template-columns: 1fr 1fr; column-gap: .9rem; }
-  .fase { grid-template-columns: .9rem 1.05rem minmax(0, 1fr); gap: .4rem; padding: .45rem 0; font-size: .8rem; line-height: 1.2; }
-  .fase .marca { width: .9rem; height: .9rem; }
-  .fase .marca::after { left: .27rem; top: .06rem; width: .24rem; height: .5rem; }
-  .fase .num { font-size: .68rem; }
-  .fase .acao { display: none; }
-  .acoes button { min-height: 38px; flex: 1; justify-content: center; font-size: .84rem; }
+  .palco { grid-row: 1; grid-column: 1; }
+  .etapas { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; border-right: 0; pointer-events: none; }
+  .cartao[data-aberto="true"] .etapas { pointer-events: auto; }
+  .etapas-dentro {
+    width: 100%; height: auto; padding: .5rem .55rem .55rem; overflow: visible;
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .45rem .5rem;
+    background: color-mix(in srgb, var(--papel) 84%, transparent);
+    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+    border-top: 1px solid var(--linha);
+  }
+  .etapas-cabeca { grid-column: 1; grid-row: 1; gap: 0; min-width: 0; }
+  .etapas-titulo, .dica { display: none; }
+  .fase-atual {
+    display: block; margin: 0; min-width: 0;
+    font: italic 1.02rem/1.2 var(--serifa); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .fase-atual .num { margin-right: .35rem; font: .72rem var(--serifa); font-style: normal; color: var(--destaque); }
+  .etapas ol { grid-column: 1 / -1; grid-row: 2; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .3rem; border-top: 0; }
+  .fase {
+    grid-template-columns: 1fr; justify-items: center; gap: 0;
+    height: 2.35rem; padding: 0; border: 1px solid var(--linha); border-radius: 2px;
+    background: color-mix(in srgb, var(--papel) 70%, transparent); color: var(--tinta);
+  }
+  .fase .marca, .fase .rotulo, .fase .acao { display: none; }
+  .fase .num { font-size: .8rem; }
+  .fase::after { bottom: 0; height: 2px; }
+  .fase[aria-pressed="true"] { background: var(--tinta); border-color: var(--tinta); }
+  .fase[aria-pressed="true"] .num { color: var(--papel); }
+  .acoes { grid-column: 2; grid-row: 1; margin: 0; flex-wrap: nowrap; gap: .3rem; }
+  .acoes button { min-height: 30px; padding: 0 .65rem; font-size: .72rem; letter-spacing: .02em; }
+  .comodos {
+    top: .6rem; left: .6rem; right: 3.4rem; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent);
+  }
+  .comodos::-webkit-scrollbar { display: none; }
+  .comodos button { min-height: 32px; padding: 0 .6rem; font-size: .7rem; }
   /* no celular o botão vai para uma linha só dele: nomes longos ("Apartamento 505") cabem */
   .carimbo { grid-template-columns: 3rem minmax(0, 1fr); }
   .carimbo > * { padding: .8rem .9rem; }
@@ -318,10 +358,12 @@ button { font: inherit; }
     border-left: 0; border-top: 1px solid var(--linha);
     padding: 0 .9rem; font-size: .7rem; gap: .55rem;
   }
-  .fechar { top: .6rem; right: .6rem; }
+  /* no celular o fechar é só o x (o nome continua para leitores de tela) */
+  .fechar { top: .6rem; right: .6rem; width: 32px; min-height: 32px; padding: 0; justify-content: center; font-size: 0; letter-spacing: 0; }
+  .fechar span { font-size: 1.25rem; }
   .rodape { flex-direction: column; gap: .4rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cartao, .cartao-corpo, .etapas-dentro, .render-final, .fase, .fase::after, .abrir-sinal, .fechar, .dica-girar { transition: none !important; }
+  .cartao, .cartao-corpo, .etapas-dentro, .render-final, .fase, .fase::after, .abrir-sinal, .fechar, .dica-girar, .comodos { transition: none !important; }
 }

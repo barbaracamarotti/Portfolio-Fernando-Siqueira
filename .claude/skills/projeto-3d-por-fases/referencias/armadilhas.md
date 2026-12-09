@@ -55,6 +55,17 @@ Leia isto antes de depurar. Aconteceram no Solar e no Apartamento 505 (marcadas 
 | `pose()` do modo debug "perdia" o `perto` | `pose()` sobrescreve `POSES[7]` | depois de testar outras câmeras, recarregar a página antes de conferir a pose 7 |
 | quadros brancos (505) | a arte é imagem no Lumion | recortar e retificar a arte do próprio render (`OBRAS`), UV planar no `preparaPeca` |
 
+| armários, cortina e objetos presos na parede ficavam de pé na vista de fora | só as peças com `parede` se dissolviam | corte de casa de bonecas no shader (todas as peças), em vez de dissolver paredes |
+| de quina, metade das paredes externas continuava de pé | plano de corte único, perpendicular ao olhar, passando na diagonal | dois planos paralelos às paredes, com peso pela direção |
+| miolo da parede cortada aparecendo como parede pintada | `DoubleSide`: a face de trás é desenhada com a cor da parede | `POCHE`: face de trás em tom chapado |
+| xadrez no topo cortado do barrado | caixa do barrado colada na parede, faces no mesmo plano | lâmina de 4 mm saindo 2 mm da parede |
+| cortina virando uma fileira de dentes no corte | o corte pega as dobras a 1,05 m | `corte.inteiras`: a cortina some inteira no lado cortado |
+| espelho sem reflexo, "fundido na parede" | `metalness 1` com o ambiente neutro e cor de cobre | cubemap capturado do lugar do espelho, com projeção na caixa do cômodo, e cor clara |
+| caixa do espelho enorme | raio escapando pela janela ou pela porta | menor de três raios (perto do piso, no meio, acima das portas) |
+| fruteira ilegível | cesto de arame com 191 mil triângulos, simplificado até virar mancha | cesto refeito em código com as medidas do original; frutas com `alvos` por papel |
+| fio de cobre preto à noite | metal fino só reflete o ambiente, que é escuro na etapa 05 | cor de cobre sem metal (`cor:#b06a3e`) |
+| fotos do teste no meio do voo | SwiftShader faz 2 a 3 quadros por segundo e o voo é medido em quadros (dt até 0,05) | `__<id>.comodo(i)` e `poseN(n)` sem voo |
+
 ## Página e card
 
 | Sintoma | Causa | Correção |
@@ -67,12 +78,17 @@ Leia isto antes de depurar. Aconteceram no Solar e no Apartamento 505 (marcadas 
 | "Cores e revestimentos" quebrando linha | painel estreito | painel de 22rem |
 | espaço grande demais em cima | abertura alta | `min-height: min(78svh, 50rem)`; no celular, sem altura mínima |
 | layout do celular estourando a largura | grid sem `minmax(0, 1fr)` | `minmax(0,1fr)` e `min-width: 0` |
+| metade da tela do celular coberta pelas fases | lista de fases abaixo da maquete | barra de 93 px por cima da maquete, com os números das fases |
+| botões de cômodo por baixo do "Fechar" no celular | o "Fechar" com texto ocupa quase 6rem | no celular, só o × (o nome continua para leitores de tela) |
+| a câmera "fugia" enquanto o visitante passeava | cada fase do "Montar tudo" voava para a sua pose | `cameraDoVisitante`: depois de mexer na câmera, as fases não movem mais a câmera |
+| celular pesado | quadro desenhado o tempo todo com o card aberto, 17 luzes no shader, dois cards carregados de início | desenho só quando algo muda; luzes da noite fora do shader de dia; qualidade adaptável; card carrega perto da tela |
 
 ## Ferramentas
 
 | Sintoma | Causa | Correção |
 |---|---|---|
 | "Execution context was destroyed" | editar `src/` durante o teste (HMR) | não editar durante testes |
+| teste esperando para sempre o card carregar | o card só carrega a maquete perto da tela | rolar até o card antes de esperar (`fluxo_card.cjs`), ou `?aberto=<id>` |
 | `ERR_CONNECTION_REFUSED` | o Vite caiu | `nohup npx vite --host 127.0.0.1 --port 5173 &` |
 | clique dá timeout no fluxo | SwiftShader lento com a luz pesada | 1000 × 640 e tempos maiores |
 | "element is not stable" | lâmpada balançando, card em transição | clicar por coordenada; foto por recorte (`clip`) |

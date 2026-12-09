@@ -77,6 +77,25 @@ Tudo passa por `onBeforeCompile` no `material()`. O cache é dado por
 - `uModo 1` corta ao longo de um eixo. `uModo 2` é o ripado: `uEixo`/`uFaixa` dão a ordem das
   ripas (largura `uPasso` = 0,026 m / comprimento) e `uEixo2`/`uFaixa2` dão a altura.
 - `TRIPLANAR` e `CORTINA` são `#define`s: ver `texturas-e-luz.md`.
+- **Corte de casa de bonecas** (pedido: "visão tipo The Sims, quando é virado, a parede
+  que fica na frente some", inclusive armários e objetos presos nela). Uniforms globais
+  `uCorteS`, `uCorteD`, `uCorteH`: o fragmento é descartado se está acima de `uCorteH` e
+  `uCorteS.x * x < uCorteD.x` ou `uCorteS.y * z < uCorteD.y`. São dois planos paralelos
+  às paredes, pelo alvo menos `folga` (0,6 m), cada um com peso pela direção do olhar
+  (`smoothstep(|d|, 0.2, 0.45)`; sem peso, o plano vai 30 m para longe). Olhando de cima
+  (inclinação de 55° a 77°), o plano avança até cortar a planta inteira, que vira planta
+  baixa. Liga quando a câmera sai do ambiente (`paredes.dentro`), com as paredes
+  baixando de 4 m até `altura` (1,05 m). **Um plano só, perpendicular ao olhar, não
+  serve**: de quina, ele passa na diagonal e deixa de pé metade das paredes externas
+  viradas para a câmera.
+- `POCHE` (`#define` nas peças `anim: 'parede'`): a face de trás da parede, vista por
+  dentro do corte, sai em tom chapado (`corte.poche`, #3b322c). Só funciona se as paredes
+  forem sólidos fechados com a orientação certa (as do 505 são; as do Solar são caixas).
+  Barrado ou revestimento por cima: lâmina fina saindo 2 mm da parede, nunca uma caixa
+  colada com face no mesmo plano (o miolo fica xadrez).
+- `CORTE_TUDO` (peças em `corte.inteiras`, a cortina): somem inteiras no lado cortado.
+  Cortada a 1,05 m, a cortina virava uma fileira de dentes.
+- `ESPELHO`: reflexo projetado na caixa do cômodo (ver "Espelhos" abaixo).
 
 Materiais:
 - `flatShading` em tudo que é reto, porque usa a normal da face e não sofre com faces
@@ -86,6 +105,30 @@ Materiais:
 - Tecidos (`TECIDOS`) usam `MeshPhysicalMaterial` com `sheen` (veludo nas bordas).
 - Transparentes (`TRANSPARENTE`): vidro 0,12, tela da cadeira 0,42 e cortina, que tem
   opacidade calculada no shader. Todos com `depthWrite: false`.
+
+## Espelhos
+
+O espelho com `metalness 1` e o ambiente neutro da cena (`RoomEnvironment`) não reflete
+nada do projeto e, com cor de cobre, some na parede ("não estão refletindo e estão se
+fundindo na parede"). Agora (`preparaEspelhos` e `capturaEspelhos` no
+`experiencia.js`), para cada peça com material `espelho`:
+- a normal é o eixo mais fino do vidro; o lado da frente é o que não bate logo numa
+  parede (raio);
+- um `CubeCamera` fica 4 cm à frente do vidro (256 px, ou 128 no celular, `HalfFloat`);
+- a caixa do cômodo sai de raios até as paredes em três alturas (perto do piso, na altura
+  do espelho, acima das portas): o menor, senão o raio escapa por janela ou porta;
+- a captura acontece com o card aberto, a etapa 06 inteira e a montagem parada há
+  0,35 s, e de novo sempre que a montagem muda. Durante a captura: sem corte, paredes e
+  teto visíveis, espelhos escondidos, `shadowMap.autoUpdate = false`;
+- o three converte o cubemap em PMREM sozinho (`needsPMREMUpdate`, que o `CubeCamera`
+  marca). O `envMap` só troca para o cubemap depois da primeira captura, senão o espelho
+  fica preto;
+- no shader, `reflectVec` ganha a projeção na caixa (`uCaixaMin`, `uCaixaMax`,
+  `uCuboPos`), substituindo o chunk `envmap_physical_pars_fragment`;
+- cor do espelho clara e neutra (#e6e3de), `roughness` 0,035.
+
+Objetos dentro do cômodo, perto do espelho, saem deformados no reflexo (a projeção supõe
+tudo nas paredes). Para portfólio, basta.
 
 ## Peças feitas em código (não vieram no .dae)
 

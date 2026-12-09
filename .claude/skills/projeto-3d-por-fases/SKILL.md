@@ -156,8 +156,15 @@ calibração seguiu o render, e não só a impressão de uma rodada: o usuário 
   linha de progresso, mais a dica em letras miúdas.
 - A abertura tem o pendente do projeto ao lado do nome. Tocar nele apaga a luz e liga o
   tema escuro.
-- Com o card aberto, a navegação é livre: girar, deslocar, roda na direção do cursor,
-  W A S D e duplo clique.
+- Com o card aberto, a navegação é livre: girar, deslizar pelo piso, roda na direção do
+  cursor, W A S D e duplo clique ou duplo toque. Botões de cômodo (`comodos`) levam a
+  vistas de cima de cada ambiente.
+- Com a câmera fora do ambiente vale o **corte de casa de bonecas**: entre a câmera e o
+  alvo, tudo acima de 1,05 m some, com o miolo das paredes em poché. Espelhos refletem a
+  cena capturada do lugar deles.
+- No celular, as fases são uma barra fina por cima da maquete. A maquete só é desenhada
+  quando algo muda, as luzes da noite saem do shader de dia e a qualidade baixa sozinha
+  se os quadros ficam lentos.
 
 **13. Testes e publicação.**
 - Playwright com SwiftShader, que é lento: esperas longas e viewport menor.
@@ -220,6 +227,11 @@ Serve para prever as rodadas de ajuste do próximo projeto.
    24. Navegação "presa num eixo": virou navegação livre.
 8. **Página inicial:** nome, pendente, texto, eixos de prancha, card com capa girável e
    fases redesenhadas. Depois, abertura mais curta e lâmpada que apaga e liga o tema escuro.
+9. **505, depois de publicado** ("muito pesado", espelhos "fundidos na parede", fruteira
+   ilegível, fases cobrindo metade do celular, navegação difícil, "visão tipo The Sims"):
+   corte de casa de bonecas com poché, botões de cômodo, duplo toque, barra de fases no
+   celular, espelhos com cubemap, fruteira refeita em código, desenho sob demanda e
+   qualidade adaptável.
 
 ## Projeto novo: lista de conferência
 

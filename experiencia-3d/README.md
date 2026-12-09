@@ -21,26 +21,42 @@ Tudo numa página só:
 
 As fases ficam numa lista de caixas de seleção, com a dica em letras miúdas: marcada =
 a fase entra no projeto; ao passar o mouse aparece "+ incluir" ou "− retirar", e uma
-linha terracota enche enquanto a fase se monta:
+linha terracota enche enquanto a fase se monta. No celular, a maquete ocupa a tela e as
+fases viram uma barra fina por cima, embaixo: sete números (preenchido = incluída), o
+nome da última fase incluída e "Montar tudo" / "Recomeçar".
 
 01 Layout · 02 Marcenaria · 03 Cores e revestimentos · 04 Mobiliário · 05 Iluminação · 06 Decoração · 07 Resultado
 
 Em 07, a câmera para no ângulo exato do render final e a imagem do Lumion aparece por
 cima: `solar-24` no Solar, `505-05` (sala e cozinha vistas do hall) no 505.
 
-Navegação com o card aberto: arrastar gira; botão direito (ou Shift + arrastar, ou dois
-dedos) desloca a câmera para os lados; a roda aproxima na direção do cursor e, colada no
-alvo, segue em frente; W A S D ou setas andam pelo ambiente (com o cursor sobre a
-maquete; Q e E descem e sobem); duplo clique numa peça voa até ela. Os botões das etapas
-trazem a câmera de volta ao enquadramento. Na capa, a roda e as setas rolam a página
-normalmente.
+Navegação com o card aberto:
+
+- **Cômodos**: botões no alto da maquete (`comodos` em cada projeto) levam a vistas de
+  cima de cada ambiente; "Planta" é a planta baixa, vista de cima com o corte.
+- **Corte de casa de bonecas** (como no The Sims): com a câmera fora do ambiente, tudo o
+  que está entre a câmera e o alvo, acima de 1,05 m, some: paredes, armários altos,
+  luminárias. São dois planos paralelos às paredes, que entram conforme o ângulo; de
+  cima, o corte vale para a planta inteira. O miolo das paredes cortadas fica em poché
+  (tom escuro chapado) e a cortina some por inteiro. Ajustes em `CORTE` no
+  `src/experiencia.js` ou `corte` no projeto (`altura`, `folga`, `inteiras`, `poche`).
+- Arrastar gira; dois dedos (ou botão direito, ou Shift + arrastar) deslizam pelo piso,
+  como num mapa; a roda aproxima na direção do cursor e, colada no alvo, segue em frente;
+  W A S D ou setas andam (com o cursor sobre a maquete; Q e E descem e sobem).
+- Duplo clique ou duplo toque: de fora, a câmera chega mais perto daquele ponto mantendo
+  a vista de cima; de dentro do ambiente, voa até a peça e gira em volta dela.
+- Depois que o visitante pega a câmera (ou escolhe um cômodo), as fases continuam se
+  montando sem tirar a câmera dele; "07 Resultado", "Montar tudo" e "Recomeçar" voltam
+  aos enquadramentos.
+
+Na capa, a roda e as setas rolam a página normalmente.
 
 ## Onde fica cada coisa
 
 | Arquivo | O que tem |
 |---|---|
 | `index.html` | abertura, texto e um `<article class="cartao" data-projeto="...">` por projeto |
-| `src/main.js` | carrega as texturas uma vez e cria uma experiência por card |
+| `src/main.js` | carrega as texturas uma vez e cria uma experiência por card, quando o card chega perto da tela |
 | `src/experiencia.js` | o que é comum a todos: cena, materiais e shader, animações, fases, luz, câmera, navegação |
 | `src/projetos/solar.js`, `src/projetos/apto505.js` | os dados de cada projeto: paleta, acabamentos, texturas, luz (`NOITE`, `DIA`, `SOL`), poses, paredes, ordem da montagem e ganchos próprios |
 | `ferramentas/converter.py` | `.dae` do SketchUp → `.glb` com uma peça por nó e um papel por material |
@@ -81,7 +97,7 @@ perdem.
 O conversor separa as peças por fase, define o papel de cada material (laca, madeira,
 bordô, piso...), descarta o que não aparece (parafusos, dobradiças) e simplifica os
 objetos pesados. No Solar, 566 mil → 127 mil triângulos (43 MB → 0,75 MB); no 505,
-7,4 milhões → cerca de 143 mil (1,1 MB).
+7,2 milhões → 145 mil (1,13 MB).
 
 Opções por peça (`ferramentas/projetos/__init__.py`): `target` (limite da peça),
 `alvos` (limite por papel), `mat_filter`, `caminho` (subnós), `tri` (triângulos por
@@ -96,6 +112,10 @@ em grade). Regras que já custaram tempo:
   ser simplificado.
 - Objetos comprados (plantas, frutas, esculturas) têm cor fixa com o papel
   `cor:#rrggbb`.
+- A fruteira do 505 era um cesto de arame com 191 mil triângulos, que a simplificação
+  transformava numa mancha. O cesto sai do arquivo (`mapa={'Material__7': None}`) e é
+  refeito em código com as medidas do original (`criaFruteira`, cerca de 400
+  triângulos); as frutas têm limite próprio por papel.
 
 Solar, objetos de perto: o relógio ganha um mostrador desenhado (números e marcas, que
 no SketchUp eram uma imagem); o pendente perde uma segunda esfera sobreposta que
@@ -105,8 +125,8 @@ a face de fora (`faces_de_fora` no conversor). Feitos à parte, porque não vier
 arquivo: paredes com o barrado terracota, folhas das portas, fitas de LED e os
 puxadores redondos dos armários de cima (`PUXADORES` em `src/projetos/solar.js`).
 
-505: as paredes vêm do arquivo, divididas por posição (quatro faces externas, que se
-dissolvem quando a câmera está do lado de fora, e as internas). Os quadros recebem a
+505: as paredes vêm do arquivo, divididas por posição (quatro faces externas e as
+internas). Os quadros recebem a
 arte recortada e retificada dos próprios renders (`OBRAS` em `src/projetos/apto505.js`,
 imagens `public/renders/505-quadro*.jpg`).
 
@@ -139,6 +159,12 @@ enquadramento:
 A cortina é um voil translúcido: de frente deixa ver a janela clara, nas dobras fica
 mais denso. Vidro e tela são transparentes.
 
+Espelhos (papel `espelho`): cada um reflete a cena capturada do lugar dele, num cubemap
+refeito quando a montagem para de mudar (com o card aberto e a etapa 06 inteira). A
+captura vê o cômodo sem corte, com paredes e teto. O reflexo é projetado na caixa do
+cômodo, achada por raios até as paredes, para acompanhar o ponto de vista. Antes da
+primeira captura, o espelho reflete o ambiente neutro da cena.
+
 Ajustes do motor que valem para todo projeto:
 
 - `camadas` (por papel): o SketchUp tem pinturas e revestimentos como faces no mesmo
@@ -148,6 +174,20 @@ Ajustes do motor que valem para todo projeto:
   da parede do quarto, como no Lumion; `perto: 0.85` corta a parede e o que está perto.
 - O shader protege as normais calculadas em ângulo rasante e a cortina contra NaN: um
   pixel NaN o bloom espalha pelo quadro todo, que fica preto.
+
+Desempenho (pensado para o celular):
+
+- A maquete só é desenhada quando algo muda, também com o card aberto. Parada, não gasta
+  nada.
+- As luzes da etapa 05 (spots, pendentes, LED, preenchimento) ficam fora do shader
+  enquanto é dia. Ligam e desligam todas juntas, para cada shader ter só duas versões, e
+  as duas são compiladas no carregamento.
+- No celular: resolução até 1,5×, oclusão ambiente em meia resolução, sombra do sol em
+  1024 px e espelhos capturados em 128 px.
+- Qualidade adaptável: se os quadros seguidos ficam lentos (mediana acima de 30 ms), a
+  qualidade baixa um degrau, sem voltar: primeiro a resolução, depois a oclusão
+  ambiente, depois resolução 1. Com `?debug` a qualidade não muda.
+- Cada card só carrega a maquete quando chega perto da tela (o primeiro, logo de início).
 
 O meshopt grava as posições comprimidas com a escala no nó; ao carregar, a geometria
 volta para metros (`emMetros` em `src/experiencia.js`), porque as texturas e as máscaras
@@ -162,6 +202,8 @@ Em `src/projetos/<projeto>.js`:
 - Luz do dia: `DIA`, `SOL`, `janelas`, `cortina`.
 - Luz da etapa 05 em diante (cor, LED, janela, céu, pendentes, spots): `NOITE`.
 - Câmeras de cada etapa e da capa do card: `poses` (com `perto` opcional).
+- Atalhos de vista: `comodos` (nome e pose).
+- Corte de casa de bonecas: `corte` (opcional; padrão em `CORTE` no `src/experiencia.js`).
 - Ordem e ritmo das animações: `organiza()` / `ORDEM` e `duracao`.
 
 Em `src/experiencia.js`: volta da capa (`VOLTA`) e fundo dos temas (`FUNDOS`). Em
@@ -169,4 +211,5 @@ Em `src/experiencia.js`: volta da capa (`VOLTA`) e fundo dos temas (`FUNDOS`). E
 (`TAMANHO`, `PERIODO`, `ACENDE`). Texto da abertura e dados dos cards: `index.html`.
 
 `?debug` na URL expõe `window.__solar`, `window.__apto505` (e `window.__lampada`) para
-calibrar câmeras e luz; `?aberto=<id>` abre o card daquele projeto ao carregar.
+calibrar câmeras e luz (`poseN(n)`, `comodo(i)`, `tudo()`, `ate(c)`, `render(op)`);
+`?aberto=<id>` abre o card daquele projeto ao carregar.

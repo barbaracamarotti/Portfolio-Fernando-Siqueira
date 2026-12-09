@@ -24,6 +24,8 @@ const C = `#${ID}`;
   const p = await b.newPage({ viewport: { width: 1000, height: 640 } });
   p.on('pageerror', (e) => logs.push('ERRO: ' + e.message));
   await p.goto(URL0);
+  // os cards carregam a maquete quando chegam perto da tela
+  await p.evaluate((C) => document.querySelector(C).scrollIntoView({ block: 'center' }), C);
   await p.waitForFunction((C) => document.querySelector(`${C} .carregando`).classList.contains('pronto'), C, { timeout: 150000 });
   await p.evaluate((id) => { window.S = window['__' + id]; }, ID);
   await p.waitForTimeout(1500);

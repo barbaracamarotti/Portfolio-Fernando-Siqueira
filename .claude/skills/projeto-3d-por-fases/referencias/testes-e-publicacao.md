@@ -36,7 +36,11 @@ O servidor cai de vez em quando (`ERR_CONNECTION_REFUSED` no Playwright). É só
 | `foto.cjs <url> <saida> [js] [espera] [w] [h]` | foto de qualquer estado (`__solar.*`, `__apto505.*`; `CARTAO=<id>` espera o card certo), da página inteira ou de um elemento |
 | `luz.sh <nome> "<js>"` | foto na pose do render, tabela por região e lado a lado (ver `calibracao.md`) |
 | `fluxo_card.cjs [url] [pasta] [projeto]` | capa, giro, volta em 18 quadros, abrir, "Montar tudo" até o render, tirar a 05, Esc (rode uma vez por projeto) |
-| `celular_tema.cjs [url] [pasta] [projeto]` | iPhone 13 (capa, card aberto cabendo), tema escuro pela lâmpada no celular e no computador, tema mantido depois de recarregar |
+| `celular_tema.cjs [url] [pasta] [projeto]` | iPhone 13 (capa, card aberto cabendo, altura da barra das fases e do palco), tema escuro pela lâmpada no celular e no computador, tema mantido depois de recarregar |
+
+Os cards carregam a maquete só quando chegam perto da tela: os scripts rolam até o card
+antes de esperar o carregamento. No celular, o esperado é a barra das fases com cerca de
+93 px e o palco com cerca de 550 px numa tela de 664 px.
 
 Resultado esperado do `fluxo_card.cjs` no Solar:
 - a roda não aproxima na capa;

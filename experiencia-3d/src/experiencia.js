@@ -50,6 +50,16 @@ export function criaExperiencia(cartao, P, { mapas = {}, mapasProntos = Promise.
   // ---------------------------------------------------------------- material com "onda" de cor, dissolver e revelar
   const uOnda = { value: 0 };
   const uLuzCortina = { value: 0 };   // brilho da cortina contra o sol
+  // corte de casa de bonecas (como no The Sims): entre a câmera e o alvo some tudo o que está
+  // acima de uCorteH. Dois planos verticais paralelos às paredes (x e z): o ponto é cortado se
+  // uCorteS.x * x < uCorteD.x ou uCorteS.y * z < uCorteD.y. Sem corte, uCorteH fica lá no alto.
+  const uCorteS = { value: new THREE.Vector2(1, 1) };
+  const uCorteD = { value: new THREE.Vector2(-1e4, -1e4) };
+  const uCorteH = { value: 1e3 };
+  // peças que somem inteiras no corte (a cortina: cortada no meio, as dobras viravam dentes)
+  const uCorteHTudo = { value: 1e3 };
+  // poché: o miolo das paredes cortadas (as faces de trás, vistas por dentro) num tom chapado
+  const uPoche = { value: new THREE.Color(P.corte?.poche ?? '#3b322c') };
   // a onda de cor da etapa 03 atravessa a maquete nesta direção (em metros)
   const onda = P.onda || { dir: [0.62, 0, -0.78], desloc: 2.1, escala: 4.2 };
   const ONDA = `clamp((dot(vMundo, vec3(${onda.dir.map(f4).join(', ')})) + ${f4(onda.desloc)}) / ${f4(onda.escala)}, 0.0, 1.0)`;
@@ -104,6 +114,7 @@ export function criaExperiencia(cartao, P, { mapas = {}, mapasProntos = Promise.
       uCor: { value: mat.color.clone() },
       uOnda,
       uFade: { value: 1 },
+      uCorteS, uCorteD, uCorteH, uCorteHTudo, uPoche,
       uModo: { value: 0 },
       uRevela: { value: 1 },
       uEixo: { value: new THREE.Vector3(1, 0, 0) },
@@ -142,11 +153,28 @@ vRep = transformed;`);
         // paralelas, a normal vira NaN e o bloom espalha o NaN pela tela inteira (tela preta)
         .replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin
           .replace('vec3 normal = normalize( cross( fdx, fdy ) );', 'vec3 nPl = cross( fdx, fdy );\n\tvec3 normal = dot( nPl, nPl ) > 1e-30 ? normalize( nPl ) : vec3( 0.0, 0.0, 1.0 );'))
+        // espelhos: o reflexo do cubemap é projetado na caixa do cômodo (parallax correto)
+        .replace('#include <envmap_physical_pars_fragment>', THREE.ShaderChunk.envmap_physical_pars_fragment
+          .replace('reflectVec = transformDirectionByInverseViewMatrix( reflectVec, viewMatrix );', `reflectVec = transformDirectionByInverseViewMatrix( reflectVec, viewMatrix );
+#ifdef ESPELHO
+      {
+        vec3 rMax = (uCaixaMax - vMundo) / reflectVec;
+        vec3 rMin = (uCaixaMin - vMundo) / reflectVec;
+        vec3 rLim = max(rMax, rMin);
+        float fa = min(min(rLim.x, rLim.y), rLim.z);
+        reflectVec = normalize(vMundo + reflectVec * fa - uCuboPos);
+      }
+#endif`))
         .replace('#include <dithering_fragment>', `#include <dithering_fragment>
-  if (any(isnan(gl_FragColor))) gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0);`)
+  if (any(isnan(gl_FragColor))) gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0);
+#ifdef POCHE
+  // parede é sólido fechado: face de trás só aparece onde a parede foi cortada
+  if (!gl_FrontFacing) gl_FragColor = vec4(uPoche, 1.0);
+#endif`)
         .replace('#include <common>', `#include <common>
 varying vec3 vMundo; varying vec3 vRep; varying vec3 vNorR;
 uniform vec3 uBranco; uniform vec3 uCor; uniform float uOnda; uniform float uFade;
+uniform vec2 uCorteS; uniform vec2 uCorteD; uniform float uCorteH; uniform float uCorteHTudo; uniform vec3 uPoche;
 uniform int uModo; uniform float uRevela; uniform vec3 uEixo; uniform vec2 uFaixa;
 uniform vec3 uEixo2; uniform vec2 uFaixa2; uniform float uPasso;
 #ifdef TRIPLANAR
@@ -159,6 +187,9 @@ uniform vec3 uCor2;
 #ifdef CORTINA
 uniform float uLuzCortina;
 #endif
+#ifdef ESPELHO
+uniform vec3 uCaixaMin; uniform vec3 uCaixaMax; uniform vec3 uCuboPos;
+#endif
 float bayer4(vec2 p) {
   ivec2 q = ivec2(mod(p, 4.0));
   int i = q.x + q.y * 4;
@@ -167,6 +198,11 @@ float bayer4(vec2 p) {
 }`)
         .replace('vec4 diffuseColor = vec4( diffuse, opacity );', `
   if (uFade < 0.999 && bayer4(gl_FragCoord.xy) > uFade) discard;
+#ifdef CORTE_TUDO
+  if (vMundo.y > uCorteHTudo && (uCorteS.x * vMundo.x < uCorteD.x || uCorteS.y * vMundo.z < uCorteD.y)) discard;
+#else
+  if (vMundo.y > uCorteH && (uCorteS.x * vMundo.x < uCorteD.x || uCorteS.y * vMundo.z < uCorteD.y)) discard;
+#endif
   if (uModo == 1) {
     float r = (dot(vMundo, uEixo) - uFaixa.x) / (uFaixa.y - uFaixa.x);
     if (r > uRevela) discard;
@@ -242,7 +278,7 @@ float bayer4(vec2 p) {
   }
 #endif`);
     };
-    mat.customProgramCacheKey = () => `exp-v4-${P.id}${defs}`;
+    mat.customProgramCacheKey = () => `exp-v5-${P.id}${defs}`;
     return mat;
   }
 
@@ -376,6 +412,7 @@ float bayer4(vec2 p) {
   if (celular) {
     renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
     ao.configuration.halfRes = true;
+    sol.shadow.mapSize.set(1024, 1024);
   }
   composer.addPass(ao);
   const bloom = new BloomEffect({ luminanceThreshold: 1.5, luminanceSmoothing: 0.25, intensity: 0.9, mipmapBlur: true, radius: 0.75 });
@@ -391,7 +428,8 @@ float bayer4(vec2 p) {
   // (botão direito, Shift + arrastar / dois dedos), aproximar na direção do cursor
   controls.maxPolarAngle = Math.PI * 0.86;   // dentro do ambiente dá para olhar na horizontal e para cima
   controls.enablePan = true;
-  controls.screenSpacePanning = true;
+  // arrastar com dois dedos (ou botão direito) desliza pelo piso, como num mapa
+  controls.screenSpacePanning = false;
   controls.panSpeed = 0.9;
   controls.zoomToCursor = true;
   // limites: o alvo fica no ambiente (com folga) e a câmera não foge da cena nem entra no piso
@@ -411,6 +449,10 @@ float bayer4(vec2 p) {
   }
 
   // ---------------------------------------------------------------- peças
+  // corte de casa de bonecas: com a câmera fora do ambiente, some tudo o que está acima de
+  // CORTE.altura entre a câmera e o alvo (paredes, armários altos, luminárias). Visto de cima,
+  // o corte vale para a planta inteira. Em CORTE.inteiras, as peças que somem por inteiro.
+  const CORTE = { altura: 1.05, folga: 0.6, topo: 4, inteiras: ['cortina'], ...P.corte };
   const pecas = [];          // { cat, anim, pivo, ancora, atraso, duracao, mats, parede, ... }
   const raiz = new THREE.Group();
   scene.add(raiz);
@@ -439,6 +481,9 @@ float bayer4(vec2 p) {
       o.castShadow = extras.sombra !== false && !extras.parede;
       // o voil não recebe a sombra dura do sol: a luz que o atravessa vem do brilho do próprio tecido
       o.receiveShadow = extras.nome !== 'cortina';
+      // paredes: o corte de casa de bonecas mostra o miolo em poché
+      if (extras.anim === 'parede' || extras.poche) o.material.defines = { ...o.material.defines, POCHE: '' };
+      if (CORTE.inteiras.includes(extras.nome)) o.material.defines = { ...o.material.defines, CORTE_TUDO: '' };
     });
     const p = {
       nome: extras.nome || obj.name, cat: extras.cat, anim: extras.anim, parede: extras.parede || null,
@@ -647,10 +692,13 @@ float bayer4(vec2 p) {
     if (volta.q >= VOLTA.quadros) volta = null;
   }
 
+  // depois que o visitante pega a câmera, a montagem segue sem arrancar a câmera dele
+  let cameraDoVisitante = false;
   controls.addEventListener('start', () => {
     if (voo) { voo.resolve(); voo = null; }
     cancelaVolta();
     if (!aberto) dicaGirar.classList.add('usada');
+    else { cameraDoVisitante = true; marcaComodo(null); }
     escondeRender();
   });
   controls.addEventListener('end', () => {
@@ -728,34 +776,103 @@ float bayer4(vec2 p) {
     const u = o.material && o.material.userData && o.material.userData.u;
     return !u || u.uFade.value > 0.5;
   }
-  canvas.addEventListener('dblclick', (e) => {
+  // o raio ignora o que o corte apagou (acima da altura do corte, entre a câmera e o alvo)
+  function cortado(p) {
+    return p.y > uCorteH.value && (uCorteS.value.x * p.x < uCorteD.value.x || uCorteS.value.y * p.z < uCorteD.value.y);
+  }
+  // duplo clique (ou duplo toque) num ponto: de fora, a câmera chega mais perto mantendo o
+  // ângulo de casa de bonecas; de dentro do ambiente, voa até a peça e gira em volta dela
+  function aproxima(x, y) {
     if (!aberto) return;
     const r = canvas.getBoundingClientRect();
-    _ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    _ndc.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
     _raio.setFromCamera(_ndc, camera);
-    const hit = _raio.intersectObject(raiz, true).find((h) => visivel(h.object) && !(h.object.material || {}).transparent);
+    const hit = _raio.intersectObject(raiz, true)
+      .find((h) => visivel(h.object) && !(h.object.material || {}).transparent && !cortado(h.point));
     if (!hit) return;
     controls.dispatchEvent({ type: 'start' });
     const alvo = hit.point.clone();
-    const dist = THREE.MathUtils.clamp(camera.position.distanceTo(alvo) * 0.45, 0.6, 2.2);
-    const pos = alvo.clone().addScaledVector(camera.position.clone().sub(alvo).normalize(), dist);
     const de = { pos: camera.position.clone(), alvo: controls.target.clone(), fov: camera.fov };
+    const dir = camera.position.clone().sub(controls.target).normalize();
+    let pos;
+    if (P.paredes.dentro(camera.position)) {
+      const dist = THREE.MathUtils.clamp(camera.position.distanceTo(alvo) * 0.45, 0.6, 2.2);
+      pos = alvo.clone().addScaledVector(camera.position.clone().sub(alvo).normalize(), dist);
+    } else {
+      // o alvo desce para a altura de uma mesa: girar em volta dele mostra o cômodo inteiro
+      alvo.y = Math.min(alvo.y, 0.9);
+      const dist = THREE.MathUtils.clamp(camera.position.distanceTo(controls.target) * 0.62, 3.2, 9);
+      pos = alvo.clone().addScaledVector(dir, dist);
+    }
     const para = { pos, alvo, fov: camera.fov };
     if (reduzido) {
       camera.position.copy(pos); controls.target.copy(alvo);
       return;
     }
     voo = { de, para, t: 0, duracao: 1.1, resolve: () => {} };
+  }
+  let ultimoDuplo = 0;
+  canvas.addEventListener('dblclick', (e) => {
+    if (performance.now() - ultimoDuplo < 600) return;
+    aproxima(e.clientX, e.clientY);
+  });
+  // duplo toque: o Safari do iPhone não manda dblclick com touch-action: none
+  let toque = null;
+  canvas.addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'touch' || !e.isPrimary) return;
+    const agora = performance.now();
+    if (toque && agora - toque.t < 320 && Math.hypot(e.clientX - toque.x, e.clientY - toque.y) < 32) {
+      toque = null;
+      ultimoDuplo = agora;
+      aproxima(e.clientX, e.clientY);
+      return;
+    }
+    toque = { t: agora, x: e.clientX, y: e.clientY };
   });
 
   // ---------------------------------------------------------------- interface
   const botoes = [...cartao.querySelectorAll('[data-cat]')];
   let sequencia = 0;
 
+  // legenda da fase (no celular as fases viram números): a última incluída
+  const legenda = document.createElement('p');
+  legenda.className = 'fase-atual';
+  legenda.setAttribute('aria-hidden', 'true');
+  q('.etapas-cabeca').append(legenda);
+  let ultimaFase = 0;
   function marca() {
     botoes.forEach((b) => b.setAttribute('aria-pressed', String(estado.ativo[+b.dataset.cat])));
     const n = Object.values(estado.ativo).filter(Boolean).length;
     contagem.textContent = `${n} de 7`;
+    if (!estado.ativo[ultimaFase]) ultimaFase = Math.max(0, ...[1, 2, 3, 4, 5, 6, 7].filter((c) => estado.ativo[c]));
+    const b = botoes.find((x) => +x.dataset.cat === ultimaFase);
+    legenda.innerHTML = b
+      ? `<span class="num">${b.querySelector('.num').textContent}</span>${b.querySelector('.rotulo').textContent}`
+      : 'Fases do projeto';
+  }
+
+  // cômodos: atalhos para as vistas de cada ambiente (de cima, com o corte de casa de bonecas)
+  const comodos = document.createElement('div');
+  comodos.className = 'comodos';
+  comodos.setAttribute('role', 'group');
+  comodos.setAttribute('aria-label', 'Ir para');
+  for (const c of P.comodos || []) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = c.nome;
+    b.setAttribute('aria-pressed', 'false');
+    b.addEventListener('click', () => {
+      escondeRender();
+      if (estado.ativo[7]) { estado.ativo[7] = false; marca(); }
+      vaiPara(c.pose, 1.6);
+      cameraDoVisitante = true;
+      marcaComodo(b);
+    });
+    comodos.append(b);
+  }
+  if ((P.comodos || []).length) palco.append(comodos);
+  function marcaComodo(atual) {
+    for (const b of comodos.children) b.setAttribute('aria-pressed', String(b === atual));
   }
 
   // linha de progresso de cada fase (enche enquanto ela se monta)
@@ -775,6 +892,9 @@ float bayer4(vec2 p) {
   async function mostraResultado(token) {
     for (let c = 1; c <= 6; c++) estado.ativo[c] = true;
     estado.ativo[7] = true;
+    ultimaFase = 7;
+    cameraDoVisitante = false;
+    marcaComodo(null);
     marca();
     await vaiPara(POSES[7], 2.6);
     // espera tudo terminar de montar antes de revelar a imagem
@@ -797,9 +917,10 @@ float bayer4(vec2 p) {
       return Promise.resolve();
     }
     estado.ativo[cat] = ligar;
+    if (ligar) ultimaFase = cat;
     if (!ligar) estado.ativo[7] = false;
     marca();
-    if (ligar && mover) return vaiPara(POSES[cat]);
+    if (ligar && mover && !cameraDoVisitante) { marcaComodo(null); return vaiPara(POSES[cat]); }
     return Promise.resolve();
   }
 
@@ -815,6 +936,8 @@ float bayer4(vec2 p) {
       await espera((DURACAO[c] + 0.9) * 1000 * (reduzido ? 0.1 : 1));
     }
     if (token !== sequencia) return;
+    // quem está passeando pelos cômodos fica onde está: o 07 é um toque
+    if (cameraDoVisitante) return;
     mostraResultado(token);
   }
 
@@ -824,10 +947,12 @@ float bayer4(vec2 p) {
     marca();
   }
 
-  q('.montar').addEventListener('click', () => montaTudo(++sequencia));
+  q('.montar').addEventListener('click', () => { cameraDoVisitante = false; montaTudo(++sequencia); });
 
   q('.limpar').addEventListener('click', () => {
     sequencia++;
+    cameraDoVisitante = false;
+    marcaComodo(null);
     desligaTudo();
     vaiPara(POSES[0]);
   });
@@ -851,6 +976,8 @@ float bayer4(vec2 p) {
     document.body.classList.add('abrindo');
     cartao.scrollIntoView({ behavior: reduzido ? 'auto' : 'smooth', block: 'start' });
     setTimeout(() => document.body.classList.remove('abrindo'), 1300);
+    cameraDoVisitante = false;
+    marcaComodo(null);
     if (!demonstracao) return;
     const token = ++sequencia;
     desligaTudo();
@@ -913,10 +1040,118 @@ float bayer4(vec2 p) {
     redesenha() { sujo = Math.max(sujo, 3); },
   };
 
+  // ---------------------------------------------------------------- espelhos
+  // Cada espelho reflete a cena capturada do lugar dele (um cubemap, refeito quando a montagem
+  // para de mudar), projetada na caixa do cômodo: o reflexo acompanha o ponto de vista. Antes
+  // da primeira captura, reflete o ambiente neutro da cena.
+  const espelhos = [];
+  const capturas = { assin: '', desde: 0, feita: '' };
+  const _r = new THREE.Raycaster();
+  function preparaEspelhos() {
+    const paredes = pecas.filter((p) => p.anim === 'parede').map((p) => p.pivo);
+    if (!paredes.length) return;
+    raiz.updateMatrixWorld(true);
+    const alto = Math.max(...pecas.filter((p) => p.anim === 'parede').map((p) => p.caixa.max.y));
+    const raio = (de, d, ate = 8) => {
+      _r.set(de, d);
+      _r.far = ate;
+      const h = _r.intersectObjects(paredes, true)[0];
+      return h ? h.distance : ate;
+    };
+    const X = new THREE.Vector3(1, 0, 0);
+    const Z = new THREE.Vector3(0, 0, 1);
+    for (const p of pecas) {
+      const vidros = [];
+      p.pivo.traverse((o) => { if (o.isMesh && o.material.userData.papel === 'espelho') vidros.push(o); });
+      if (!vidros.length) continue;
+      const caixa = new THREE.Box3();
+      vidros.forEach((o) => caixa.expandByObject(o));
+      const centro = caixa.getCenter(new THREE.Vector3());
+      const tam = caixa.getSize(new THREE.Vector3());
+      // espelho de parede: a normal é o eixo mais fino; o lado da frente é o que não bate logo na parede
+      const eixo = (tam.x < tam.z ? X : Z).clone();
+      const n = raio(centro, eixo) >= raio(centro, eixo.clone().negate()) ? eixo : eixo.negate();
+      const pos = centro.clone().addScaledVector(n, 0.04);
+      // caixa do cômodo, pelas paredes em volta: o menor de três raios (perto do piso, na altura
+      // do espelho e acima das portas), senão o raio escapa por uma janela ou porta
+      const parede = (d) => Math.min(...[0.35, pos.y, alto - 0.2].map((y) => raio(new THREE.Vector3(pos.x, y, pos.z), d, 6)));
+      const min = new THREE.Vector3(pos.x - parede(X.clone().negate()), 0, pos.z - parede(Z.clone().negate()));
+      const max = new THREE.Vector3(pos.x + parede(X), alto, pos.z + parede(Z));
+      const rt = new THREE.WebGLCubeRenderTarget(celular ? 128 : 256, { type: THREE.HalfFloatType });
+      const cubo = new THREE.CubeCamera(0.03, 30, rt);
+      cubo.position.copy(pos);
+      cubo.updateMatrixWorld(true);
+      const mats = vidros.map((o) => o.material);
+      for (const m of mats) {
+        m.defines = { ...m.defines, ESPELHO: '' };
+        Object.assign(m.userData.u, { uCaixaMin: { value: min }, uCaixaMax: { value: max }, uCuboPos: { value: pos } });
+        m.needsUpdate = true;
+      }
+      espelhos.push({ peca: p, cubo, rt, mats, pronto: false });
+    }
+  }
+  function capturaEspelhos() {
+    // a captura vê o cômodo inteiro: sem corte, paredes e teto no lugar, sem os próprios espelhos
+    const corteSalvo = [uCorteH.value, uCorteHTudo.value];
+    uCorteH.value = 1e3;
+    uCorteHTudo.value = 1e3;
+    const salvo = pecas.map((p) => [p.pivo.visible, p.mats.map((m) => m.userData.u.uFade.value)]);
+    for (const p of pecas) {
+      if (p.anim === 'teto') p.pivo.visible = estado.prog[1] >= 1;
+      else if (p.parede) p.pivo.visible = !!p.montada;
+      for (const m of p.mats) m.userData.u.uFade.value = 1;
+    }
+    for (const e of espelhos) e.peca.pivo.visible = false;
+    const auto = renderer.shadowMap.autoUpdate;
+    renderer.shadowMap.autoUpdate = false;   // o mapa de sombra do último quadro serve
+    for (const e of espelhos) {
+      e.cubo.update(renderer, scene);
+      if (!e.pronto) {
+        e.pronto = true;
+        for (const m of e.mats) { m.envMap = e.rt.texture; m.envMapIntensity = 1; m.needsUpdate = true; }
+      }
+    }
+    renderer.shadowMap.autoUpdate = auto;
+    pecas.forEach((p, i) => {
+      p.pivo.visible = salvo[i][0];
+      p.mats.forEach((m, j) => { m.userData.u.uFade.value = salvo[i][1][j]; });
+    });
+    [uCorteH.value, uCorteHTudo.value] = corteSalvo;
+    sujo = Math.max(sujo, 3);
+  }
+
   // ---------------------------------------------------------------- quadro a quadro
+  // luzes da etapa 05 (as do projeto, as fitas de LED, o preenchimento da noite)
+  const noturnas = [];
+  let noturnasAcesas = true;
+
+  // qualidade adaptável: se os quadros seguidos ficam lentos (mediana acima de 30 ms), baixa um
+  // degrau: resolução, depois a oclusão ambiente, depois resolução 1. Nunca volta a subir.
+  const qualidade = { degrau: 0, amostras: [], ultimo: 0, espera: 0 };
+  function medeQuadro(agora) {
+    const dq = agora - qualidade.ultimo;
+    qualidade.ultimo = agora;
+    if (DEBUG || qualidade.degrau >= 3 || agora < qualidade.espera) return;
+    if (dq > 150) { qualidade.amostras.length = 0; return; }   // não eram quadros seguidos
+    qualidade.amostras.push(dq);
+    if (qualidade.amostras.length < 40) return;
+    const ord = qualidade.amostras.sort((a, b) => a - b);
+    const mediana = ord[ord.length >> 1];
+    qualidade.amostras = [];
+    if (mediana < 30) return;
+    qualidade.degrau++;
+    qualidade.espera = agora + 1500;
+    if (qualidade.degrau === 1) renderer.setPixelRatio(Math.max(1, renderer.getPixelRatio() * 0.8));
+    if (qualidade.degrau === 2) ao.enabled = false;
+    if (qualidade.degrau === 3) renderer.setPixelRatio(1);
+    redimensiona();
+  }
+
   const relogio = new THREE.Timer();
   const dirSol = new THREE.Vector3();
   const anterior = { prog: '', fade: '' };
+  const _dirH = new THREE.Vector2();
+  let corte = 0;
 
   function quadro() {
     relogio.update();
@@ -936,6 +1171,7 @@ float bayer4(vec2 p) {
     for (const p of pecas) {
       const Pc = p.cat === 0 ? 1 : estado.prog[p.cat];
       aplica(p, p.anim === 'base' ? 1 : cl((Pc - p.atraso) / p.duracao));
+      p.montada = p.pivo.visible;
       if (p.sombra) {
         // a sombra fantasma acompanha a montagem, mas não o dissolver da vista de fora
         p.sombra.visible = p.pivo.visible;
@@ -945,11 +1181,36 @@ float bayer4(vec2 p) {
       }
     }
 
-    // paredes entre a câmera e o ambiente se dissolvem (vista de casa de bonecas)
+    // corte: entra (as paredes baixam até a altura do corte) quando a câmera sai do ambiente
     const cp = camera.position;
+    const dentro = P.paredes.dentro(cp);
+    const alvoCorte = !dentro && estado.prog[1] > 0 ? 1 : 0;
+    corte += (alvoCorte - corte) * Math.min(1, dt * (reduzido ? 60 : 3.5));
+    if (primeiroQuadro || Math.abs(alvoCorte - corte) < 0.003) corte = alvoCorte;
+    const tg = controls.target;
+    _dirH.set(tg.x - cp.x, tg.z - cp.z);
+    const horiz = _dirH.length();
+    if (horiz > 1e-4) _dirH.divideScalar(horiz); else _dirH.set(0, 1);
+    // cada plano só entra quando a câmera olha ao longo do seu eixo (de quina, os dois)
+    const sm = THREE.MathUtils.smoothstep;
+    const wx = sm(Math.abs(_dirH.x), 0.2, 0.45);
+    const wz = sm(Math.abs(_dirH.y), 0.2, 0.45);
+    const sx = _dirH.x < 0 ? -1 : 1;
+    const sz = _dirH.y < 0 ? -1 : 1;
+    // olhando de cima, o plano avança até cortar a planta inteira
+    const deCima = sm(Math.atan2(cp.y - tg.y, horiz), 0.96, 1.35) * 30;
+    uCorteS.value.set(sx, sz);
+    uCorteD.value.set(sx * tg.x - CORTE.folga - (1 - wx) * 30 + (wx > wz ? deCima : 0),
+      sz * tg.z - CORTE.folga - (1 - wz) * 30 + (wx > wz ? 0 : deCima));
+    uCorteH.value = corte > 0 ? THREE.MathUtils.lerp(CORTE.topo, CORTE.altura, ease.inOutCubic(corte)) : 1e3;
+    uCorteHTudo.value = corte > 0 ? uCorteH.value - CORTE.altura - 0.1 : 1e3;
+
+    // paredes externas entre a câmera e o ambiente se dissolvem só quando a câmera está baixa
+    // (abaixo do corte, o resto da parede ainda tapava a vista)
     const fora = P.paredes.fora(cp);
+    const baixa = cp.y < CORTE.altura + 0.5;
     for (const k of chavesParede) {
-      const alvo = fora[k] ? 0 : 1;
+      const alvo = fora[k] && baixa ? 0 : 1;
       estado.fadeParede[k] += (alvo - estado.fadeParede[k]) * Math.min(1, dt * 6);
       if (primeiroQuadro || Math.abs(alvo - estado.fadeParede[k]) < 0.02) estado.fadeParede[k] = alvo;
     }
@@ -993,6 +1254,10 @@ float bayer4(vec2 p) {
       for (const m of p.mats) if (m.userData.papel === 'led') m.emissiveIntensity = NOITE.ledBrilho * n;
     }
     if (P.luzes) P.luzes(ctx, n);
+    // as luzes da noite saem do shader enquanto é dia: todas juntas, para haver só duas
+    // versões de cada shader (as duas compiladas no carregamento)
+    const acesas = n > 0.001;
+    if (acesas !== noturnasAcesas) { noturnasAcesas = acesas; for (const l of noturnas) l.visible = acesas; }
 
     // voo da câmera
     if (voo) {
@@ -1023,10 +1288,22 @@ float bayer4(vec2 p) {
     progressoDosBotoes();
     // algo mudou na montagem ou no dissolver das paredes?
     const sp = Object.values(estado.prog).map((v) => v.toFixed(4)).join();
-    const sf = Object.values(estado.fadeParede).map((v) => v.toFixed(3)).join() + estado.teto.toFixed(3);
+    const sf = Object.values(estado.fadeParede).map((v) => v.toFixed(3)).join() + estado.teto.toFixed(3) + corte.toFixed(3);
     if (sp !== anterior.prog || sf !== anterior.fade) { anterior.prog = sp; anterior.fade = sf; sujo = Math.max(sujo, 3); }
-    if (naTela && (aberto || sujo > 0 || primeiroQuadro)) {
+    // espelhos: a cena é capturada de novo quando a montagem para de mudar (com o card aberto)
+    if (espelhos.length && aberto && naTela) {
+      const assin = sp;
+      const agora = performance.now();
+      if (assin !== capturas.assin) { capturas.assin = assin; capturas.desde = agora; }
+      else if (estado.prog[6] >= 1 && assin !== capturas.feita && agora - capturas.desde > 350 && !voo) {
+        capturas.feita = assin;
+        capturaEspelhos();
+      }
+    }
+    // só desenha quando algo mudou (também com o card aberto): parado, a maquete não gasta nada
+    if (naTela && (sujo > 0 || primeiroQuadro)) {
       composer.render(dt);
+      medeQuadro(performance.now());
       sujo = Math.max(0, sujo - 1);
       if (primeiroQuadro) { primeiroQuadro = false; avisaPronta(); }
     }
@@ -1110,12 +1387,21 @@ float bayer4(vec2 p) {
     // a capa já começa com a maquete pronta (fases 01 a 06; o render fica para o card aberto)
     for (let c = 1; c <= 6; c++) { estado.ativo[c] = true; estado.prog[c] = 1; }
     for (const p of pecas) aplica(p, 1);
+    preparaEspelhos();
     marca();
     redimensiona();
     vaiPara(POSES.capa, 0);
     modoControles();
-    // compila os shaders antes do primeiro quadro (sem travar a lâmpada da abertura)
-    try { await renderer.compileAsync(scene, camera); } catch (e) { /* segue: compila no primeiro quadro */ }
+    // compila os shaders antes do primeiro quadro (sem travar a lâmpada da abertura), nas duas
+    // versões: com as luzes da noite e sem elas
+    const doDia = new Set([ceu, sol, rebate, ...luzesJanela]);
+    scene.traverse((o) => { if (o.isLight && !doDia.has(o)) noturnas.push(o); });
+    try {
+      await renderer.compileAsync(scene, camera);
+      for (const l of noturnas) l.visible = false;
+      await renderer.compileAsync(scene, camera);
+      for (const l of noturnas) l.visible = true;
+    } catch (e) { /* segue: compila no primeiro quadro */ }
     barra.classList.add('pronto');
     requestAnimationFrame(quadro);
     if (DEBUG) expoe();
@@ -1156,6 +1442,7 @@ float bayer4(vec2 p) {
         POSES[7] = p; vaiPara(p, 0);
       },
       poseN(n) { vaiPara(POSES[n], 0); },
+      comodo(i) { vaiPara(P.comodos[i].pose, 0); },
       render(op) { renderFinal.style.transition = 'none'; renderFinal.style.opacity = String(op); },
     };
     window['__' + P.id] = api;

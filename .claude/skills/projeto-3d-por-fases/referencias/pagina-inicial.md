@@ -92,22 +92,33 @@ O pedido do usuário: deixar claro que dá para escolher o que entra. Ficou assi
 - a dica em letras miúdas: *"Observe o progresso do projeto e faça novas combinações de fases
   clicando nos botões."*;
 - os botões "Montar tudo" e "Recomeçar";
-- no celular, duas colunas compactas, de modo que o painel não role (linhas
-  `minmax(0,1fr) 17.5rem`).
+- no celular, a maquete ocupa a tela e as fases viram uma **barra fina por cima,
+  embaixo** (93 px): sete números (preenchido = incluída, linha de progresso embaixo), o
+  nome da última fase incluída (`.fase-atual`, criada no `experiencia.js`) e "Montar
+  tudo" / "Recomeçar". Pedido do usuário: "a tela fica metade coberta pelos checklists".
+  Antes eram duas colunas abaixo da maquete, com 17,5rem: metade da tela.
 
 ## Navegação livre (card aberto)
 
-Pedido do usuário: "parece que está preso num eixo fixo, só consigo rodar em volta".
+Pedidos do usuário: "parece que está preso num eixo fixo, só consigo rodar em volta" e,
+depois, "difícil de chegar até o cômodo ou visão desejada".
+
+**Cômodos**: botões no alto da maquete (`comodos` no projeto: nome e pose), criados pelo
+`experiencia.js`. São vistas de cima e de fora, com o corte de casa de bonecas; "Planta"
+é a vista de cima. No celular, a fileira rola na horizontal e o "Fechar" vira só o ×.
+Depois que o visitante pega a câmera ou escolhe um cômodo (`cameraDoVisitante`), as
+fases seguem se montando sem tirar a câmera dele, e o "Montar tudo" não termina voando
+para o render. "07", "Montar tudo" e "Recomeçar" devolvem os enquadramentos.
 
 | Gesto | O que faz |
 |---|---|
 | arrastar | gira |
-| botão direito, Shift + arrastar ou dois dedos | desloca (`enablePan`, `screenSpacePanning`) |
+| botão direito, Shift + arrastar ou dois dedos | desliza pelo piso, como num mapa (`screenSpacePanning = false`) |
 | roda | aproxima na direção do cursor (`zoomToCursor`) |
 | roda com a câmera colada no alvo | segue em frente: empurra o alvo para dentro, só se ele continuar no quarto e a câmera acima de 0,35 m |
 | W A S D ou setas | andam; velocidade proporcional à distância, de 0,7 a 3,5 m/s |
 | Q, E | descem e sobem |
-| duplo clique numa peça | raio que ignora peças invisíveis, dissolvidas e transparentes; voa em 1,1 s |
+| duplo clique ou duplo toque | raio que ignora peças invisíveis, dissolvidas, transparentes e cortadas. De fora: o alvo vai para o ponto (no máximo a 0,9 m de altura) e a câmera chega a 62% da distância (3,2 a 9 m), no mesmo ângulo. De dentro: voa até a peça. Duplo toque feito à mão (dois toques em 320 ms e 32 px): o Safari não manda `dblclick` com `touch-action: none` |
 
 - Limites: o alvo fica numa caixa um pouco maior que o quarto (`LIM_ALVO`) e a câmera em
   `LIM_CAM`, acima de 0,12 m (não entra no piso). Inclinação até 0,86π.

@@ -4,6 +4,7 @@
 // Z negativo é a fachada das janelas da sala; Z positivo, a porta de entrada.
 // Do SketchUp (cm): X = (x - 366) / 100, Y = (z - 10) / 100, Z = -(y - 242,5) / 100.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 // planta (piso acabado): banho e dormitório a oeste, cozinha ao sul, estar e jantar ao norte
 const APTO = { xMin: -3.5, xMax: 3.5, zSala: -1.725, zQuarto: -2.275, zMax: 2.275, xQuarto: -0.93, alt: 2.39 };
@@ -15,7 +16,7 @@ const PALETA = {
   parede: '#fbf4ec', teto: '#f2ece4', bordo_parede: '#6a120b', bordo: '#6e0f08', verde: '#57552f',
   piso: '#8f5a34', pastilha: '#ece8e1', zellige: '#2f5b3d', granito: '#efe9e1', terrazzo: '#e8e2d9',
   madeira: '#9a5b2e', porta: '#efebe5', esquadria: '#f2f1ee', vidro: '#d6dfe2', canelado: '#efe3d2',
-  espelho: '#c08a64', dourado: '#c8955a', cobre: '#b8734e', inox: '#c9c9c7', cromo: '#d2d2cf',
+  espelho: '#e6e3de', dourado: '#c8955a', cobre: '#b8734e', inox: '#c9c9c7', cromo: '#d2d2cf',
   preto: '#262423', vidro_escuro: '#141416', eletro: '#1e1e20', eletro_cinza: '#3b3b3d', louca: '#f4f2ee',
   sofa: '#4f4520', veludo: '#a51f18', cortina: '#e3d3bf', tapete: '#7c1a12', couro: '#5b3b29',
   lencol: '#55603a', travesseiro: '#ede8df', colchao: '#f0ece5',
@@ -24,8 +25,8 @@ const PALETA = {
 const ACABAMENTO = {
   cromo: { metalness: 1, roughness: 0.25 }, inox: { metalness: 0.9, roughness: 0.32 },
   dourado: { metalness: 1, roughness: 0.3 }, cobre: { metalness: 1, roughness: 0.32 },
-  // espelho: sem reflexo calculado, reflete o ambiente da cena (senão fica preto)
-  espelho: { metalness: 1, roughness: 0.08, envMapIntensity: 0.9 }, vidro: { roughness: 0.05 }, canelado: { roughness: 0.15 },
+  // espelho: reflete a cena capturada do lugar do espelho (experiencia.js, espelhos)
+  espelho: { metalness: 1, roughness: 0.035, envMapIntensity: 1 }, vidro: { roughness: 0.05 }, canelado: { roughness: 0.15 },
   preto: { roughness: 0.45 }, vidro_escuro: { roughness: 0.08, metalness: 0.4 }, eletro: { roughness: 0.3, metalness: 0.3 }, eletro_cinza: { roughness: 0.4, metalness: 0.5 },
   laca: { roughness: 0.5 }, bordo: { roughness: 0.45 }, madeira: { roughness: 0.55 }, piso: { roughness: 0.42 },
   zellige: { roughness: 0.18 }, granito: { roughness: 0.3 }, terrazzo: { roughness: 0.45 }, louca: { roughness: 0.2 },
@@ -141,6 +142,48 @@ function poeObra(obj, arquivo, ctx) {
   });
 }
 
+// fruteira da mesa de jantar: cesto quadrado de arame de cobre, aberto em cima (o do arquivo
+// tinha 191 mil triângulos e virava uma mancha). Medidas do cesto original: base de 18 cm,
+// boca de 34 cm, 10 cm de altura, sobre o tampo (0,80 m).
+const FRUTEIRA = { centro: [0.017, 0.805, -0.795], base: 0.09, boca: 0.17, altura: 0.104, fio: 0.0022 };
+function criaFruteira({ registra, material }) {
+  const { centro: [cx, y0, cz], base, boca, altura, fio } = FRUTEIRA;
+  const y1 = y0 + altura;
+  const partes = [];
+  const _a = new THREE.Vector3();
+  const _b = new THREE.Vector3();
+  const liga = (a, b, r = fio) => {
+    _a.set(...a); _b.set(...b);
+    const g = new THREE.CylinderGeometry(r, r, _a.distanceTo(_b), 5, 1, true);
+    g.translate(0, _a.distanceTo(_b) / 2, 0);
+    g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), _b.clone().sub(_a).normalize()));
+    g.translate(..._a.toArray());
+    partes.push(g);
+  };
+  // um lado: ponto da aresta a uma fração u (-1 a 1), na altura h (0 a 1)
+  const lado = (k, u, h) => {
+    const m = base + (boca - base) * h;
+    const p = [[m, u * m], [-u * m, m], [-m, -u * m], [u * m, -m]][k];
+    return [cx + p[0], y0 + altura * h, cz + p[1]];
+  };
+  for (let k = 0; k < 4; k++) {
+    // fios inclinados (cinco por lado, contando a quina)
+    for (const u of [-1, -0.6, -0.2, 0.2, 0.6]) liga(lado(k, u, 0), lado(k, u, 1));
+    // anéis: base, meio e a boca (mais grossa)
+    for (const [h, r] of [[0, fio], [0.5, fio], [1, fio * 1.7]]) liga(lado(k, -1, h), lado(k, 1, h), r);
+  }
+  // grelha do fundo
+  for (const u of [-0.5, 0, 0.5]) {
+    liga([cx + u * base, y0 + 0.001, cz - base], [cx + u * base, y0 + 0.001, cz + base]);
+    liga([cx - base, y0 + 0.001, cz + u * base], [cx + base, y0 + 0.001, cz + u * base]);
+  }
+  // fio fino: cor de cobre sem o metal (à noite o metal só reflete o ambiente escuro e o fio some)
+  const malha = new THREE.Mesh(mergeGeometries(partes), material('cor:#b06a3e'));
+  const grupo = new THREE.Group();
+  grupo.add(malha);
+  registra(grupo, { cat: 6, anim: 'surge', nome: 'fruteira' });
+}
+
 // ordem dentro de cada fase (atraso, duração), pelo nome da peça
 const ORDEM = {
   1: {
@@ -169,7 +212,7 @@ const ORDEM = {
     cortina: [0, 0.55], tapete: [0.06, 0.3], quadro_sala1: [0.2, 0.3], quadro_sala2: [0.24, 0.3], quadro_quarto: [0.28, 0.3],
     espelho_sala: [0.26, 0.3], espelho_quarto: [0.3, 0.3], espelho_hall: [0.32, 0.3], espelho_banho: [0.34, 0.3],
     palmeira: [0.4, 0.4], planta_banho: [0.46, 0.3], bonsai_quarto: [0.48, 0.3], bonsai_cozinha: [0.5, 0.3],
-    plantas_rack: [0.44, 0.35], cacto: [0.52, 0.3], frutas: [0.6, 0.3], potes: [0.62, 0.28], utensilios: [0.64, 0.28],
+    plantas_rack: [0.44, 0.35], cacto: [0.52, 0.3], fruteira: [0.56, 0.28], frutas: [0.62, 0.3], potes: [0.62, 0.28], utensilios: [0.64, 0.28],
     esculturas: [0.56, 0.3], escultura_prateleira: [0.58, 0.3], roupas: [0.5, 0.4], cabideiro: [0.66, 0.28],
     cesto_banho: [0.68, 0.28], acessorios_banho: [0.7, 0.28], despertador: [0.72, 0.25], objetos_quarto: [0.74, 0.25],
     alexa_sala: [0.76, 0.22],
@@ -225,6 +268,15 @@ export default {
     // capa do card: o apartamento pronto visto de fora, do lado das janelas da sala
     capa: { pos: [-6.6, 7.0, -7.0], alvo: [0.2, 0.55, 0.2], fov: 30 },
   },
+  // atalhos para os ambientes: vistas de cima, de fora, com o corte de casa de bonecas
+  comodos: [
+    { nome: 'Geral', pose: { pos: [-6.6, 7.0, -7.0], alvo: [0.2, 0.55, 0.2], fov: 30 } },
+    { nome: 'Planta', pose: { pos: [0, 10.8, 0.01], alvo: [0, 0, 0], fov: 30 } },
+    { nome: 'Estar e jantar', pose: { pos: [1.4, 4.9, -4.4], alvo: [1.4, 0.5, -0.45], fov: 34 } },
+    { nome: 'Cozinha', pose: { pos: [1.6, 4.7, -2.1], alvo: [1.6, 0.7, 1.5], fov: 34 } },
+    { nome: 'Dormitório', pose: { pos: [2.8, 5.2, -0.9], alvo: [-2.2, 0.55, -0.8], fov: 34 } },
+    { nome: 'Banho', pose: { pos: [0.6, 4.6, -1.5], alvo: [-2.45, 0.7, 1.45], fov: 34 } },
+  ],
   // o SketchUp tem o bordô, o verde e o zellige como faces no mesmo plano do branco da parede,
   // e o piso no plano do topo da laje: a camada de baixo recua (ver material() na experiência)
   camadas: { base: 3, parede: 2, laca: 2, porta: 2, bordo_parede: 1 },
@@ -249,6 +301,7 @@ export default {
   },
 
   extras(ctx) {
+    criaFruteira(ctx);
     LEDS.forEach((d, i) => ctx.criaFita(d, { atraso: 0.22 + i * 0.1, duracao: 0.4 }));
     for (const [x, y, z] of SPOTS) {
       const f = new THREE.SpotLight(NOITE.corFacho, 0, 6, 0.75, 0.85, 2);
