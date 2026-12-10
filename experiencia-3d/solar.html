@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ebe6e1">
+  <title>Solar | Fernando Siqueira</title>
+  <meta name="description" content="Solar: dormitório e home office de Fernando Siqueira. Maquete 3D que se monta fase a fase e os renders do projeto.">
+  <meta name="claude:search" content="Página do projeto Solar (dormitório e home office): a maquete 3D se monta fase a fase (layout, marcenaria, cores, mobiliário, iluminação, decoração, resultado) até o render final; abaixo, a galeria com os renders do Lumion e a planta humanizada, que abrem ampliados.">
+  <script>try { if (localStorage.getItem('tema') === 'escuro') document.documentElement.dataset.tema = 'escuro'; } catch (e) {}</script>
+  <link rel="stylesheet" href="./src/estilo.css">
+</head>
+<body class="pagina-projeto">
+  <header class="topo">
+    <a class="topo-nome" href="./index.html">Fernando Siqueira</a>
+    <nav class="topo-nav" aria-label="Projetos">
+      <a href="./solar.html" aria-current="page"><span>01</span>Solar</a>
+      <a href="./505.html"><span>02</span>Apartamento 505</a>
+    </nav>
+    <button type="button" class="luz" aria-pressed="true" aria-label="Apagar a luz (tema escuro)"><span aria-hidden="true"></span></button>
+  </header>
+
+  <main>
+    <article class="cartao" id="maquete" data-projeto="solar" aria-labelledby="titulo">
+      <header class="carimbo">
+        <span class="carimbo-num">01</span>
+        <div class="carimbo-titulo">
+          <h1 id="titulo">Solar</h1>
+          <small>Dormitório e home office</small>
+        </div>
+        <div class="carimbo-medidas">
+          <span>2,44 × 3,09 m</span>
+          <small>pé-direito 2,52 m</small>
+        </div>
+        <a class="abrir" href="#renders"><span class="abrir-texto">Renders</span><span class="abrir-seta" aria-hidden="true">↓</span></a>
+      </header>
+      <div class="cartao-corpo">
+        <nav class="etapas" aria-label="Fases do projeto Solar">
+          <div class="etapas-dentro">
+            <div class="etapas-cabeca">
+              <p class="etapas-titulo">Fases do projeto <span class="contagem">0 de 7</span></p>
+              <p class="dica">Observe o progresso do projeto e faça novas combinações de fases clicando nos botões.</p>
+            </div>
+            <ol>
+              <li><button type="button" class="fase" data-cat="1" aria-pressed="false"><span class="marca" aria-hidden="true"></span><span class="num">01</span><span class="rotulo">Layout</span><span class="acao" aria-hidden="true"></span></button></li>
+              <li><button type="button" class="fase" data-cat="2" aria-pressed="false"><span class="marca" aria-hidden="true"></span><span class="num">02</span><span class="rotulo">Marcenaria</span><span class="acao" aria-hidden="true"></span></button></li>
+              <li><button type="button" class="fase" data-cat="3" aria-pressed="false"><span class="marca" aria-hidden="true"></span><span class="num">03</span><span class="rotulo">Cores e revestimentos</span><span class="acao" aria-hidden="true"></span></button></li>
+              <li><button type="button" class="fase" data-cat="4" aria-pressed="false"><span class="marca" aria-hidden="true"></span><span class="num">04</span><span class="rotulo">Mobiliário</span><span class="acao" aria-hidden="true"></span></button></li>
+              <li><button type="button" class="fase" data-cat="5" aria-pressed="false"><span class="marca" aria-hidden="true"></span><span class="num">05</span><span class="rotulo">Iluminação</span><span class="acao" aria-hidden="true"></span></button></li>
+              <li><button type="button" class="fase" data-cat="6" aria-pressed="false"><span class="marca" aria-hidden="true"></span><span class="num">06</span><span class="rotulo">Decoração</span><span class="acao" aria-hidden="true"></span></button></li>
+              <li><button type="button" class="fase" data-cat="7" aria-pressed="false"><span class="marca" aria-hidden="true"></span><span class="num">07</span><span class="rotulo">Resultado</span><span class="acao" aria-hidden="true"></span></button></li>
+            </ol>
+            <div class="acoes">
+              <button type="button" class="montar">Montar tudo</button>
+              <button type="button" class="limpar">Recomeçar</button>
+            </div>
+          </div>
+        </nav>
+        <div class="palco">
+          <canvas class="cena" aria-label="Maquete 3D do dormitório Solar"></canvas>
+          <img class="render-final" src="./renders/solar-24.jpg" alt="Render final do dormitório Solar: cama, bancada em L, painel ripado e pendente aceso" decoding="async">
+          <div class="carregando" role="status"><span></span></div>
+        </div>
+      </div>
+    </article>
+
+    <div class="galeria" id="renders">
+      <div class="secao"><h2>Renders</h2><span>08</span></div>
+      <section class="grupo" aria-label="Dormitório e home office">
+        <div class="grupo-cabeca"><h3>Dormitório e home office</h3><span>07</span><button type="button" class="ver-maquete" data-comodo="Geral">Ver na maquete <span aria-hidden="true">↑</span></button></div>
+        <ul class="fotos">
+          <li><a class="foto" href="./renders/solar/20-g.jpg"><img src="./renders/solar/20-p.jpg" srcset="./renders/solar/20-p.jpg 800w, ./renders/solar/20-g.jpg 1920w" sizes="(max-width: 760px) 100vw, (max-width: 1100px) 50vw, 46vw" width="1920" height="1080" alt="Cama e bancada unidas pelo painel ripado de madeira" loading="lazy" decoding="async"></a></li>
+          <li><a class="foto" href="./renders/solar/24-g.jpg"><img src="./renders/solar/24-p.jpg" srcset="./renders/solar/24-p.jpg 800w, ./renders/solar/24-g.jpg 1920w" sizes="(max-width: 760px) 100vw, (max-width: 1100px) 50vw, 46vw" width="1920" height="1080" alt="Dormitório e home office com bancada contínua em L" loading="lazy" decoding="async"></a></li>
+          <li><a class="foto" href="./renders/solar/21-g.jpg"><img src="./renders/solar/21-p.jpg" srcset="./renders/solar/21-p.jpg 800w, ./renders/solar/21-g.jpg 1920w" sizes="(max-width: 760px) 100vw, (max-width: 1100px) 50vw, 46vw" width="1920" height="1080" alt="Bancada de canto sob armários off-white ao lado da cama" loading="lazy" decoding="async"></a></li>
+          <li><a class="foto" href="./renders/solar/22-g.jpg"><img src="./renders/solar/22-p.jpg" srcset="./renders/solar/22-p.jpg 800w, ./renders/solar/22-g.jpg 1920w" sizes="(max-width: 760px) 100vw, (max-width: 1100px) 50vw, 46vw" width="1920" height="1080" alt="Vista frontal da cabeceira com prateleira de livros e pendente de globo" loading="lazy" decoding="async"></a></li>
+          <li><a class="foto" href="./renders/solar/23-g.jpg"><img src="./renders/solar/23-p.jpg" srcset="./renders/solar/23-p.jpg 800w, ./renders/solar/23-g.jpg 1920w" sizes="(max-width: 760px) 100vw, (max-width: 1100px) 50vw, 46vw" width="1920" height="1080" alt="Detalhe do nicho iluminado para livros sobre a cabeceira" loading="lazy" decoding="async"></a></li>
+          <li><a class="foto" href="./renders/solar/25-g.jpg"><img src="./renders/solar/25-p.jpg" srcset="./renders/solar/25-p.jpg 800w, ./renders/solar/25-g.jpg 1920w" sizes="(max-width: 760px) 100vw, (max-width: 1100px) 50vw, 46vw" width="1920" height="1080" alt="Pendente de globo em primeiro plano, com bancada e porta terracota ao fundo" loading="lazy" decoding="async"></a></li>
+          <li><a class="foto" href="./renders/solar/26-g.jpg"><img src="./renders/solar/26-p.jpg" srcset="./renders/solar/26-p.jpg 800w, ./renders/solar/26-g.jpg 1920w" sizes="(max-width: 760px) 100vw, (max-width: 1100px) 50vw, 46vw" width="1920" height="1080" alt="Cortina translúcida junto à parede em off-white e terracota" loading="lazy" decoding="async"></a></li>
+        </ul>
+      </section>
+      <section class="grupo planta" aria-label="Planta">
+        <div class="grupo-cabeca"><h3>Planta</h3><span>01</span><button type="button" class="ver-maquete" data-comodo="Planta">Ver na maquete <span aria-hidden="true">↑</span></button></div>
+        <ul class="fotos">
+          <li><a class="foto" href="./renders/solar/27-g.jpg"><img src="./renders/solar/27-p.jpg" srcset="./renders/solar/27-p.jpg 800w, ./renders/solar/27-g.jpg 1920w" sizes="(max-width: 760px) 100vw, (max-width: 1100px) 50vw, 46vw" width="1920" height="1080" alt="Planta humanizada com cama, armários e bancada em L" loading="lazy" decoding="async"></a></li>
+        </ul>
+      </section>
+    </div>
+
+    <nav class="proximo" aria-label="Próximo projeto">
+      <a href="./505.html"><small>Próximo projeto</small><span class="proximo-nome">Apartamento 505</span><span class="proximo-seta" aria-hidden="true">→</span></a>
+    </nav>
+  </main>
+
+  <footer class="rodape">
+    <a href="./index.html">Fernando Siqueira</a>
+    <span>Arquitetura e interiores</span>
+  </footer>
+
+  <dialog class="visor" aria-label="Renders ampliados">
+    <img class="visor-img" alt="">
+    <p class="visor-conta" aria-live="polite"></p>
+    <button type="button" class="visor-fechar">Fechar <span aria-hidden="true">×</span></button>
+    <button type="button" class="visor-ant" aria-label="Render anterior"><span aria-hidden="true">←</span></button>
+    <button type="button" class="visor-prox" aria-label="Próximo render"><span aria-hidden="true">→</span></button>
+  </dialog>
+
+  <script type="module" src="./src/projeto.js"></script>
+</body>
+</html>

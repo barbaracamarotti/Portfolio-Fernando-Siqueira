@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ebe6e1">
+  <title>Apartamento 505 | Fernando Siqueira</title>
+  <meta name="description" content="Apartamento 505 de Fernando Siqueira: estar, jantar, cozinha, dormitório e banho. Maquete 3D que se monta fase a fase e os renders do projeto.">
+  <meta name="claude:search" content="Página do projeto Apartamento 505: a maquete 3D do apartamento se monta fase a fase até o render final, com atalhos para cada cômodo; abaixo, a galeria com os 15 renders do Lumion por ambiente (estar, jantar, cozinha, dormitório, banho e planta), que abrem ampliados.">
+  <script>try { if (localStorage.getItem('tema') === 'escuro') document.documentElement.dataset.tema = 'escuro'; } catch (e) {}</script>
+  <link rel="stylesheet" href="./src/estilo.css">
+</head>
+<body class="pagina-projeto">
+  <header class="topo">
+    <a class="topo-nome" href="./index.html">Fernando Siqueira</a>
+    <nav class="topo-nav" aria-label="Projetos">
+      <a href="./solar.html"><span>01</span>Solar</a>
+      <a href="./505.html" aria-current="page"><span>02</span>Apartamento 505</a>
+    </nav>
+    <button type="button" class="luz" aria-pressed="true" aria-label="Apagar a luz (tema escuro)"><span aria-hidden="true"></span></button>
+  </header>
+
+  <main>
+    <article class="cartao" id="maquete" data-projeto="apto505" aria-labelledby="titulo">
+      <header class="carimbo">
+        <span class="carimbo-num">02</span>
+        <div class="carimbo-titulo">
+          <h1 id="titulo">Apartamento 505</h1>
+          <small>Estar, jantar, cozinha, dormitório e banho</small>
+        </div>
+        <div class="carimbo-medidas">
+          <span>27,8 m² de piso</span>
+          <small>pé-direito 2,39 m</small>
+        </div>
+        <a class="abrir" href="#renders"><span class="abrir-texto">Renders</span><span class="abrir-seta" aria-hidden="true">↓</span></a>
+      </header>
+      <div class="cartao-corpo">
+        <nav class="etapas" aria-label="Fases do projeto Apartamento 505">
+          <div class="etapas-dentro">
+            <div class="etapas-cabeca">
+              <p class="etapas-titulo">Fases do projeto <span class="contagem">0 de 7</span></p>
+              <p class="dica">Observe o progresso do projeto e faça novas combinações de fases clicando nos botões.</p>
+            </div>
+            <ol>
+              <li><button type="button" class="fase" data-cat="1" aria-pressed="false"><span class="marca" aria-hidden="true"></span><span class="num">01</span><span class="rotulo">Layout</span><span class="acao" aria-hidden="true"></span></button></li>
+              <li><button type="button" class="fase" data-cat="2" aria-pressed="false"><span class="marca" aria-hidden="true"></span><span class="num">02</span><span class="rotulo">Marcenaria</span><span class="acao" aria-hidden="true"></span></button></li>
+              <li><button type="button" class="fase" data-cat="3" aria-pressed="false"><span class="marca" aria-hidden="true"></span><span class="num">03</span><span class="rotulo">Cores e revestimentos</span><span class="acao" aria-hidden="true"></span></button></li>
+              <li><button type="button" class="fase" data-cat="4" aria-pressed="false"><span class="marca" aria-hidden="true"></span><span class="num">04</span><span class="rotulo">Mobiliário</span><span class="acao" aria-hidden="true"></span></button></li>
+              <li><button type="button" class="fase" data-cat="5" aria-pressed="false"><span class="marca" aria-hidden="true"></span><span class="num">05</span><span class="rotulo">Iluminação</span><span class="acao" aria-hidden="true"></span></button></li>
+              <li><button type="button" class="fase" data-cat="6" aria-pressed="false"><span class="marca" aria-hidden="true"></span><span class="num">06</span><span class="rotulo">Decoração</span><span class="acao" aria-hidden="true"></span></button></li>
+              <li><button type="button" class="fase" data-cat="7" aria-pressed="false"><span class="marca" aria-hidden="true"></span><span class="num">07</span><span class="rotulo">Resultado</span><span class="acao" aria-hidden="true"></span></button></li>
+            </ol>
+            <div class="acoes">
+              <button type="button" class="montar">Montar tudo</button>
+              <button type="button" class="limpar">Recomeçar</button>
+            </div>
+          </div>
+        </nav>
+        <div class="palco">
+          <canvas class="cena" aria-label="Maquete 3D do Apartamento 505"></canvas>
+          <img class="render-final" src="./renders/505-05.jpg" alt="Render final do Apartamento 505: estar com sofá verde-oliva e paredes bordô, cozinha bordô com vidro canelado e LED" decoding="async">
+          <div class="carregando" role="status"><span></span></div>
+        </div>
+      </div>
+    </article>
+
+    <div class="galeria" id="renders">
+      <div class="secao"><h2>Renders</h2><span>15</span></div>
+      <section class="grupo" aria-label="Estar">
+        <div class="grupo-cabeca"><h3>Estar</h3><span>03</span><button type="button" class="ver-maquete" data-comodo="Estar e jantar">Ver na maquete <span aria-hidden="true">↑</span></button></div>
+        <ul class="fotos">
+          <li><a class="foto" href="./renders/505/06-g.jpg"><img src="./renders/505/06-p.jpg" srcset="./renders/505/06-p.jpg 800w, ./renders/505/06-g.jpg 1920w" sizes="(max-width: 760px) 100vw, (max-width: 1100px) 50vw, 46vw" width="1920" height="1080" alt="Sala de estar com sofá oliva e parede bordô" loading="lazy" decoding="async"></a></li>
+          <li><a class="foto" href="./renders/505/07-g.jpg"><img src="./renders/505/07-p.jpg" srcset="./renders/505/07-p.jpg 800w, ./renders/505/07-g.jpg 1920w" sizes="(max-width: 760px) 100vw, (max-width: 1100px) 50vw, 46vw" width="1920" height="1080" alt="Sala de estar com o rack ripado e a TV" loading="lazy" decoding="async"></a></li>
+          <li><a class="foto" href="./renders/505/05-g.jpg"><img src="./renders/505/05-p.jpg" srcset="./renders/505/05-p.jpg 800w, ./renders/505/05-g.jpg 1920w" sizes="(max-width: 760px) 100vw, (max-width: 1100px) 50vw, 46vw" width="1920" height="1080" alt="Vista integrada da sala e da cozinha do Apartamento 505" loading="lazy" decoding="async"></a></li>
+        </ul>
+      </section>
+      <section class="grupo" aria-label="Jantar">
+        <div class="grupo-cabeca"><h3>Jantar</h3><span>02</span><button type="button" class="ver-maquete" data-comodo="Estar e jantar">Ver na maquete <span aria-hidden="true">↑</span></button></div>
+        <ul class="fotos">
+          <li><a class="foto" href="./renders/505/08-g.jpg"><img src="./renders/505/08-p.jpg" srcset="./renders/505/08-p.jpg 800w, ./renders/505/08-g.jpg 1920w" sizes="(max-width: 760px) 100vw, (max-width: 1100px) 50vw, 46vw" width="1920" height="1080" alt="Mesa de jantar sob o pendente de trama aberta" loading="lazy" decoding="async"></a></li>
+          <li><a class="foto" href="./renders/505/04-g.jpg"><img src="./renders/505/04-p.jpg" srcset="./renders/505/04-p.jpg 800w, ./renders/505/04-g.jpg 1920w" sizes="(max-width: 760px) 100vw, (max-width: 1100px) 50vw, 46vw" width="1920" height="1080" alt="Área de jantar junto à sala de estar, vista do espelho do hall" loading="lazy" decoding="async"></a></li>
+        </ul>
+      </section>
+      <section class="grupo" aria-label="Cozinha e serviço">
+        <div class="grupo-cabeca"><h3>Cozinha e serviço</h3><span>03</span><button type="button" class="ver-maquete" data-comodo="Cozinha">Ver na maquete <span aria-hidden="true">↑</span></button></div>
+        <ul class="fotos">
+          <li><a class="foto" href="./renders/505/09-g.jpg"><img src="./renders/505/09-p.jpg" srcset="./renders/505/09-p.jpg 800w, ./renders/505/09-g.jpg 1920w" sizes="(max-width: 760px) 100vw, (max-width: 1100px) 50vw, 46vw" width="1920" height="1080" alt="Marcenaria bordô na cozinha, com portas de vidro canelado" loading="lazy" decoding="async"></a></li>
+          <li><a class="foto" href="./renders/505/10-g.jpg"><img src="./renders/505/10-p.jpg" srcset="./renders/505/10-p.jpg 800w, ./renders/505/10-g.jpg 1920w" sizes="(max-width: 760px) 100vw, (max-width: 1100px) 50vw, 46vw" width="1920" height="1080" alt="Bancada clara da cozinha com cooktop e LED sob os armários" loading="lazy" decoding="async"></a></li>
+          <li><a class="foto" href="./renders/505/11-g.jpg"><img src="./renders/505/11-p.jpg" srcset="./renders/505/11-p.jpg 800w, ./renders/505/11-g.jpg 1920w" sizes="(max-width: 760px) 100vw, (max-width: 1100px) 50vw, 46vw" width="1920" height="1080" alt="Cozinha com lavadora, forno e geladeira preta" loading="lazy" decoding="async"></a></li>
+        </ul>
+      </section>
+      <section class="grupo" aria-label="Dormitório">
+        <div class="grupo-cabeca"><h3>Dormitório</h3><span>03</span><button type="button" class="ver-maquete" data-comodo="Dormitório">Ver na maquete <span aria-hidden="true">↑</span></button></div>
+        <ul class="fotos">
+          <li><a class="foto" href="./renders/505/12-g.jpg"><img src="./renders/505/12-p.jpg" srcset="./renders/505/12-p.jpg 800w, ./renders/505/12-g.jpg 1920w" sizes="(max-width: 760px) 100vw, (max-width: 1100px) 50vw, 46vw" width="1920" height="1080" alt="Quarto com roupa de cama oliva e cabideiro aberto" loading="lazy" decoding="async"></a></li>
+          <li><a class="foto" href="./renders/505/13-g.jpg"><img src="./renders/505/13-p.jpg" srcset="./renders/505/13-p.jpg 800w, ./renders/505/13-g.jpg 1920w" sizes="(max-width: 760px) 100vw, (max-width: 1100px) 50vw, 46vw" width="1920" height="1080" alt="Cabideiro aberto, marcenaria bordô e espelho sinuoso do dormitório" loading="lazy" decoding="async"></a></li>
+          <li><a class="foto" href="./renders/505/14-g.jpg"><img src="./renders/505/14-p.jpg" srcset="./renders/505/14-p.jpg 800w, ./renders/505/14-g.jpg 1920w" sizes="(max-width: 760px) 100vw, (max-width: 1100px) 50vw, 46vw" width="1920" height="1080" alt="Janela e TV do dormitório sobre a parede bordô" loading="lazy" decoding="async"></a></li>
+        </ul>
+      </section>
+      <section class="grupo" aria-label="Banho">
+        <div class="grupo-cabeca"><h3>Banho</h3><span>03</span><button type="button" class="ver-maquete" data-comodo="Banho">Ver na maquete <span aria-hidden="true">↑</span></button></div>
+        <ul class="fotos">
+          <li><a class="foto" href="./renders/505/02-g.jpg"><img src="./renders/505/02-p.jpg" srcset="./renders/505/02-p.jpg 800w, ./renders/505/02-g.jpg 1920w" sizes="(max-width: 760px) 100vw, (max-width: 1100px) 50vw, 46vw" width="1920" height="1080" alt="Banheiro com azulejos verdes e pintura vermelha" loading="lazy" decoding="async"></a></li>
+          <li><a class="foto" href="./renders/505/01-g.jpg"><img src="./renders/505/01-p.jpg" srcset="./renders/505/01-p.jpg 800w, ./renders/505/01-g.jpg 1920w" sizes="(max-width: 760px) 100vw, (max-width: 1100px) 50vw, 46vw" width="1920" height="1080" alt="Cuba salpicada sobre a bancada amadeirada" loading="lazy" decoding="async"></a></li>
+          <li><a class="foto" href="./renders/505/03-g.jpg"><img src="./renders/505/03-p.jpg" srcset="./renders/505/03-p.jpg 800w, ./renders/505/03-g.jpg 1920w" sizes="(max-width: 760px) 100vw, (max-width: 1100px) 50vw, 46vw" width="1920" height="1080" alt="Bacia, box com perfis dourados e piso claro do banheiro" loading="lazy" decoding="async"></a></li>
+        </ul>
+      </section>
+      <section class="grupo planta" aria-label="Planta">
+        <div class="grupo-cabeca"><h3>Planta</h3><span>01</span><button type="button" class="ver-maquete" data-comodo="Planta">Ver na maquete <span aria-hidden="true">↑</span></button></div>
+        <ul class="fotos">
+          <li><a class="foto" href="./renders/505/15-g.jpg"><img src="./renders/505/15-p.jpg" srcset="./renders/505/15-p.jpg 800w, ./renders/505/15-g.jpg 1920w" sizes="(max-width: 760px) 100vw, (max-width: 1100px) 50vw, 46vw" width="1920" height="2535" alt="Planta humanizada do apartamento" loading="lazy" decoding="async"></a></li>
+        </ul>
+      </section>
+    </div>
+
+    <nav class="proximo" aria-label="Próximo projeto">
+      <a href="./solar.html"><small>Próximo projeto</small><span class="proximo-nome">Solar</span><span class="proximo-seta" aria-hidden="true">→</span></a>
+    </nav>
+  </main>
+
+  <footer class="rodape">
+    <a href="./index.html">Fernando Siqueira</a>
+    <span>Arquitetura e interiores</span>
+  </footer>
+
+  <dialog class="visor" aria-label="Renders ampliados">
+    <img class="visor-img" alt="">
+    <p class="visor-conta" aria-live="polite"></p>
+    <button type="button" class="visor-fechar">Fechar <span aria-hidden="true">×</span></button>
+    <button type="button" class="visor-ant" aria-label="Render anterior"><span aria-hidden="true">←</span></button>
+    <button type="button" class="visor-prox" aria-label="Próximo render"><span aria-hidden="true">→</span></button>
+  </dialog>
+
+  <script type="module" src="./src/projeto.js"></script>
+</body>
+</html>

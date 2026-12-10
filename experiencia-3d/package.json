@@ -8,7 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "modelo": "npm run modelo:solar && npm run modelo:505",
-    "modelo:solar": "gltf-transform meshopt modelo/solar-raw.glb public/modelos/solar.glb",
+    "modelo:solar": "gltf-transform meshopt modelo/solar-raw.glb public/modelos/solar.glb && node ferramentas/pendente.mjs",
     "modelo:505": "gltf-transform meshopt modelo/505-raw.glb public/modelos/505.glb"
   },
   "dependencies": {

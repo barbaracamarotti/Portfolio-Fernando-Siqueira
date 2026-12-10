@@ -49,7 +49,7 @@ const TECIDOS = new Set(['lencol', 'manta', 'almofada', 'travesseiro', 'estofado
 // (o veio escuro da madeira fica mais quente); normal = força do relevo.
 const PINTURA = { mapa: 'pintura', escala: 0.9, contraste: [0.05, 0.05, 0.06], normal: 0.4 };
 const TEXTURA = {
-  madeira: { mapa: 'madeira', escala: 0.62, contraste: [0.6, 0.7, 0.84], normal: 0.8, rugosidade: 0.25 },
+  madeira: { mapa: 'madeira', escala: 0.62, contraste: [1.8, 1.8, 1.8], normal: 0.6, rugosidade: 0.25 },
   piso: { mapa: 'piso', escala: 1.36, contraste: [0.6, 0.74, 0.92], normal: 1, rugosidade: 0.35 },
   lencol: { mapa: 'tecido', escala: 0.075, contraste: [0.1, 0.1, 0.11], normal: 0.55 },
   manta: { mapa: 'sarja', escala: 0.09, contraste: [0.26, 0.28, 0.32], normal: 0.9 },
@@ -238,7 +238,6 @@ let luzPendente = null;
 
 export default {
   id: 'solar',
-  principal: true,                     // ?aberto sem valor abre este
   modelo: 'modelos/solar.glb',
   glbGlobal: '__solarGLB',
   sala: SALA,
@@ -261,6 +260,8 @@ export default {
   cortina: { janelas: [[-0.98, -0.72, 0.26, 0.52, 0.95, 1.25, 2.0, 2.3]] },
   NOITE, DIA, SOL,
   janelas: [{ largura: 1.25, altura: 1.05, pos: [-0.23, 1.6, -1.44], alvo: [-0.23, 1.25, 1] }],
+  // o quarto fotografado em cubo para o reflexo e a luz rebatida
+  ambientes: [{ nome: 'quarto', min: [SALA.xMin, 0, SALA.zMin], max: [SALA.xMax, SALA.alt, SALA.zMax], pos: [0, 1.3, 0.2] }],
   rebate: { pos: [0.3, 1.75, -0.2], distancia: 4 },
   frente: { pos: [-0.6, 1.9, -2.6], alvo: [0.2, 1.0, 0.8] },
   geral: { pos: [0, 2.3, 0], distancia: 6 },
@@ -276,8 +277,6 @@ export default {
     6: { pos: [-1.0, 1.25, 1.35], alvo: [0.0, 1.05, -1.2], fov: 55 },
     // câmera do render solar-24, calculada a partir de 8 pontos casados entre a imagem e o modelo (erro médio ~5 px)
     7: { pos: [-0.953, 1.248, -1.423], alvo: [0.53, 1.18, 0.588], fov: 53.25, render: true },
-    // capa do card: a maquete pronta vista de fora, do canto da porta com a janela
-    capa: { pos: [-4.75, 3.65, -4.2], alvo: [0.15, 0.82, 0.15], fov: 30 },
   },
   // atalhos de vista (um ambiente só): de cima e de fora, com o corte de casa de bonecas
   comodos: [

@@ -26,6 +26,8 @@ import xml.etree.ElementTree as ET
 import numpy as np
 import trimesh
 import fast_simplification
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from folhagem import folhagem  # noqa: E402
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 P = importlib.import_module('projetos.' + sys.argv[1])
@@ -226,6 +228,15 @@ def build_mesh(tris, target_total, total_in, suave, agrupa=True):
         share = len(mesh.faces) / total_in
         want = max(30, int(target_total * share))
         red = 1.0 - want / len(mesh.faces)
+        folhas = None
+        if agrupa == 'folhas' and red > 0.05:
+            if os.environ.get('DUMP_FOLHAS'):
+                np.savez(f"{os.environ['DUMP_FOLHAS']}/{PECA_ATUAL}-{len(mesh.faces)}.npz",
+                         v=mesh.vertices, f=mesh.faces, want=want)
+            folhas = folhagem(mesh, want)
+            if folhas is not None:
+                print(f'  {PECA_ATUAL}: folhagem ({len(mesh.faces)} -> {len(folhas.faces)} triângulos)')
+                mesh, red = folhas, 0.0
         if red > 0.05:
             # o SketchUp deixa costuras de décimos de milímetro entre as partes de um
             # objeto: sem soldar a 1 mm, a simplificação trava nelas (a privada do 505
@@ -239,7 +250,7 @@ def build_mesh(tris, target_total, total_in, suave, agrupa=True):
             vs, fs = fast_simplification.simplify(mesh.vertices.astype(np.float32),
                                                   mesh.faces.astype(np.int32), red)
             mesh = trimesh.Trimesh(vs, fs, process=True, validate=False)
-            if AGRUPA and agrupa and len(mesh.faces) > want * 1.25:
+            if AGRUPA and agrupa is True and len(mesh.faces) > want * 1.25:
                 print(f'  {PECA_ATUAL}: junção em grade ({len(mesh.faces)} -> {want} triângulos)')
                 mesh = agrupa_vertices(mesh, want)
     if suave:

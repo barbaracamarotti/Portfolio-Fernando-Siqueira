@@ -1,16 +1,12 @@
-// Experiência 3D de um projeto, dentro do seu card na página inicial.
-// Fechado, o card mostra a maquete pronta: só gira, e 5 s depois de largada volta
-// sozinha à pose da capa (ease in-out em 18 quadros). Aberto, o card cresce no lugar e
-// o visitante liga as fases do projeto, que vão se montando:
+// Experiência 3D de um projeto, na página do projeto (solar.html, 505.html).
+// O visitante liga as fases do projeto, que vão se montando:
 // 01 layout, 02 marcenaria, 03 cores, 04 mobiliário, 05 iluminação,
 // 06 decoração e 07 resultado (a câmera para no ângulo do render final
-// e a imagem do Lumion surge por cima).
+// e a imagem do Lumion surge por cima). Ao abrir a página, a maquete se monta sozinha.
 // O que é de cada projeto (cores, luz, poses, paredes, ordem da montagem) fica em
 // src/projetos/<projeto>.js; aqui está o que é comum a todos.
 
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
@@ -18,6 +14,7 @@ import {
   EffectComposer, RenderPass, EffectPass, BloomEffect, ToneMappingEffect, ToneMappingMode, SMAAEffect,
 } from 'postprocessing';
 import { N8AOPostPass } from 'n8ao';
+import { carregaModelo } from './modelo.js';
 
 const params = new URLSearchParams(location.search);
 const reduzido = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -36,10 +33,10 @@ export const ease = {
 
 let uniLib = false;
 
-// cartao: o <article class="cartao">; P: o projeto (src/projetos); mapas: as texturas
-// procedurais já carregadas { nome: { d, n } }; aoCarregar(gltf): chamado com o modelo
-// em metros, antes de a cena ser montada (a lâmpada da abertura usa o pendente do Solar)
-export function criaExperiencia(cartao, P, { mapas = {}, mapasProntos = Promise.resolve(), aoCarregar } = {}) {
+// cartao: o elemento com as fases e o palco; P: o projeto (src/projetos); mapas: as texturas
+// procedurais já carregadas { nome: { d, n } }. Quando o modelo fica pronto, a maquete se
+// monta sozinha, fase a fase, até o render.
+export function criaExperiencia(cartao, P, { mapas = {}, mapasProntos = Promise.resolve() } = {}) {
   const corDoPapel = (papel) => {
     const especial = P.corEspecial && P.corEspecial(papel);
     if (especial) return especial;
@@ -54,7 +51,8 @@ export function criaExperiencia(cartao, P, { mapas = {}, mapasProntos = Promise.
   // (P.paredes.segmentos) desce inteiro até um rodapé ou fica de pé, conforme o lado de onde a
   // câmera olha. Por trecho: uSegCaixa (x0, z0, x1, z1) é a parede; uSegFaixa, a faixa dos dois
   // lados dela, onde os móveis altos também baixam; uSegH, as alturas do corte (x: parede,
-  // y: móveis, z: peças que somem inteiras). uNSeg = 0 desliga o corte (e o laço no shader).
+  // y: marcenaria de piso a teto). uNSeg = 0 desliga o corte (e o laço no shader). As peças que
+  // somem inteiras ou ficam inteiras não passam por aqui (SEM_CORTE): ver modoDeCorte.
   const N_SEG = 16;
   const uSegCaixa = { value: Array.from({ length: N_SEG }, () => new THREE.Vector4()) };
   const uSegFaixa = { value: Array.from({ length: N_SEG }, () => new THREE.Vector4()) };
@@ -89,9 +87,12 @@ export function criaExperiencia(cartao, P, { mapas = {}, mapasProntos = Promise.
       mat.sheenRoughness = 0.7;
       mat.sheenColor = new THREE.Color(corDoPapel(papel)).lerp(new THREE.Color('#ffffff'), 0.35).multiplyScalar(0.45);
     }
-    // vidro leitoso aceso por dentro: o reflexo do ambiente manchava o globo
-    // (com scene.environment o three ignora envMapIntensity; por isso o envMap próprio)
-    if (ac.envMapIntensity != null) { mat.envMap = scene.environment; mat.envMapIntensity = ac.envMapIntensity; }
+    // reflexo e luz rebatida: o ambiente neutro até a captura do cômodo (ver "ambientes");
+    // envMap próprio porque com scene.environment o three ignora envMapIntensity. O vidro
+    // leitoso aceso por dentro pede menos (o reflexo manchava o globo): ac.envMapIntensity
+    mat.envMap = scene.environment;
+    mat.userData.amb = ac.envMapIntensity ?? 1;
+    mat.envMapIntensity = mat.userData.amb * scene.environmentIntensity;
     // camadas: pintura desenhada por cima de outra no mesmo plano (o bordô sobre o branco da
     // parede, o revestimento sobre a pintura, o piso sobre a laje). A de baixo recua na
     // profundidade e perde o empate, senão as duas brigam em triângulos (z-fighting). No
@@ -127,6 +128,8 @@ export function criaExperiencia(cartao, P, { mapas = {}, mapasProntos = Promise.
       uEixo2: { value: new THREE.Vector3(0, 1, 0) },
       uFaixa2: { value: new THREE.Vector2(0, 1) },
       uPasso: { value: 0.02 },
+      // projeção do reflexo na caixa do cômodo (uCaixa = 1 depois da captura)
+      uCaixa: { value: 0 }, uCaixaMin: { value: new THREE.Vector3() }, uCaixaMax: { value: new THREE.Vector3() }, uCuboPos: { value: new THREE.Vector3() },
     };
     if (tx) {
       Object.assign(u, {
@@ -158,18 +161,17 @@ vRep = transformed;`);
         // paralelas, a normal vira NaN e o bloom espalha o NaN pela tela inteira (tela preta)
         .replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin
           .replace('vec3 normal = normalize( cross( fdx, fdy ) );', 'vec3 nPl = cross( fdx, fdy );\n\tvec3 normal = dot( nPl, nPl ) > 1e-30 ? normalize( nPl ) : vec3( 0.0, 0.0, 1.0 );'))
-        // espelhos: o reflexo do cubemap é projetado na caixa do cômodo (parallax correto)
+        // reflexo do cômodo capturado (e dos espelhos): o cubemap é projetado na caixa do
+        // cômodo, e o reflexo acompanha o ponto de vista (parallax correto)
         .replace('#include <envmap_physical_pars_fragment>', THREE.ShaderChunk.envmap_physical_pars_fragment
           .replace('reflectVec = transformDirectionByInverseViewMatrix( reflectVec, viewMatrix );', `reflectVec = transformDirectionByInverseViewMatrix( reflectVec, viewMatrix );
-#ifdef ESPELHO
-      {
+      if (uCaixa > 0.5) {
         vec3 rMax = (uCaixaMax - vMundo) / reflectVec;
         vec3 rMin = (uCaixaMin - vMundo) / reflectVec;
         vec3 rLim = max(rMax, rMin);
-        float fa = min(min(rLim.x, rLim.y), rLim.z);
+        float fa = max(0.0, min(min(rLim.x, rLim.y), rLim.z));
         reflectVec = normalize(vMundo + reflectVec * fa - uCuboPos);
-      }
-#endif`))
+      }`))
         .replace('#include <dithering_fragment>', `#include <dithering_fragment>
   if (any(isnan(gl_FragColor))) gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0);
 #ifdef POCHE
@@ -192,9 +194,7 @@ uniform vec3 uCor2;
 #ifdef CORTINA
 uniform float uLuzCortina;
 #endif
-#ifdef ESPELHO
-uniform vec3 uCaixaMin; uniform vec3 uCaixaMax; uniform vec3 uCuboPos;
-#endif
+uniform float uCaixa; uniform vec3 uCaixaMin; uniform vec3 uCaixaMax; uniform vec3 uCuboPos;
 float bayer4(vec2 p) {
   ivec2 q = ivec2(mod(p, 4.0));
   int i = q.x + q.y * 4;
@@ -203,6 +203,7 @@ float bayer4(vec2 p) {
 }`)
         .replace('vec4 diffuseColor = vec4( diffuse, opacity );', `
   if (uFade < 0.999 && bayer4(gl_FragCoord.xy) > uFade) discard;
+#ifndef SEM_CORTE
   if (uNSeg > 0) {
     float hCorte = 1e3;
     bool naParede = false;
@@ -226,9 +227,7 @@ float bayer4(vec2 p) {
         if (i >= uNSeg) break;
         vec4 c = uSegFaixa[i];
         if (vMundo.x > c.x && vMundo.x < c.z && vMundo.z > c.y && vMundo.z < c.w) {
-#if defined(CORTE_TUDO)
-          hCorte = min(hCorte, uSegH[i].z);
-#elif defined(CORTE_PAREDE)
+#if defined(CORTE_PAREDE)
           hCorte = min(hCorte, uSegH[i].x);
 #else
           hCorte = min(hCorte, uSegH[i].y);
@@ -238,6 +237,7 @@ float bayer4(vec2 p) {
     }
     if (vMundo.y > hCorte) discard;
   }
+#endif
   if (uModo == 1) {
     float r = (dot(vMundo, uEixo) - uFaixa.x) / (uFaixa.y - uFaixa.x);
     if (r > uRevela) discard;
@@ -269,8 +269,10 @@ float bayer4(vec2 p) {
   vec2 uvX = P.zy;
   vec2 uvY = uGiro > 0.5 ? P.zx : P.xz;
   vec2 uvZ = P.xy;
-  gDet = texture2D(tDet, uvX).r * bw.x + texture2D(tDet, uvY).r * bw.y + texture2D(tDet, uvZ).r * bw.z;
-  corProjeto *= 1.0 + (gDet - 0.5) * uContraste;
+  // detalhe canal a canal: nas madeiras a textura é colorida (o veio escuro puxa para o vermelho)
+  vec3 dRGB = texture2D(tDet, uvX).rgb * bw.x + texture2D(tDet, uvY).rgb * bw.y + texture2D(tDet, uvZ).rgb * bw.z;
+  gDet = dot(dRGB, vec3(0.3333));
+  corProjeto *= max(vec3(0.0), 1.0 + (dRGB - 0.5) * uContraste);
 #ifdef MISTURA
   corProjeto = mix(corProjeto, uCor2, smoothstep(0.7, 0.86, gDet));
 #endif
@@ -323,14 +325,7 @@ float bayer4(vec2 p) {
   const palco = canvas.parentElement;
   const renderFinal = q('.render-final');
   const barra = q('.carregando');
-  const painel = q('.etapas');
-  const botaoAbrir = q('.abrir');
-  const textoAbrir = botaoAbrir.querySelector('.abrir-texto');
   const contagem = q('.contagem');
-  const dicaGirar = q('.dica-girar');
-  let aberto = false;
-  // no toque a capa gira deslizando o dedo para os lados (na vertical a página rola)
-  if (matchMedia('(pointer: coarse)').matches) dicaGirar.lastChild.textContent = 'deslize para girar';
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, stencil: false, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -471,27 +466,32 @@ float bayer4(vec2 p) {
   const LIM_ALVO = new THREE.Box3(new THREE.Vector3(...P.limites.alvo[0]), new THREE.Vector3(...P.limites.alvo[1]));
   const LIM_CAM = new THREE.Box3(new THREE.Vector3(...P.limites.cam[0]), new THREE.Vector3(...P.limites.cam[1]));
 
-  // capa do card: só girar em volta da maquete (sem arrastar nem aproximar);
-  // card aberto: navegação livre. Os limites de inclinação da capa entram depois do voo
-  // de volta, para o voo não ser cortado no meio.
-  function modoControles(limitesDaCapa = true) {
-    controls.enablePan = aberto;
-    controls.enableZoom = aberto;
-    canvas.tabIndex = aberto ? 0 : -1;
-    if (aberto) { controls.minPolarAngle = 0; controls.maxPolarAngle = Math.PI * 0.86; }
-    else if (limitesDaCapa) { controls.minPolarAngle = Math.PI * 0.08; controls.maxPolarAngle = Math.PI * 0.49; }
-    else { controls.minPolarAngle = 0; controls.maxPolarAngle = Math.PI; }
-  }
+  canvas.tabIndex = 0;
 
   // ---------------------------------------------------------------- peças
   // corte de casa de bonecas: com a câmera de fora (ou acima da altura dos olhos), cada trecho
   // de parede do lado da câmera desce inteiro até um rodapé de CORTE.parede, junto com portas,
-  // janelas e ripados (CORTE.baixas); na faixa de CORTE.faixa de cada lado dele, os móveis
-  // baixam até CORTE.altura e as peças de CORTE.inteiras somem. Visto de cima, toda a planta.
+  // janelas e ripados (CORTE.baixas). Na faixa de CORTE.faixa de cada lado dele, nada é
+  // cortado pela metade: o que está preso na parede acima de CORTE.pendurada (quadros,
+  // espelhos, armários aéreos, prateleiras) some inteiro junto com ela; móveis, objetos e
+  // plantas apoiados no piso ficam inteiros; só a marcenaria de piso a teto baixa até
+  // CORTE.altura, em corte. O que está no forro (acima de CORTE.forro) aparece com o teto.
   const CORTE = {
-    altura: 1.05, parede: 0.3, topo: 2.7, faixa: 0.7, olho: 1.75, tempo: 0.5,
-    inteiras: ['cortina'], baixas: ['parede', 'batente', 'janela', 'ripado'], ...P.corte,
+    altura: 1.05, parede: 0.3, topo: 2.7, faixa: 0.7, olho: 1.75, tempo: 0.5, pendurada: 1.0, forro: 1.9,
+    inteiras: ['cortina'], ficam: [], baixas: ['parede', 'batente', 'janela', 'ripado'], ...P.corte,
   };
+  // parede: desce até o rodapé; baixa: marcenaria cortada em CORTE.altura; inteira: some com a
+  // parede mais próxima; fica: nunca é cortada; teto: aparece e some com o teto
+  function modoDeCorte(extras, caixa) {
+    if (CORTE.baixas.includes(extras.anim)) return 'parede';
+    if (extras.anim === 'teto') return 'teto';
+    if (CORTE.inteiras.includes(extras.nome)) return 'inteira';
+    if (CORTE.ficam.includes(extras.nome) || extras.anim === 'pendura') return 'fica';
+    if (caixa.min.y > CORTE.forro) return 'teto';
+    if (caixa.min.y > CORTE.pendurada) return 'inteira';
+    if (extras.cat >= 4) return 'fica';
+    return 'baixa';
+  }
   // trechos retos de parede: [eixo da normal ('x' ou 'z'), x0, z0, x1, z1] em metros
   const SEGS = (P.paredes.segmentos || []).slice(0, N_SEG).map(([eixo, x0, z0, x1, z1]) => {
     const ex = eixo === 'x';
@@ -507,9 +507,41 @@ float bayer4(vec2 p) {
   const raiz = new THREE.Group();
   scene.add(raiz);
 
+  const TAM_CUBO = 256;   // o mesmo do ambiente neutro: o shader não precisa recompilar
+  const ambientes = (P.ambientes || []).map((a) => ({
+    nome: a.nome,
+    caixa: new THREE.Box3(new THREE.Vector3(...a.min), new THREE.Vector3(...a.max)),
+    u: {
+      uCaixa: { value: 0 }, uCaixaMin: { value: new THREE.Vector3(...a.min) },
+      uCaixaMax: { value: new THREE.Vector3(...a.max) }, uCuboPos: { value: new THREE.Vector3(...a.pos) },
+    },
+    mats: [],
+  }));
+  // a peça fica no cômodo que contém o centro dela (ou no mais próximo)
+  function ambienteDe(centro) {
+    let melhor = null, dist = Infinity;
+    for (const a of ambientes) {
+      const d = a.caixa.distanceToPoint(centro);
+      if (d < dist) { dist = d; melhor = a; }
+    }
+    return melhor;
+  }
+
   function registra(obj, extras) {
     const caixa = new THREE.Box3().setFromObject(obj);
     const centro = caixa.getCenter(new THREE.Vector3());
+    const modo = modoDeCorte(extras, caixa);
+    // a peça que some inteira acompanha o trecho de parede mais próximo, se está na faixa dele
+    let seg = -1;
+    if (modo === 'inteira') {
+      let melhor = Infinity;
+      SEGS.forEach((sg, i) => {
+        const f = sg.faixa;
+        if (centro.x < f.x || centro.x > f.z || centro.z < f.y || centro.z > f.w) return;
+        const d = Math.abs((sg.eixo === 'x' ? centro.x : centro.z) - sg.c);
+        if (d < melhor) { melhor = d; seg = i; }
+      });
+    }
     let ancora = new THREE.Vector3(centro.x, caixa.min.y, centro.z);
     if (extras.anim === 'pendura') ancora = new THREE.Vector3(centro.x, caixa.max.y, centro.z);
     if (extras.anim === 'cortina') ancora = new THREE.Vector3(caixa.min.x, centro.y, centro.z);
@@ -533,11 +565,15 @@ float bayer4(vec2 p) {
       o.receiveShadow = extras.nome !== 'cortina';
       // paredes: o corte de casa de bonecas mostra o miolo em poché
       if (extras.anim === 'parede' || extras.poche) o.material.defines = { ...o.material.defines, POCHE: '' };
-      if (CORTE.inteiras.includes(extras.nome)) o.material.defines = { ...o.material.defines, CORTE_TUDO: '' };
-      else if (CORTE.baixas.includes(extras.anim)) o.material.defines = { ...o.material.defines, CORTE_PAREDE: '' };
+      if (modo === 'parede') o.material.defines = { ...o.material.defines, CORTE_PAREDE: '' };
+      else if (modo !== 'baixa') o.material.defines = { ...o.material.defines, SEM_CORTE: '' };
     });
+    // o reflexo e a luz rebatida vêm do cômodo da peça (uniforms compartilhados pelo cômodo)
+    const ambiente = ambienteDe(centro);
+    if (ambiente) for (const m of mats) { Object.assign(m.userData.u, ambiente.u); ambiente.mats.push(m); }
     const p = {
-      nome: extras.nome || obj.name, cat: extras.cat, anim: extras.anim, parede: extras.parede || null,
+      nome: extras.nome || obj.name, cat: extras.cat, anim: extras.anim, parede: extras.parede || null, modo, seg,
+      ambiente,
       pivo, ancora, caixa, mats, atraso: 0, duracao: 0.35, extras,
     };
     pecas.push(p);
@@ -701,59 +737,13 @@ float bayer4(vec2 p) {
     return new Promise((resolve) => { voo = { de, para, t: 0, duracao, resolve }; });
   }
 
-  // volta da capa: 5 s depois de largar a maquete, ela volta à pose original em
-  // ease in-out de 18 quadros (contados a 30 quadros por segundo: 0,6 s em qualquer tela)
-  const VOLTA = { espera: 5000, quadros: 18, qps: 30 };
-  let timerVolta = 0;
-  let volta = null;
-  const _esf = new THREE.Spherical();
-
-  function cancelaVolta() {
-    clearTimeout(timerVolta);
-    volta = null;
-  }
-
-  function iniciaVolta() {
-    if (aberto) return;
-    // zera a inércia que sobrou do giro (o amortecimento do OrbitControls é por quadro)
-    controls.enableDamping = false;
-    controls.update();
-    controls.enableDamping = true;
-    const alvo = new THREE.Vector3(...POSES.capa.alvo);
-    const de = new THREE.Spherical().setFromVector3(camera.position.clone().sub(alvo));
-    const para = new THREE.Spherical().setFromVector3(new THREE.Vector3(...POSES.capa.pos).sub(alvo));
-    // pelo caminho mais curto em volta da maquete
-    const d = para.theta - de.theta;
-    para.theta = de.theta + Math.atan2(Math.sin(d), Math.cos(d));
-    volta = { de, para, alvo, q: reduzido ? VOLTA.quadros : 0 };
-  }
-
-  function passoVolta(dt) {
-    if (!volta) return;
-    volta.q = Math.min(VOLTA.quadros, volta.q + dt * VOLTA.qps);
-    const e = ease.inOutCubic(volta.q / VOLTA.quadros);
-    const { de, para } = volta;
-    const L = THREE.MathUtils.lerp;
-    _esf.set(L(de.radius, para.radius, e), L(de.phi, para.phi, e), L(de.theta, para.theta, e));
-    camera.position.setFromSpherical(_esf).add(volta.alvo);
-    controls.target.copy(volta.alvo);
-    sujo = Math.max(sujo, 3);
-    if (volta.q >= VOLTA.quadros) volta = null;
-  }
-
   // depois que o visitante pega a câmera, a montagem segue sem arrancar a câmera dele
   let cameraDoVisitante = false;
   controls.addEventListener('start', () => {
     if (voo) { voo.resolve(); voo = null; }
-    cancelaVolta();
-    if (!aberto) dicaGirar.classList.add('usada');
-    else { cameraDoVisitante = true; marcaComodo(null); }
+    cameraDoVisitante = true;
+    marcaComodo(null);
     escondeRender();
-  });
-  controls.addEventListener('end', () => {
-    if (aberto) return;
-    clearTimeout(timerVolta);
-    timerVolta = setTimeout(iniciaVolta, VOLTA.espera);
   });
 
   // andar com o teclado: W A S D ou setas; Q e E descem e sobem
@@ -763,14 +753,13 @@ float bayer4(vec2 p) {
     KeyD: [1, 0, 0], ArrowRight: [1, 0, 0], KeyA: [-1, 0, 0], ArrowLeft: [-1, 0, 0],
     KeyE: [0, 1, 0], PageUp: [0, 1, 0], KeyQ: [0, -1, 0], PageDown: [0, -1, 0],
   };
-  // só com o card aberto e o cursor (ou o foco) na maquete: no resto da página as setas rolam
+  // só com o cursor (ou o foco) na maquete: no resto da página as setas rolam
   let sobrePalco = false;
   palco.addEventListener('pointerenter', () => { sobrePalco = true; });
   palco.addEventListener('pointerleave', () => { sobrePalco = false; });
   addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && aberto) { fecha(); return; }
     if (!TECLAS[e.code] || e.altKey || e.ctrlKey || e.metaKey) return;
-    if (!aberto || !(sobrePalco || document.activeElement === canvas)) return;
+    if (!(sobrePalco || document.activeElement === canvas)) return;
     if (e.target.closest && e.target.closest('input, textarea, select, button')) return;
     e.preventDefault();
     if (!teclas.size) controls.dispatchEvent({ type: 'start' });
@@ -805,7 +794,7 @@ float bayer4(vec2 p) {
 
   // rolar para dentro quando já está colado no alvo: em vez de travar, segue em frente
   canvas.addEventListener('wheel', (e) => {
-    if (!aberto || e.deltaY >= 0) return;
+    if (e.deltaY >= 0) return;
     const d = camera.position.distanceTo(controls.target);
     if (d > controls.minDistance * 1.25) return;
     camera.getWorldDirection(_frente);
@@ -830,6 +819,7 @@ float bayer4(vec2 p) {
   function cortado(p, mat) {
     if (!uNSeg.value) return false;
     const d = mat?.defines || {};
+    if (d.SEM_CORTE !== undefined) return false;
     const parede = d.CORTE_PAREDE !== undefined;
     let h = 1e3, naParede = false;
     if (parede) {
@@ -842,7 +832,7 @@ float bayer4(vec2 p) {
       if (hMiolo > -1e3 || hFolga > -1e3) { naParede = true; h = hMiolo > -1e3 ? hMiolo : hFolga; }
     }
     if (!naParede) {
-      const k = d.CORTE_TUDO !== undefined ? 'z' : parede ? 'x' : 'y';
+      const k = parede ? 'x' : 'y';
       SEGS.forEach((s, i) => { if (dentroDa(s.faixa, p)) h = Math.min(h, uSegH.value[i][k]); });
     }
     return p.y > h;
@@ -850,7 +840,6 @@ float bayer4(vec2 p) {
   // duplo clique (ou duplo toque) num ponto: de fora, a câmera chega mais perto mantendo o
   // ângulo de casa de bonecas; de dentro do ambiente, voa até a peça e gira em volta dela
   function aproxima(x, y) {
-    if (!aberto) return;
     const r = canvas.getBoundingClientRect();
     _ndc.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
     _raio.setFromCamera(_ndc, camera);
@@ -1030,58 +1019,30 @@ float bayer4(vec2 p) {
     vaiPara(POSES[0]);
   });
 
-  // ---------------------------------------------------------------- abrir e fechar o card
-  // O card cresce no próprio lugar (sem outra página). Ao abrir, a maquete se desfaz e se
-  // monta de novo, fase a fase; qualquer clique numa fase interrompe e deixa combinar.
-  // Só um card fica aberto: abrir um fecha o outro.
-  document.addEventListener('cartao-aberto', (e) => { if (e.detail !== cartao) fecha({ rolar: false }); });
-
-  async function abre({ demonstracao = true } = {}) {
-    if (aberto) return;
-    aberto = true;
-    cancelaVolta();
-    document.dispatchEvent(new CustomEvent('cartao-aberto', { detail: cartao }));
-    cartao.dataset.aberto = 'true';
-    painel.inert = false;
-    botaoAbrir.setAttribute('aria-expanded', 'true');
-    textoAbrir.textContent = 'Fechar projeto';
-    modoControles();
-    document.body.classList.add('abrindo');
-    cartao.scrollIntoView({ behavior: reduzido ? 'auto' : 'smooth', block: 'start' });
-    setTimeout(() => document.body.classList.remove('abrindo'), 1300);
+  // ---------------------------------------------------------------- início
+  // a maquete começa vazia e se monta, fase a fase, até o render (qualquer clique numa fase
+  // interrompe e deixa combinar); sem demonstração, fica montada (fases 01 a 06)
+  async function inicia({ demonstracao = true } = {}) {
     cameraDoVisitante = false;
     marcaComodo(null);
-    if (!demonstracao) return;
     const token = ++sequencia;
+    if (!demonstracao) {
+      for (let c = 1; c <= 6; c++) estado.ativo[c] = true;
+      marca();
+      return;
+    }
     desligaTudo();
-    vaiPara(POSES[0], 1.8);
-    await espera(reduzido ? 100 : 1900);
-    if (token === sequencia && aberto) montaTudo(token);
+    for (let c = 1; c <= 7; c++) estado.prog[c] = 0;
+    vaiPara(POSES[0], 0);
+    await espera(reduzido ? 100 : 700);
+    if (token === sequencia) montaTudo(token);
   }
 
-  function fecha({ rolar = true } = {}) {
-    if (!aberto) return;
-    aberto = false;
-    sequencia++;
-    teclas.clear();
-    cartao.dataset.aberto = 'false';
-    painel.inert = true;
-    botaoAbrir.setAttribute('aria-expanded', 'false');
-    textoAbrir.textContent = 'Abrir projeto';
-    escondeRender();
-    // a capa é sempre a maquete pronta
-    for (let c = 1; c <= 6; c++) estado.ativo[c] = true;
-    estado.ativo[7] = false;
-    marca();
-    modoControles(false);
-    vaiPara(POSES.capa, 1.4).then(() => { if (!aberto) modoControles(); });
-    if (!rolar) return;
-    if (painel.contains(document.activeElement) || document.activeElement === canvas) botaoAbrir.focus({ preventScroll: true });
-    requestAnimationFrame(() => cartao.scrollIntoView({ behavior: reduzido ? 'auto' : 'smooth', block: 'nearest' }));
+  // vai para um dos cômodos (P.comodos), pelo nome: a galeria de renders usa
+  function comodo(nome) {
+    const i = (P.comodos || []).findIndex((c) => c.nome === nome);
+    if (i >= 0) comodos.children[i].click();
   }
-
-  botaoAbrir.addEventListener('click', () => (aberto ? fecha() : abre()));
-  q('.fechar').addEventListener('click', () => fecha());
 
   // ---------------------------------------------------------------- tamanho
   function redimensiona() {
@@ -1096,8 +1057,7 @@ float bayer4(vec2 p) {
   }
   new ResizeObserver(redimensiona).observe(palco);
 
-  // fora da tela a maquete não é desenhada (o estado continua andando); com o card
-  // fechado e nada mudando, também não: dois cards na tela não pesam o dobro
+  // fora da tela a maquete não é desenhada (o estado continua andando); parada, também não
   let naTela = true;
   new IntersectionObserver(([en]) => { naTela = en.isIntersecting; if (naTela) sujo = Math.max(sujo, 3); }).observe(palco);
   let primeiroQuadro = true;
@@ -1113,14 +1073,27 @@ float bayer4(vec2 p) {
     redesenha() { sujo = Math.max(sujo, 3); },
   };
 
-  // ---------------------------------------------------------------- espelhos
-  // Cada espelho reflete a cena capturada do lugar dele (um cubemap, refeito quando a montagem
-  // para de mudar), projetada na caixa do cômodo: o reflexo acompanha o ponto de vista. Antes
-  // da primeira captura, reflete o ambiente neutro da cena.
+  // ---------------------------------------------------------------- ambientes e espelhos
+  // Reflexo e luz rebatida de verdade: depois de montado, cada cômodo (P.ambientes) é
+  // fotografado num cubo do meio dele, e as peças daquele cômodo passam a refletir essa foto
+  // (piso envernizado, metais, vidros, laca), projetada na caixa do cômodo; a mesma foto dá a
+  // luz difusa que volta das paredes (o bordô tinge o ambiente). Cada espelho tem o seu cubo,
+  // fotografado do lugar dele. Antes da primeira captura vale o ambiente neutro da cena.
+  // As fotos são refeitas quando a montagem para de mudar, uma por quadro (sem engasgar).
   const espelhos = [];
-  const capturas = { assin: '', desde: 0, feita: '' };
+  const fotos = [];          // cubos a fotografar: cômodos e espelhos
+  let capturado = false;     // os cômodos já foram fotografados ao menos uma vez
+  const capturas = { assin: '', desde: 0, feita: '', fila: [] };
   const _r = new THREE.Raycaster();
-  function preparaEspelhos() {
+  function novoCubo(pos) {
+    const rt = new THREE.WebGLCubeRenderTarget(TAM_CUBO, { type: THREE.HalfFloatType });
+    const cubo = new THREE.CubeCamera(0.03, 30, rt);
+    cubo.position.copy(pos);
+    cubo.updateMatrixWorld(true);
+    return { rt, cubo, pm: null };
+  }
+  function preparaCapturas() {
+    for (const a of ambientes) fotos.push({ tipo: 'ambiente', a, ...novoCubo(a.u.uCuboPos.value) });
     const paredes = pecas.filter((p) => p.anim === 'parede').map((p) => p.pivo);
     if (!paredes.length) return;
     raiz.updateMatrixWorld(true);
@@ -1150,47 +1123,48 @@ float bayer4(vec2 p) {
       const parede = (d) => Math.min(...[0.35, pos.y, alto - 0.2].map((y) => raio(new THREE.Vector3(pos.x, y, pos.z), d, 6)));
       const min = new THREE.Vector3(pos.x - parede(X.clone().negate()), 0, pos.z - parede(Z.clone().negate()));
       const max = new THREE.Vector3(pos.x + parede(X), alto, pos.z + parede(Z));
-      const rt = new THREE.WebGLCubeRenderTarget(celular ? 128 : 256, { type: THREE.HalfFloatType });
-      const cubo = new THREE.CubeCamera(0.03, 30, rt);
-      cubo.position.copy(pos);
-      cubo.updateMatrixWorld(true);
       const mats = vidros.map((o) => o.material);
       for (const m of mats) {
-        m.defines = { ...m.defines, ESPELHO: '' };
-        Object.assign(m.userData.u, { uCaixaMin: { value: min }, uCaixaMax: { value: max }, uCuboPos: { value: pos } });
-        m.needsUpdate = true;
+        Object.assign(m.userData.u, { uCaixa: { value: 0 }, uCaixaMin: { value: min }, uCaixaMax: { value: max }, uCuboPos: { value: pos } });
+        m.userData.proprio = true;
       }
-      espelhos.push({ peca: p, cubo, rt, mats, pronto: false });
+      const e = { tipo: 'espelho', peca: p, mats, ...novoCubo(pos) };
+      espelhos.push(e);
+      fotos.push(e);
     }
   }
-  function capturaEspelhos() {
-    // a captura vê o cômodo inteiro: sem corte, paredes e teto no lugar, sem os próprios espelhos
+  // uma foto: a cena vê o cômodo inteiro (sem corte, paredes e teto no lugar); o espelho não
+  // se vê a si mesmo
+  function fotografa(f) {
     const nSeg = uNSeg.value;
     uNSeg.value = 0;
     const salvo = pecas.map((p) => [p.pivo.visible, p.mats.map((m) => m.userData.u.uFade.value)]);
     for (const p of pecas) {
-      if (p.anim === 'teto') p.pivo.visible = estado.prog[1] >= 1;
-      else if (p.parede) p.pivo.visible = !!p.montada;
+      p.pivo.visible = !!p.montada;
       for (const m of p.mats) m.userData.u.uFade.value = 1;
     }
-    for (const e of espelhos) e.peca.pivo.visible = false;
+    if (f.peca) f.peca.pivo.visible = false;
     const auto = renderer.shadowMap.autoUpdate;
     renderer.shadowMap.autoUpdate = false;   // o mapa de sombra do último quadro serve
-    for (const e of espelhos) {
-      e.cubo.update(renderer, scene);
-      if (!e.pronto) {
-        e.pronto = true;
-        for (const m of e.mats) { m.envMap = e.rt.texture; m.envMapIntensity = 1; m.needsUpdate = true; }
-      }
-    }
+    f.cubo.update(renderer, scene);
     renderer.shadowMap.autoUpdate = auto;
+    f.pm = pmrem.fromCubemap(f.rt.texture, f.pm);
     pecas.forEach((p, i) => {
       p.pivo.visible = salvo[i][0];
       p.mats.forEach((m, j) => { m.userData.u.uFade.value = salvo[i][1][j]; });
     });
     uNSeg.value = nSeg;
+    if (f.tipo === 'espelho') {
+      for (const m of f.mats) { m.envMap = f.pm.texture; m.envMapIntensity = 1; m.userData.u.uCaixa.value = 1; }
+    } else {
+      for (const m of f.a.mats) if (!m.userData.proprio) m.envMap = f.pm.texture;
+      f.a.u.uCaixa.value = 1;
+      capturado = true;
+      escalaAmbiente = -1;   // reaplica a intensidade
+    }
     sujo = Math.max(sujo, 3);
   }
+  let escalaAmbiente = -1;
 
   // ---------------------------------------------------------------- quadro a quadro
   // luzes da etapa 05 (as do projeto, as fitas de LED, o preenchimento da noite)
@@ -1294,7 +1268,8 @@ float bayer4(vec2 p) {
     if (primeiroQuadro || Math.abs(alvoTeto - estado.teto) < 0.02) estado.teto = alvoTeto;   // sem pontilhado residual
     for (const p of pecas) {
       let f = 1;
-      if (p.anim === 'teto') f = estado.teto;
+      if (p.modo === 'teto') f = estado.teto;
+      else if (p.seg >= 0) f = 1 - ease.inOutCubic(SEGS[p.seg].t);
       if (f < 0.02) p.pivo.visible = false;
       for (const m of p.mats) m.userData.u.uFade.value = f;
     }
@@ -1307,6 +1282,12 @@ float bayer4(vec2 p) {
     ceu.color.lerpColors(DIA.corCeu, NOITE.corCeu, n);
     ceu.groundColor.lerpColors(DIA.corChao, NOITE.corChao, n);
     scene.environmentIntensity = L(DIA.ambiente, NOITE.ambiente, n);
+    // reflexo e luz rebatida: o ambiente neutro (antes da captura) ou o cômodo fotografado
+    const esc = capturado ? L(DIA.capturado ?? 1, NOITE.capturado ?? 1, n) : scene.environmentIntensity;
+    if (Math.abs(esc - escalaAmbiente) > 1e-4) {
+      escalaAmbiente = esc;
+      for (const p of pecas) for (const m of p.mats) if (!m.userData.proprio) m.envMapIntensity = m.userData.amb * esc;
+    }
     sol.intensity = L(DIA.sol, NOITE.sol, n);
     sol.color.lerpColors(SOL.corDia, NOITE.corSol, n);
     sol.position.copy(SOL.alvo).addScaledVector(dirSol.lerpVectors(SOL.dia, SOL.tarde, n).normalize(), 8);
@@ -1354,7 +1335,6 @@ float bayer4(vec2 p) {
       if (Math.abs(FUNDO.r - fundoAlvo.r) + Math.abs(FUNDO.g - fundoAlvo.g) + Math.abs(FUNDO.b - fundoAlvo.b) < 1e-4) FUNDO.copy(fundoAlvo);
       sujo = Math.max(sujo, 3);
     }
-    passoVolta(dt);
     anda(dt);
     controls.target.clamp(LIM_ALVO.min, LIM_ALVO.max);
     if (controls.update()) sujo = Math.max(sujo, 3);
@@ -1364,17 +1344,20 @@ float bayer4(vec2 p) {
     const sp = Object.values(estado.prog).map((v) => v.toFixed(4)).join();
     const sf = SEGS.map((sg) => sg.t.toFixed(3)).join() + estado.teto.toFixed(3) + corte.toFixed(3);
     if (sp !== anterior.prog || sf !== anterior.fade) { anterior.prog = sp; anterior.fade = sf; sujo = Math.max(sujo, 3); }
-    // espelhos: a cena é capturada de novo quando a montagem para de mudar (com o card aberto)
-    if (espelhos.length && aberto && naTela) {
+    // cômodos e espelhos: fotografados de novo quando a montagem para de mudar (a primeira vez,
+    // com a montagem completa), uma foto por quadro
+    if (fotos.length && naTela) {
       const assin = sp;
       const agora = performance.now();
-      if (assin !== capturas.assin) { capturas.assin = assin; capturas.desde = agora; }
-      else if (estado.prog[6] >= 1 && assin !== capturas.feita && agora - capturas.desde > 350 && !voo) {
+      if (assin !== capturas.assin) { capturas.assin = assin; capturas.desde = agora; capturas.fila = []; }
+      else if ((estado.prog[6] >= 1 || capturado) && assin !== capturas.feita && agora - capturas.desde > 350 && !voo) {
         capturas.feita = assin;
-        capturaEspelhos();
+        // os cômodos primeiro: os espelhos já refletem o cômodo com o reflexo novo
+        capturas.fila = [...fotos];
       }
+      if (capturas.fila.length && !voo) fotografa(capturas.fila.shift());
     }
-    // só desenha quando algo mudou (também com o card aberto): parado, a maquete não gasta nada
+    // só desenha quando algo mudou: parada, a maquete não gasta nada
     if (naTela && (sujo > 0 || primeiroQuadro)) {
       composer.render(dt);
       medeQuadro(performance.now());
@@ -1385,45 +1368,6 @@ float bayer4(vec2 p) {
   }
 
   // ---------------------------------------------------------------- carregamento
-  const loader = new GLTFLoader();
-  loader.setMeshoptDecoder(MeshoptDecoder);
-
-  // O meshopt guarda as posições comprimidas (inteiros) com a escala no nó. As texturas
-  // e as máscaras do shader usam metros, então a geometria volta para metros aqui.
-  function emMetros(raizGltf) {
-    raizGltf.updateMatrixWorld(true);
-    // a mesma geometria pode servir a mais de uma peça: cada uma ganha a sua cópia
-    // (feita antes de qualquer conversão)
-    const malhas = [];
-    const vistas = new Set();
-    raizGltf.traverse((o) => { if (o.isMesh) malhas.push(o); });
-    for (const o of malhas) {
-      if (vistas.has(o.geometry)) o.geometry = o.geometry.clone();
-      vistas.add(o.geometry);
-    }
-    malhas.forEach((o) => {
-      const g = o.geometry;
-      for (const nome of ['position', 'normal']) {
-        const a = g.getAttribute(nome);
-        if (!a) continue;
-        const f = new Float32Array(a.count * 3);
-        for (let i = 0; i < a.count; i++) {
-          f[i * 3] = a.getX(i); f[i * 3 + 1] = a.getY(i); f[i * 3 + 2] = a.getZ(i);
-        }
-        g.setAttribute(nome, new THREE.BufferAttribute(f, 3));
-      }
-      g.applyMatrix4(o.matrixWorld);
-      g.computeBoundingBox();
-      g.computeBoundingSphere();
-    });
-    raizGltf.traverse((o) => {
-      if (o === raizGltf) return;
-      o.position.set(0, 0, 0);
-      o.quaternion.identity();
-      o.scale.set(1, 1, 1);
-    });
-  }
-
   async function montaCena(gltf) {
     const nos = [...gltf.scene.children];
     for (const obj of nos) {
@@ -1458,14 +1402,13 @@ float bayer4(vec2 p) {
     // teto, caixilho da janela e cortina também seguram o sol quando dissolvidos
     if (P.sombras) P.sombras(ctx);
     if (P.depoisDeMontar) P.depoisDeMontar(ctx);
-    // a capa já começa com a maquete pronta (fases 01 a 06; o render fica para o card aberto)
+    // tudo montado para preparar os espelhos e compilar os shaders; depois a montagem recomeça
     for (let c = 1; c <= 6; c++) { estado.ativo[c] = true; estado.prog[c] = 1; }
     for (const p of pecas) aplica(p, 1);
-    preparaEspelhos();
+    preparaCapturas();
     marca();
     redimensiona();
-    vaiPara(POSES.capa, 0);
-    modoControles();
+    vaiPara(POSES[0], 0);
     // compila os shaders antes do primeiro quadro (sem travar a lâmpada da abertura), nas duas
     // versões: com as luzes da noite e sem elas
     const doDia = new Set([ceu, sol, rebate, ...luzesJanela]);
@@ -1479,24 +1422,13 @@ float bayer4(vec2 p) {
     barra.classList.add('pronto');
     requestAnimationFrame(quadro);
     if (DEBUG) expoe();
-    if (params.get('aberto') === P.id || (params.has('aberto') && !params.get('aberto') && P.principal)) abre({ demonstracao: !DEBUG });
+    inicia({ demonstracao: !DEBUG });
   }
 
   const progresso = (ev) => {
     if (ev.total) barra.firstElementChild.style.width = `${(ev.loaded / ev.total) * 100}%`;
   };
-
-  const embutido = window[P.glbGlobal];
-  const modelo = embutido
-    // prévia hospedada onde .glb não é servido: o modelo vem embutido em base64 (ver ferramentas/previa.mjs)
-    ? loader.parseAsync(Uint8Array.from(atob(embutido), (c) => c.charCodeAt(0)).buffer, '')
-    : loader.loadAsync(new URL(P.modelo, document.baseURI).href, progresso);
-
-  const modeloEmMetros = modelo.then((gltf) => {
-    emMetros(gltf.scene);
-    if (aoCarregar) { try { aoCarregar(gltf); } catch (e) { console.warn(e); } }
-    return gltf;
-  });
+  const modeloEmMetros = carregaModelo(P.modelo, P.glbGlobal, progresso);
   Promise.all([modeloEmMetros, mapasProntos]).then(([gltf]) => montaCena(gltf)).catch((e) => console.error(e));
 
   // ---------------------------------------------------------------- ferramentas de calibração (?debug)
@@ -1504,7 +1436,8 @@ float bayer4(vec2 p) {
     const api = {
       THREE, camera, controls, estado, pecas, POSES, scene, SEGS, sol, sombras, luzesJanela, luzJanela: luzesJanela[0], ceu, ao, bloom,
       NOITE, DIA, fitas, luzAmbienteNoite, luzFrente, rebate, tons, ToneMappingMode, ctx,
-      abre, fecha, iniciaVolta, VOLTA, get volta() { return volta; }, get aberto() { return aberto; },
+      inicia, comodo, ambientes, fotos, espelhos,
+      recaptura() { capturas.feita = ''; capturas.desde = 0; sujo = Math.max(sujo, 3); },
       tudo(noite = true) {
         for (let c = 1; c <= 6; c++) { estado.ativo[c] = true; estado.prog[c] = 1; }
         if (!noite) { estado.ativo[5] = false; estado.prog[5] = 0; }
@@ -1522,5 +1455,5 @@ float bayer4(vec2 p) {
     window['__' + P.id] = api;
   }
 
-  return { cenaPronta, modelo: modeloEmMetros, abre, fecha, get aberto() { return aberto; } };
+  return { cenaPronta, comodo };
 }

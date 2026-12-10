@@ -9,8 +9,11 @@ Uso:
   (granito, terrazzo e pastilha) e tapete (linhas de contorno).
 
 Para cada material saem dois arquivos:
-  <nome>_d.jpg  detalhe em tons de cinza, média 0.5; no shader vira
-                cor = cor do projeto * (1 + (d - 0.5) * contraste)
+  <nome>_d.jpg  detalhe, média 0.5; no shader vira
+                cor = cor do projeto * (1 + (d - 0.5) * contraste), canal a canal.
+                Em tons de cinza na maioria; colorido nas madeiras (madeira, espinha):
+                o veio escuro é também mais avermelhado, como na madeira de verdade
+                (gravado como d = 0.5 + (fator - 1) / 2: contraste 2 dá o fator inteiro)
   <nome>_n.jpg  mapa de normais (relevo do veio, das juntas, da trama)
 
 Se o escritório tiver as texturas originais do SketchUp (piso Linha Nativa
@@ -86,13 +89,6 @@ def madeira(n, seed, aneis=30):
     g = -0.55 * linha - 0.1 * faixa - 0.2 * fibra - 0.35 * poro + 0.22 * mancha
     h = -0.9 * linha - 0.25 * fibra - 1.2 * poro
     return g, h
-
-
-def gera_madeira():
-    n = 1024
-    g, h = madeira(n, 11)
-    grava_detalhe('madeira', normaliza(g, desvio=0.17))
-    grava_normal('madeira', h, 2.2)
 
 
 # ------------------------------------------------------------------ piso vinílico em réguas (ao longo de x)
@@ -214,11 +210,93 @@ def gera_pintura():
 
 
 
+# ------------------------------------------------------------------ madeira em cor (taco e marcenaria)
+# fator de cor de cada componente, relativo à cor média (R, G, B): o lenho tardio e os poros
+# escurecem mais o azul e o verde, então o veio escuro puxa para o vermelho
+TARDIO = np.array([0.66, 0.55, 0.47])
+PORO = np.array([0.55, 0.47, 0.42])
+CLARO = np.array([1.10, 1.13, 1.16])
+
+
+def grava_cor(nome, F, alvo_medio=1.0):
+    """F: fator de cor (n, n, 3), média 1 em cada canal. Grava d = 0.5 + (F - 1) / 2."""
+    F = F / F.reshape(-1, 3).mean(0) * alvo_medio
+    d = np.clip(0.5 + (F - 1) * 0.5, 0, 1)
+    bgr = (d[..., ::-1] * 255 + 0.5).astype(np.uint8)
+    cv2.imwrite(os.path.join(OUT, nome + '_d.jpg'), bgr, [cv2.IMWRITE_JPEG_QUALITY, 90])
+
+
+def amostra(campo2, lin, col):
+    """campo2[lin, col] com coordenadas reais (bilinear e periódico)."""
+    m, n = campo2.shape
+    l0 = np.floor(lin).astype(int); c0 = np.floor(col).astype(int)
+    fl = lin - l0; fc = col - c0
+    l0 %= m; c0 %= n; l1 = (l0 + 1) % m; c1 = (c0 + 1) % n
+    return (campo2[l0, c0] * (1 - fl) * (1 - fc) + campo2[l1, c0] * fl * (1 - fc)
+            + campo2[l0, c1] * (1 - fl) * fc + campo2[l1, c1] * fl * fc)
+
+
+class Veio:
+    """Campos de ruído para o veio: linhas = ao longo da fibra."""
+    def __init__(self, seed, n=1024):
+        self.n = n
+        self.fibra = campo(n, 380, 5, seed)            # fibras longas e finas
+        self.fibra2 = campo(n, 120, 3, seed + 1)
+        self.poro = campo(n, 520, 26, seed + 2)        # traços curtos: os poros
+        self.torcao = campo(n, 6, 2, seed + 3)          # ondulação suave dos anéis
+        self.mancha = campo(n, 4, 3, seed + 4)
+
+
+def tabua(V, al, at, larg, rng, anel=0.055):
+    """Uma tábua em coordenadas locais (al: ao longo, at: através, na unidade da largura).
+    Devolve fator de cor (..., 3) e altura. Corte tangencial (catedral) ou radial (reto)."""
+    sem = rng.integers(0, 1 << 30)
+    r = np.random.default_rng(sem)
+    o1, o2 = r.uniform(0, V.n, 2)
+    # coordenadas no campo de ruído: 1 unidade de largura = 150 px
+    lin = al * 150 * 0.55 + o1
+    col = at * 150 + o2
+    tor = amostra(V.torcao, lin * 0.35, col * 0.5)
+    tor2 = amostra(V.mancha, lin * 0.6, col * 0.9)
+    if r.random() < 0.55:
+        # tangencial: anéis como arcos (catedral). A medula fica a uma distância d0 do
+        # plano da tábua e se inclina devagar ao longo dela: arcos longos, de 1 a 3 por régua
+        c = r.uniform(0.15, 0.85) * larg
+        d0 = r.uniform(0.3, 1.2)
+        incl = r.uniform(0.012, 0.03) * r.choice([-1, 1])
+        prof = d0 + incl * (al - r.uniform(0, 5)) + 0.05 * tor
+        raio = np.sqrt((at - c) ** 2 + np.maximum(prof, 0.02) ** 2 * 2.0)
+    else:
+        # radial: linhas quase retas ao longo da tábua
+        raio = at * r.uniform(0.9, 1.3) + 0.035 * tor + 0.02 * np.sin(al * r.uniform(0.3, 0.9))
+    # anéis de largura irregular (anos bons e ruins)
+    fase = raio / (anel * r.uniform(0.8, 1.25)) + 0.55 * tor2
+    fr = fase - np.floor(fase)
+    # lenho tardio: faixa escura no fim de cada anel, com transição abrupta para o claro
+    tardio = np.clip((fr - 0.62) / 0.3, 0, 1) ** 1.6 * (1 - np.clip((fr - 0.95) / 0.05, 0, 1))
+    fib = amostra(V.fibra, lin, col) * 0.6 + amostra(V.fibra2, lin, col) * 0.4
+    por = np.clip(amostra(V.poro, lin, col) - 1.7, 0, None)
+    man = amostra(V.mancha, lin * 0.2, col * 0.2)
+    # tom da tábua: claridade e calor sorteados (a diferença entre réguas é o que mais aparece)
+    clar = r.normal(1.0, 0.11)
+    calor = r.normal(0, 0.045)
+    tom = np.array([clar * (1 + calor), clar, clar * (1 - calor * 1.4)])
+    k = tardio[..., None] * r.uniform(0.45, 0.75)
+    F = (1 - k) + k * TARDIO
+    F = F * (1 + 0.1 * fib[..., None] * np.array([1.0, 1.12, 1.25]))
+    F = F * (1 - np.clip(por, 0, 1)[..., None] * (1 - PORO))
+    F = F * (1 + 0.06 * man[..., None] * np.array([0.8, 1.0, 1.2]))
+    F = F * tom
+    h = -0.8 * tardio - 0.18 * fib - 1.4 * np.clip(por, 0, 1)
+    return F, h
+
+
 # ------------------------------------------------------------------ piso de madeira em espinha de peixe
 def gera_espinha():
     """Réguas de largura 1 e comprimento 5, a 45°: o ladrilho tem 5√2 larguras de
     lado e as fileiras em zigue-zague correm ao longo de v (no shader, use giro
-    para virar a fileira). Rede da espinha: T1 = (1, 1), T2 = (5, -5)."""
+    para virar a fileira). Rede da espinha: T1 = (1, 1), T2 = (5, -5).
+    Cada régua tem o seu veio (catedral ou reto), o seu tom e um bisotê fino nas bordas."""
     n = 1024
     L = 5
     lado = L * np.sqrt(2)
@@ -244,22 +322,79 @@ def gera_espinha():
         ident[ok] = (np.mod(a, L) * 2 + 1)[ok]
         ao_longo[ok] = (yy - (1 - L))[ok]
         atraves[ok] = (xp - a - L)[ok]
-    gw, hw = madeira(1024, 91, aneis=26)
-    rng = np.random.default_rng(17)
-    tom = rng.normal(0, 0.55, 2 * L)
-    desloc = rng.integers(0, 1024, (2 * L, 2))
     ident = np.clip(ident, 0, 2 * L - 1)
-    # veio ao longo da régua: o mapa da madeira tem o veio ao longo das linhas
-    lin = ((ao_longo / L) * 1024 * 0.9 + desloc[ident, 0]).astype(int) % 1024
-    col = (atraves * 1024 * 0.18 + desloc[ident, 1]).astype(int) % 1024
-    g = gw[lin, col] + tom[ident]
-    h = hw[lin, col] * 0.6
-    junta = np.minimum.reduce([ao_longo, L - ao_longo, atraves * 4, (1 - atraves) * 4])
-    sulco = np.exp(-(junta / 0.035) ** 2)
-    g = g - 2.2 * sulco + campo(n, 2, 2, 19) * 0.2
-    h = h - 2.6 * sulco
-    grava_detalhe('espinha', normaliza(g, desvio=0.16))
-    grava_normal('espinha', h, 2.2)
+    V = Veio(91)
+    rng = np.random.default_rng(17)
+    F = np.ones((n, n, 3))
+    h = np.zeros((n, n))
+    for i in range(2 * L):
+        m = ident == i
+        Fi, hi = tabua(V, ao_longo[m], atraves[m], 1.0, rng, anel=0.06)
+        F[m] = Fi
+        h[m] = hi
+    # bisotê: junta fina e escura, com a borda levemente arredondada
+    junta = np.minimum.reduce([ao_longo, L - ao_longo, atraves, 1 - atraves])
+    sulco = np.exp(-(junta / 0.012) ** 2)
+    borda = np.clip(1 - junta / 0.05, 0, 1) ** 2
+    F = F * (1 - 0.55 * sulco[..., None] * np.array([1.0, 1.08, 1.15]))
+    h = h * 0.5 - 2.4 * sulco - 0.6 * borda
+    grava_cor('espinha', F)
+    grava_normal('espinha', h, 2.0)
+
+
+# ------------------------------------------------------------------ lâmina de madeira (marcenaria, mesa, ripado)
+def gera_madeira():
+    """Lâmina contínua, veio ao longo de y: quatro faixas de corte radial lado a lado
+    (como numa lâmina de nogueira ou freijó), repetindo sem emenda."""
+    n = 1024
+    faixas = 4
+    x, y = coords(n)
+    V = Veio(11)
+    rng = np.random.default_rng(3)
+    F = np.ones((n, n, 3))
+    h = np.zeros((n, n))
+    larg = 1.0
+    for i in range(faixas):
+        m = (x >= i / faixas) & (x < (i + 1) / faixas)
+        at = (x[m] * faixas - i) * larg
+        # ao longo: periódico no ladrilho (o arco da catedral se repete a cada ladrilho)
+        al = y[m] * 6.0
+        Fi, hi = tabua_periodica(V, al, at, larg, rng, i)
+        F[m] = Fi
+        h[m] = hi
+    # emenda entre lâminas quase invisível
+    xs = (x * faixas) % 1
+    emenda = np.exp(-(np.minimum(xs, 1 - xs) / 0.004) ** 2)
+    F = F * (1 - 0.12 * emenda[..., None])
+    grava_cor('madeira', F)
+    grava_normal('madeira', h, 1.8)
+
+
+def tabua_periodica(V, al, at, larg, rng, i):
+    """Como tabua(), periódica ao longo (al de 0 a 6 = um ladrilho)."""
+    r = np.random.default_rng(rng.integers(0, 1 << 30))
+    o1, o2 = r.uniform(0, V.n, 2)
+    lin = al / 6.0 * V.n + o1 * 0          # periódico: uma volta do campo por ladrilho
+    col = at * 150 + o2
+    tor = amostra(V.torcao, lin, col * 0.5)
+    tor2 = amostra(V.mancha, lin, col * 0.9)
+    # veio quase reto e ondulado (lâmina de corte radial): num ladrilho que se repete, a
+    # catedral fecharia em ovais, que parecem nós
+    raio = at * r.uniform(0.95, 1.2) + 0.045 * tor + 0.012 * np.sin(2 * np.pi * (al / 6.0 * r.integers(1, 3) + r.random()))
+    fase = raio / 0.06 + 0.5 * tor2
+    fr = fase - np.floor(fase)
+    tardio = np.clip((fr - 0.62) / 0.3, 0, 1) ** 1.6 * (1 - np.clip((fr - 0.95) / 0.05, 0, 1))
+    fib = amostra(V.fibra, lin, col) * 0.6 + amostra(V.fibra2, lin, col) * 0.4
+    por = np.clip(amostra(V.poro, lin, col) - 1.7, 0, None)
+    clar = r.normal(1.0, 0.05)
+    tom = np.array([clar, clar, clar])
+    k = tardio[..., None] * 0.55
+    F = (1 - k) + k * TARDIO
+    F = F * (1 + 0.1 * fib[..., None] * np.array([1.0, 1.12, 1.25]))
+    F = F * (1 - np.clip(por, 0, 1)[..., None] * (1 - PORO))
+    F = F * tom
+    h = -0.8 * tardio - 0.18 * fib - 1.4 * np.clip(por, 0, 1)
+    return F, h
 
 
 # ------------------------------------------------------------------ zellige (azulejo artesanal vertical)

@@ -45,8 +45,9 @@ const TEXTURA = {
   parede: PINTURA, teto: PINTURA, base: PINTURA, bordo_parede: PINTURA, verde: PINTURA,
   laca: { ...PINTURA, normal: 0.12 }, bordo: { ...PINTURA, normal: 0.12 }, porta: { ...PINTURA, normal: 0.12 },
   // espinha de peixe: régua de 9 cm (ladrilho de 5√2 réguas); giro: as fileiras correm ao longo de X
-  piso: { mapa: 'espinha', escala: 0.64, contraste: [0.55, 0.68, 0.85], normal: 1, rugosidade: 0.3, giro: true },
-  madeira: { mapa: 'madeira', escala: 0.62, contraste: [0.55, 0.65, 0.8], normal: 0.8, rugosidade: 0.25 },
+  // as madeiras são coloridas (veio, anel e tom de cada régua): contraste 2 reproduz a textura inteira
+  piso: { mapa: 'espinha', escala: 0.64, contraste: [2, 2, 2], normal: 0.7, rugosidade: 0.35, giro: true },
+  madeira: { mapa: 'madeira', escala: 0.62, contraste: [1.8, 1.8, 1.8], normal: 0.6, rugosidade: 0.25 },
   zellige: { mapa: 'zellige', escala: 0.6, contraste: [0.3, 0.26, 0.3], normal: 1.4, rugosidade: 0.2 },
   pastilha: { ...GRANILITE, escala: 0.6 }, granito: GRANILITE, terrazzo: { ...GRANILITE, escala: 0.3 },
   canelado: { mapa: 'canelado', escala: 0.48, contraste: [0.25, 0.25, 0.25], normal: 1.2 },
@@ -265,8 +266,6 @@ export default {
     // quarto, atrás da parede e da porta: "perto" corta o que está a menos de 0,85 m (o cacto do hall
     // também não aparece no render).
     7: { pos: [-1.415, 1.193, 0.591], alvo: [1.084, 1.143, 0.580], fov: 44.25, render: true, perto: 0.85 },
-    // capa do card: o apartamento pronto visto de fora, do lado das janelas da sala
-    capa: { pos: [-6.2, 7.0, -6.2], alvo: [0.6, 0.55, 1.0], fov: 30 },
   },
   // atalhos para os ambientes: vistas de cima, de fora, com o corte de casa de bonecas
   comodos: [
@@ -279,6 +278,14 @@ export default {
   ],
   // no corte, as roupas penduradas somem inteiras (cortadas, viravam cabides soltos no ar)
   corte: { inteiras: ['cortina', 'roupas', 'cabideiro'] },
+  // cômodos fotografados em cubo para o reflexo e a luz rebatida: caixa (min, max) e o ponto
+  // de onde se fotografa, no meio do cômodo
+  ambientes: [
+    { nome: 'estar', min: [-0.93, 0, -1.725], max: [3.505, 2.39, 0.625], pos: [1.3, 1.3, -0.5] },
+    { nome: 'cozinha', min: [-1.485, 0, 0.775], max: [3.505, 2.39, 2.265], pos: [1.6, 1.3, 1.5] },
+    { nome: 'quarto', min: [-3.49, 0, -2.275], max: [-1.095, 2.39, 0.625], pos: [-2.3, 1.3, -0.8] },
+    { nome: 'banho', min: [-3.49, 0, 0.775], max: [-1.635, 2.39, 2.265], pos: [-2.55, 1.3, 1.5] },
+  ],
   // o SketchUp tem o bordô, o verde e o zellige como faces no mesmo plano do branco da parede,
   // e o piso no plano do topo da laje: a camada de baixo recua (ver material() na experiência)
   camadas: { base: 3, parede: 2, laca: 2, porta: 2, bordo_parede: 1 },
