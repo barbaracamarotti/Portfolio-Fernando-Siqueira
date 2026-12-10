@@ -352,9 +352,17 @@ float bayer4(vec2 p) {
   const contagem = q('.contagem');
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, stencil: false, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  // até 1,5× também no computador: numa tela retina, 2× era quase o dobro de pixels para
+  // o mesmo desenho, e travava em placas de vídeo integradas
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+  // conferir cada shader trava o navegador esperando a compilação: só na calibração
+  renderer.debug.checkShaderErrors = DEBUG;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
+  // o sol não se mexe com a câmera: a sombra só é refeita quando a montagem, o corte ou o
+  // sol mudam (antes era refeita a cada desenho da cena, duas a três vezes por quadro)
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
   if (!uniLib) { RectAreaLightUniformsLib.init(); uniLib = true; }
 
   const scene = new THREE.Scene();
@@ -460,14 +468,15 @@ float bayer4(vec2 p) {
   const composer = new EffectComposer(renderer, { frameBufferType: THREE.HalfFloatType });
   composer.addPass(new RenderPass(scene, camera));
   const ao = new N8AOPostPass(scene, camera, 1, 1);
-  Object.assign(ao.configuration, { aoRadius: 0.45, distanceFalloff: 0.4, intensity: 2.0, gammaCorrection: false, color: new THREE.Color('#2a2018') });
+  // transparencyAware desenhava a cena mais duas vezes por quadro (vidros e voil); em meia
+  // resolução, com a reconstrução pela profundidade, a sombra de contato fica igual
+  Object.assign(ao.configuration, {
+    aoRadius: 0.45, distanceFalloff: 0.4, intensity: 2.0, gammaCorrection: false, color: new THREE.Color('#2a2018'),
+    transparencyAware: false, halfRes: true,
+  });
   ao.setQualityMode('Medium');
   const celular = matchMedia('(max-width: 760px)').matches;
-  if (celular) {
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
-    ao.configuration.halfRes = true;
-    sol.shadow.mapSize.set(1024, 1024);
-  }
+  if (celular) sol.shadow.mapSize.set(1024, 1024);
   composer.addPass(ao);
   const bloom = new BloomEffect({ luminanceThreshold: 1.5, luminanceSmoothing: 0.25, intensity: 0.9, mipmapBlur: true, radius: 0.75 });
   const tons = new ToneMappingEffect({ mode: ToneMappingMode.NEUTRAL });
@@ -1121,6 +1130,7 @@ float bayer4(vec2 p) {
   let capturado = false;     // os cômodos já foram fotografados ao menos uma vez
   const capturas = { assin: '', desde: 0, feita: '', fila: [] };
   const _r = new THREE.Raycaster();
+  const _tam = new THREE.Vector3();
   function novoCubo(pos) {
     const rt = new THREE.WebGLCubeRenderTarget(TAM_CUBO, { type: THREE.HalfFloatType });
     const cubo = new THREE.CubeCamera(0.03, 30, rt);
@@ -1180,10 +1190,16 @@ float bayer4(vec2 p) {
       for (const m of p.mats) m.userData.u.uFade.value = 1;
     }
     if (f.peca) f.peca.pivo.visible = false;
-    const auto = renderer.shadowMap.autoUpdate;
-    renderer.shadowMap.autoUpdate = false;   // o mapa de sombra do último quadro serve
+    const refaz = renderer.shadowMap.needsUpdate;
+    renderer.shadowMap.needsUpdate = false;   // o mapa de sombra do último quadro serve
+    // no cômodo, objetos miúdos e móveis dos outros cômodos não mudam a luz rebatida nem o
+    // reflexo desfocado: ficam fora da foto (um quarto a menos de triângulos por face);
+    // o espelho vê tudo
+    const fora = f.tipo === 'espelho' ? [] : pecas.filter((p) => p.pivo.visible
+      && (p.caixa.getSize(_tam).length() < 0.8 || (p.cat >= 4 && p.ambiente && p.ambiente !== f.a)));
+    for (const p of fora) p.pivo.visible = false;
     f.cubo.update(renderer, scene);
-    renderer.shadowMap.autoUpdate = auto;
+    renderer.shadowMap.needsUpdate = refaz;
     f.pm = pmrem.fromCubemap(f.rt.texture, f.pm);
     pecas.forEach((p, i) => {
       p.pivo.visible = salvo[i][0];
@@ -1231,6 +1247,7 @@ float bayer4(vec2 p) {
 
   const relogio = new THREE.Timer();
   const dirSol = new THREE.Vector3();
+  const solAntes = new THREE.Vector3();
   const anterior = { prog: '', fade: '' };
   const _dirH = new THREE.Vector2();
   let corte = 0;            // 0 a 1: o corte entrando (só para a sombra do chão)
@@ -1327,6 +1344,7 @@ float bayer4(vec2 p) {
     sol.intensity = L(DIA.sol, NOITE.sol, n);
     sol.color.lerpColors(SOL.corDia, NOITE.corSol, n);
     sol.position.copy(SOL.alvo).addScaledVector(dirSol.lerpVectors(SOL.dia, SOL.tarde, n).normalize(), 8);
+    if (!sol.position.equals(solAntes)) { solAntes.copy(sol.position); renderer.shadowMap.needsUpdate = true; }
     for (const l of luzesJanela) {
       l.intensity = L(DIA.janela, NOITE.janela, n);
       l.color.lerpColors(DIA.corJanela, NOITE.corJanela, n);
@@ -1379,7 +1397,10 @@ float bayer4(vec2 p) {
     // algo mudou na montagem ou no dissolver das paredes?
     const sp = Object.values(estado.prog).map((v) => v.toFixed(4)).join();
     const sf = SEGS.map((sg) => sg.t.toFixed(3)).join() + estado.teto.toFixed(3) + corte.toFixed(3);
-    if (sp !== anterior.prog || sf !== anterior.fade) { anterior.prog = sp; anterior.fade = sf; sujo = Math.max(sujo, 3); }
+    if (sp !== anterior.prog || sf !== anterior.fade) {
+      anterior.prog = sp; anterior.fade = sf; sujo = Math.max(sujo, 3);
+      renderer.shadowMap.needsUpdate = true;
+    }
     // cômodos e espelhos: fotografados de novo quando a montagem para de mudar (a primeira vez,
     // com a montagem completa), uma foto por quadro
     if (fotos.length && naTela) {

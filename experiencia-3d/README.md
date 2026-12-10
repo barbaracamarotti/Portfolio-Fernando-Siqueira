@@ -239,17 +239,29 @@ Ajustes do motor que valem para todo projeto:
 - O shader protege as normais calculadas em ângulo rasante e a cortina contra NaN: um
   pixel NaN o bloom espalha pelo quadro todo, que fica preto.
 
-Desempenho (pensado para o celular):
+Desempenho (medido no 505, em dois quadros parados da pose 7: de 1.416 chamadas de
+desenho e 1,55 milhão de triângulos para 344 chamadas e 286 mil; download de 8,3 MB para
+6,5 MB; `scripts/desempenho.cjs` da skill mede de novo):
 
 - A maquete só é desenhada quando algo muda. Parada, não gasta nada.
+- A sombra do sol só é refeita quando a montagem, o corte das paredes ou o sol mudam
+  (`shadowMap.autoUpdate = false`). Antes era refeita a cada desenho da cena, duas a três
+  vezes por quadro, mesmo só girando a câmera.
+- Oclusão ambiente (N8AO) em meia resolução e sem `transparencyAware`, que desenhava a
+  cena mais duas vezes por quadro por causa dos vidros e do voil.
+- Resolução até 1,5× também no computador (numa tela retina, 2× era quase o dobro de
+  pixels). No celular, sombra do sol em 1024 px.
+- Os shaders só são conferidos com `?debug` (`checkShaderErrors`): a conferência fazia o
+  navegador esperar cada compilação.
 - As luzes da etapa 05 (spots, pendentes, LED, preenchimento) ficam fora do shader
   enquanto é dia. Ligam e desligam todas juntas, para cada shader ter só duas versões, e
   as duas são compiladas no carregamento.
-- No celular: resolução até 1,5×, oclusão ambiente em meia resolução e sombra do sol em
-  1024 px.
 - As fotos dos cômodos e dos espelhos (256 px, o tamanho do ambiente neutro, para o
   shader não recompilar) só são tiradas quando a montagem muda, uma por quadro e nunca
-  durante um voo da câmera.
+  durante um voo da câmera. Na foto de um cômodo ficam de fora os objetos com menos de
+  80 cm e os móveis dos outros cômodos (um quarto a menos de triângulos); o espelho vê
+  tudo.
+- Texturas em WebP (2 MB no 505; eram 3,9 MB em JPEG).
 - Qualidade adaptável: se os quadros seguidos ficam lentos (mediana acima de 30 ms), a
   qualidade baixa um degrau, sem voltar: primeiro a resolução, depois a oclusão
   ambiente, depois resolução 1. Com `?debug` a qualidade não muda.

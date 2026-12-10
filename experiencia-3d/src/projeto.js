@@ -32,7 +32,7 @@ PROJETOS[cartao.dataset.projeto]().then(({ default: P }) => {
   // texturas procedurais (ferramentas/texturas.py) deste projeto
   const MAPAS = {};
   const texLoader = new THREE.TextureLoader();
-  const carregaMapa = (arquivo) => texLoader.loadAsync(new URL(`texturas/${arquivo}.jpg`, document.baseURI).href)
+  const carregaMapa = (arquivo) => texLoader.loadAsync(new URL(`texturas/${arquivo}.webp`, document.baseURI).href)
     .then((t) => {
       t.wrapS = t.wrapT = THREE.RepeatWrapping;
       t.anisotropy = 8;

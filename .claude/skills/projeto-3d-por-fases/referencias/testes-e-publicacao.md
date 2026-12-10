@@ -84,7 +84,7 @@ O `experiencia.js` usa o base64 quando ele existe (`P.glbGlobal`).
    - **`mode: "replace"`**, para os arquivos com o nome antigo saírem;
    - cada arquivo com `as` (o caminho servido, ex.: `assets/index-XXXX.js`) e `path` (o
      caminho absoluto no disco): `index.html`, `assets/*.js`, `assets/*.css`,
-     `modelos/solar-glb.js`, `renders/*.jpg` e todos os `texturas/*.jpg`;
+     `modelos/solar-glb.js`, `renders/*.jpg` e todos os `texturas/*.webp`;
    - se o artefato for público, `shared_live: "public"` e `artifact_title` com o título
      atual. Sem isso, o servidor responde 422.
 5. Dê ao usuário o link do artefato.
@@ -101,7 +101,7 @@ interiores". O slug fica no histórico da sessão. Confira com `list_artifacts` 
 
   O `.gitignore` de `experiencia-3d/` já cobre `modelo/`, `dist/` e `dist-previa/`.
 - Entram: o código, `public/modelos/<projeto>.glb` (o arquivo leve gerado),
-  `public/texturas/*.jpg` (procedurais), `public/renders/*.jpg` (renders do escritório) e o
+  `public/texturas/*.webp` (procedurais), `public/renders/*.jpg` (renders do escritório) e o
   README atualizado.
 - Mensagem em português, curta, dizendo o que mudou para quem vê o site. Use as linhas de
   atribuição que a sessão indicar e nada de identificador de modelo.

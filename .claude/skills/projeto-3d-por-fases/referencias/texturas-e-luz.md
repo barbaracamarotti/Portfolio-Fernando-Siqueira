@@ -20,9 +20,9 @@ Funções de base:
 - `campo(n, fu, fv, seed)`: ruído gaussiano periódico filtrado por FFT, com corte
   `fu` × `fv` em ciclos por ladrilho. Com `fu` ≠ `fv` sai um veio ou fibra direcional.
 - `normaliza`, `grava_detalhe(nome, g)`: tons de cinza com **média 0,5**, gravados em
-  `<nome>_d.jpg`.
+  `<nome>_d.webp`.
 - `grava_normal(nome, h, forca)`: mapa de normais a partir de uma altura, gravado em
-  `<nome>_n.jpg` (`nx = -dx`, `ny = +dy`, porque a imagem é virada ao carregar).
+  `<nome>_n.webp` (`nx = -dx`, `ny = +dy`, porque a imagem é virada ao carregar).
 
 Geradores do Solar:
 

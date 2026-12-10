@@ -9,12 +9,12 @@ Uso:
   (granito, terrazzo e pastilha) e tapete (linhas de contorno).
 
 Para cada material saem dois arquivos:
-  <nome>_d.jpg  detalhe, média 0.5; no shader vira
+  <nome>_d.webp detalhe, média 0.5; no shader vira
                 cor = cor do projeto * (1 + (d - 0.5) * contraste), canal a canal.
                 Em tons de cinza na maioria; colorido nas madeiras (madeira, espinha):
                 o veio escuro é também mais avermelhado, como na madeira de verdade
                 (gravado como d = 0.5 + (fator - 1) / 2: contraste 2 dá o fator inteiro)
-  <nome>_n.jpg  mapa de normais (relevo do veio, das juntas, da trama)
+  <nome>_n.webp mapa de normais (relevo do veio, das juntas, da trama)
 
 Se o escritório tiver as texturas originais do SketchUp (piso Linha Nativa
 Belém, tecido Campana), elas podem substituir estas sem mudar o shader:
@@ -27,6 +27,11 @@ import cv2
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else 'public/texturas'
 os.makedirs(OUT, exist_ok=True)
+
+
+def grava(arquivo, img, qualidade):
+    """WebP: menos da metade do JPEG com a mesma cara (4,4 MB -> 1,9 MB nas 24 imagens)."""
+    cv2.imwrite(os.path.join(OUT, arquivo + '.webp'), img, [cv2.IMWRITE_WEBP_QUALITY, qualidade])
 
 
 # ------------------------------------------------------------------ ruído periódico
@@ -51,8 +56,7 @@ def normaliza(g, alvo=0.5, desvio=0.16):
 
 def grava_detalhe(nome, g):
     g = g - g.mean() + 0.5
-    cv2.imwrite(os.path.join(OUT, nome + '_d.jpg'), np.clip(g * 255 + 0.5, 0, 255).astype(np.uint8),
-                [cv2.IMWRITE_JPEG_QUALITY, 88])
+    grava(nome + '_d', np.clip(g * 255 + 0.5, 0, 255).astype(np.uint8), 84)
 
 
 def grava_normal(nome, h, forca):
@@ -64,7 +68,7 @@ def grava_normal(nome, h, forca):
     L = np.sqrt(nx * nx + ny * ny + nz * nz)
     rgb = np.dstack([nx / L, ny / L, nz / L]) * 0.5 + 0.5
     bgr = (rgb[..., ::-1] * 255 + 0.5).clip(0, 255).astype(np.uint8)
-    cv2.imwrite(os.path.join(OUT, nome + '_n.jpg'), bgr, [cv2.IMWRITE_JPEG_QUALITY, 90])
+    grava(nome + '_n', bgr, 86)
 
 
 def coords(n, m=None):
@@ -223,7 +227,7 @@ def grava_cor(nome, F, alvo_medio=1.0):
     F = F / F.reshape(-1, 3).mean(0) * alvo_medio
     d = np.clip(0.5 + (F - 1) * 0.5, 0, 1)
     bgr = (d[..., ::-1] * 255 + 0.5).astype(np.uint8)
-    cv2.imwrite(os.path.join(OUT, nome + '_d.jpg'), bgr, [cv2.IMWRITE_JPEG_QUALITY, 90])
+    grava(nome + '_d', bgr, 86)
 
 
 def amostra(campo2, lin, col):
@@ -468,7 +472,7 @@ def gera_tapete():
     pelo = campo(n, 220, 220, 49)
     g = 0.5 + 0.48 * linha + 0.03 * pelo
     g = np.clip(g, 0, 1)
-    cv2.imwrite(os.path.join(OUT, 'tapete_d.jpg'), (g * 255 + 0.5).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 88])
+    grava('tapete_d', (g * 255 + 0.5).astype(np.uint8), 84)
     grava_normal('tapete', pelo * 0.3 + linha * 0.8, 1.0)
 
 

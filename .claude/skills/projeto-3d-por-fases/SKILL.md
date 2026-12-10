@@ -203,6 +203,7 @@ sessão em nuvem.
 | `lote.sh <variantes.json>` (+ `lote.cjs`) | várias variantes de luz numa carga de página só, com a tabela de cada uma |
 | `fluxo_pagina.cjs [url] [pasta]` | teste da página do projeto: monta sozinha até o render, tirar a 05, cômodo, galeria, visor, Esc, "Ver na maquete" |
 | `celular_tema.cjs [url] [pasta] [página]` | iPhone 13 (maquete e barra das fases cabendo, galeria) e o tema escuro pela lâmpada e pelo globo |
+| `desempenho.cjs [url] [espera]` | custo de um quadro parado: chamadas de desenho, triângulos, programas de shader e cada passada (cena, sombra, oclusão, fotos dos cômodos) |
 
 O conversor (`experiencia-3d/ferramentas/converter.py`), as texturas
 (`ferramentas/texturas.py`) e a prévia (`ferramentas/previa.mjs`) ficam no projeto.
@@ -258,6 +259,7 @@ Serve para prever as rodadas de ajuste do próximo projeto.
 - [ ] Objetos de perto revisados um por um.
 - [ ] Renders na galeria (`public/renders/<id>/NN-g.jpg` e `-p.jpg`, sem EXIF), página
       do projeto, celular e tema testados.
+- [ ] Desempenho medido com `scripts/desempenho.cjs`: nenhuma passada repetida (sombra, oclusão) e texturas em WebP.
 - [ ] README atualizado, build, prévia publicada, commit e push.
 
 **Código por projeto.** O motor comum fica em `src/experiencia.js` (cena, materiais e
