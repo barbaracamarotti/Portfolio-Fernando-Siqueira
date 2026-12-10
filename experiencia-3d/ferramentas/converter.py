@@ -225,7 +225,9 @@ def build_mesh(tris, target_total, total_in, suave, agrupa=True):
     mesh.update_faces(mesh.unique_faces())
     mesh.remove_unreferenced_vertices()
     if target_total and total_in > target_total and len(mesh.faces) > 60:
-        share = len(mesh.faces) / total_in
+        # a fatia do alvo é a da peça já sem as faces duplicadas do SketchUp; na folhagem com
+        # alvo próprio do papel (alvos), o alvo vale inteiro
+        share = 1.0 if (agrupa == 'folhas' and total_in == len(tris)) else len(mesh.faces) / total_in
         want = max(30, int(target_total * share))
         red = 1.0 - want / len(mesh.faces)
         folhas = None
@@ -461,10 +463,15 @@ for pc in P.PIECES:
     prims = []
     for r, lst in by_role.items():
         arr = np.concatenate(lst)  # (n,3,3) m
+        ag = pc.get('agrupa', True)
+        # nas plantas, só as folhas passam pela folhagem (pc['folhas'], ou os papéis com alvo);
+        # vaso, terra e caule seguem a simplificação normal (o vaso da palmeira virava lascas)
+        if ag == 'folhas' and r not in (pc.get('folhas') or pc['alvos'] or {r}):
+            ag = False
         if r in pc['alvos']:
-            mesh = build_mesh(arr, pc['alvos'][r], len(arr), pc['id'] in P.SUAVES, pc.get('agrupa', True))
+            mesh = build_mesh(arr, pc['alvos'][r], len(arr), pc['id'] in P.SUAVES, ag)
         else:
-            mesh = build_mesh(arr, pc['target'], total, pc['id'] in P.SUAVES, pc.get('agrupa', True))
+            mesh = build_mesh(arr, pc['target'], total, pc['id'] in P.SUAVES, ag)
         if len(mesh.faces):
             prims.append((r, mesh))
     if pos_peca:

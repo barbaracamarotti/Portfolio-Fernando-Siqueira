@@ -1,11 +1,11 @@
 ---
 name: projeto-3d-por-fases
-description: Processo completo, passo a passo, para levar um projeto de interiores do SketchUp e do Lumion para o portfólio do Fernando Siqueira como maquete 3D que se monta por fases (01 Layout, 02 Marcenaria, 03 Cores e revestimentos, 04 Mobiliário, 05 Iluminação, 06 Decoração, 07 Resultado) e termina no ângulo exato do render do Lumion, como foi feito no projeto Solar. Use ao adicionar um projeto novo ao site (505, Arena 10 ou outro), ao converter um .dae do SketchUp para a web, ao criar texturas procedurais, ao acertar a luz do dia ou da noite, ao calibrar câmera, cor, saturação e luz contra um render, ao revisar objetos de perto, ao mexer na página inicial, nos cards ou nas fases, e ao testar ou publicar a prévia.
+description: Processo completo, passo a passo, para levar um projeto de interiores do SketchUp e do Lumion para o portfólio do Fernando Siqueira como maquete 3D que se monta por fases (01 Layout, 02 Marcenaria, 03 Cores e revestimentos, 04 Mobiliário, 05 Iluminação, 06 Decoração, 07 Resultado) e termina no ângulo exato do render do Lumion, como foi feito no projeto Solar. Use ao adicionar um projeto novo ao site (505, Arena 10 ou outro), ao converter um .dae do SketchUp para a web, ao criar texturas procedurais, ao acertar a luz do dia ou da noite, ao calibrar câmera, cor, saturação e luz contra um render, ao revisar objetos de perto, ao mexer na página inicial, nas páginas dos projetos, na galeria de renders ou nas fases, e ao testar ou publicar a prévia.
 ---
 
 # Projeto 3D por fases: o processo do Solar
 
-O visitante abre o card do projeto e liga ou desliga as fases da entrega. A maquete branca
+O visitante abre a página do projeto e liga ou desliga as fases da entrega. A maquete branca
 se monta, ganha cor, móveis, luz e decoração. Em **07 Resultado**, a câmera para no ângulo
 exato de um render do Lumion e a imagem aparece por cima. O fotorrealismo vem do render.
 O 3D é o "desenho vivo" do processo, mas foi calibrado para chegar o mais perto possível
@@ -44,8 +44,8 @@ funcionaram e os erros que já custaram tempo.
 | 9 | Câmera exata do render | `scripts/camera_pnp.py` | `referencias/calibracao.md` |
 | 10 | Luz da etapa 05 calibrada contra o render | `scripts/luz.sh`, `scripts/regioes.py` | `referencias/calibracao.md` |
 | 11 | Objetos de perto e conferência detalhada | `scripts/foto.cjs` | `referencias/calibracao.md` |
-| 12 | Navegação, página inicial, card e tema | `experiencia.js`, `main.js`, `lampada.js` | `referencias/pagina-inicial.md` |
-| 13 | Testes, build, prévia e commit | `scripts/fluxo_card.cjs`, `ferramentas/previa.mjs` | `referencias/testes-e-publicacao.md` |
+| 12 | Navegação, página inicial, páginas dos projetos, galeria e tema | `experiencia.js`, `main.js`, `projeto.js`, `galeria.js`, `lampada.js` | `referencias/pagina-inicial.md` |
+| 13 | Testes, build, prévia e commit | `scripts/fluxo_pagina.cjs`, `ferramentas/previa.mjs` | `referencias/testes-e-publicacao.md` |
 
 Os valores exatos do Solar, que servem de ponto de partida para o próximo projeto, estão em
 `referencias/solar-valores.md`. Os problemas já resolvidos, com sintoma, causa e correção,
@@ -150,28 +150,34 @@ calibração seguiu o render, e não só a impressão de uma rodada: o usuário 
   geometria (o mostrador do relógio) ou miolo de livro com a cor da capa. Corrija no
   conversor (papéis, `alvos`, `faces_de_fora`) ou em código (`criaMostrador`).
 
-**12. Página e card.**
-- A capa do card é a maquete pronta, que só gira (sem deslocar nem aproximar).
-- 5 s depois de largada, ela volta à pose em ease in-out de 18 quadros (contados a 30 qps).
-- O card abre no lugar. As fases são caixas de seleção com "+ incluir" e "− retirar" e uma
-  linha de progresso, mais a dica em letras miúdas.
-- A abertura tem o pendente do projeto ao lado do nome. Tocar nele apaga a luz e liga o
-  tema escuro.
-- Com o card aberto, a navegação é livre: girar, deslizar pelo piso, roda na direção do
-  cursor, W A S D e duplo clique ou duplo toque. Botões de cômodo (`comodos`) levam a
-  vistas de cima de cada ambiente.
+**12. Páginas.**
+- A página inicial (`index.html`) tem o nome, o pendente do Solar aceso (só ele: 32 KB,
+  `pendente.glb`) e um link grande por projeto, com dois renders que se trocam no hover.
+  Tocar no pendente apaga a luz e liga o tema escuro.
+- Cada projeto tem a sua página (`solar.html`, `505.html`): a maquete sempre aberta, que
+  se monta sozinha até o render, e embaixo a **galeria de renders** por ambiente, com
+  visor em tela cheia (setas, deslizar, Esc) e "Ver na maquete", que sobe e leva a câmera
+  ao cômodo. Uma maquete por página: o usuário achou "muito pesado" tudo numa página só.
+- As fases são caixas de seleção com "+ incluir" e "− retirar" e uma linha de progresso,
+  mais a dica em letras miúdas.
+- A navegação é livre: girar, deslizar pelo piso, roda na direção do cursor, W A S D e
+  duplo clique ou duplo toque. Botões de cômodo (`comodos`) levam a vistas de cima de cada
+  ambiente.
 - Com a câmera fora do ambiente (ou acima da altura dos olhos) vale o **corte de casa
   de bonecas**: cada trecho de parede entre a câmera e o alvo baixa **inteiro** até um
   rodapé de 30 cm, com o miolo em poché; os do fundo ficam de pé. Nunca pela metade: o
-  usuário pediu "ou ela some completamente, ou ela não some". Junto à parede baixa, o
-  resto some acima de 1,05 m. Espelhos refletem a cena capturada do lugar deles.
+  usuário pediu "ou ela some completamente, ou ela não some". Cada peça tem um modo de
+  corte (`modoDeCorte`): móvel de pé (a TV) fica inteiro, o que pende da parede some com
+  ela. Espelhos refletem a cena capturada do lugar deles, e cada cômodo é fotografado em
+  cubo depois de montado: piso, metais e laca refletem o próprio cômodo.
 - No celular, as fases são uma barra fina por cima da maquete. A maquete só é desenhada
   quando algo muda, as luzes da noite saem do shader de dia e a qualidade baixa sozinha
   se os quadros ficam lentos.
 
 **13. Testes e publicação.**
 - Playwright com SwiftShader, que é lento: esperas longas e viewport menor.
-- Testes do fluxo completo do card, do celular (iPhone 13) e do tema.
+- Testes da página do projeto (montagem, fases, cômodo, galeria e visor), do celular
+  (iPhone 13) e do tema.
 - `npx vite build`, depois `node ferramentas/previa.mjs`, que embute o `.glb` em base64
   porque o servidor de artefatos não serve `.glb`.
 - Publicação com `publish_files` em modo `replace`, listando os arquivos reais de
@@ -195,8 +201,8 @@ sessão em nuvem.
 | `regioes.py <cena> <ref> <regioes.json>` | tabela de RGB, luminância e saturação por região (exemplos: `exemplos/solar-regioes.json`, `exemplos/505-regioes.json`) |
 | `luz.sh <nome> "<js>"` | uma rodada do laço de luz: foto, tabela e comparação (`PROJ=apto505` para outro projeto) |
 | `lote.sh <variantes.json>` (+ `lote.cjs`) | várias variantes de luz numa carga de página só, com a tabela de cada uma |
-| `fluxo_card.cjs [url] [pasta] [projeto]` | teste do card: capa, giro, volta, abrir, montar tudo, render, Esc |
-| `celular_tema.cjs [url] [pasta] [projeto]` | teste no iPhone 13 e do tema escuro pela lâmpada |
+| `fluxo_pagina.cjs [url] [pasta]` | teste da página do projeto: monta sozinha até o render, tirar a 05, cômodo, galeria, visor, Esc, "Ver na maquete" |
+| `celular_tema.cjs [url] [pasta] [página]` | iPhone 13 (maquete e barra das fases cabendo, galeria) e o tema escuro pela lâmpada e pelo globo |
 
 O conversor (`experiencia-3d/ferramentas/converter.py`), as texturas
 (`ferramentas/texturas.py`) e a prévia (`ferramentas/previa.mjs`) ficam no projeto.
@@ -250,7 +256,8 @@ Serve para prever as rodadas de ajuste do próximo projeto.
 - [ ] Etapa 05 calibrada com `regioes.py` (geral e regiões principais a ±10 de luminância
       e saturação).
 - [ ] Objetos de perto revisados um por um.
-- [ ] Capa do card (pose `capa`), fluxo do card, celular e tema testados.
+- [ ] Renders na galeria (`public/renders/<id>/NN-g.jpg` e `-p.jpg`, sem EXIF), página
+      do projeto, celular e tema testados.
 - [ ] README atualizado, build, prévia publicada, commit e push.
 
 **Código por projeto.** O motor comum fica em `src/experiencia.js` (cena, materiais e
@@ -258,8 +265,10 @@ shader, animações, fases, luz, câmera, navegação), e cada projeto é um arq
 `src/projetos/<id>.js` (paleta, acabamentos, texturas, `NOITE`/`DIA`/`SOL`, poses,
 paredes, ordem da montagem e ganchos como `extras`, `luzes`, `preparaPeca`) e
 `ferramentas/projetos/<id>.py` (as peças para o conversor). Para um projeto novo: os dois
-arquivos, um card no `index.html` com `data-projeto="<id>"`, a entrada em `PROJETOS` no
-`src/main.js` e o comando `modelo:<id>` no `package.json`. Copie o arquivo do projeto mais
+arquivos, a página `<id>.html` (copie `505.html`: `data-projeto="<id>"`, carimbo e grupos
+da galeria), um link no `index.html` e na navegação das outras páginas, a entrada em
+`PROJETOS` no `src/projeto.js`, a página em `vite.config.js` e em `ferramentas/previa.mjs`
+e o comando `modelo:<id>` no `package.json`. Copie o arquivo do projeto mais
 parecido (`apto505` para apartamento inteiro com paredes vindas do arquivo, `solar` para um
 ambiente só com paredes feitas em código). Os detalhes estão em
 `referencias/cena-e-animacao.md`.
@@ -292,3 +301,11 @@ ambiente só com paredes feitas em código). Os detalhes estão em
    desfaziam pela metade ao chegar perto do banho). Depois, segmentos de parede que sobem
    ou descem inteiros, pela posição do alvo e com histerese; dentro do cômodo, na altura
    dos olhos, nada é cortado.
+9. **Segunda rodada** ("pesado", "faltam os renders", taco "de Lego, parece borracha",
+   "iluminação 100% diferente", TV cortada, fogão com outra cor, plantas e objetos
+   pequenos malfeitos): uma página por projeto com galeria de renders; taco e madeira
+   procedurais coloridos (veio, anel e tom por régua); reflexo e luz rebatida fotografados
+   em cubo por cômodo (o céu falso caiu de 1,69 para 0,6); LED sob as prateleiras, como no
+   render 9; corte por peça; o friso vermelho do forno era um material auxiliar do
+   SketchUp (vermelho puro a 20%), descartado; plantas simplificadas folha a folha
+   (`ferramentas/folhagem.py`) e mais detalhe nos objetos pequenos.

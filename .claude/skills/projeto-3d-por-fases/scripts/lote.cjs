@@ -19,7 +19,7 @@ const fs = require('fs');
   await page.waitForTimeout(800);
   await page.evaluate((i) => {
     const A = window['__' + i];
-    document.querySelectorAll('.fechar,.dica-girar').forEach((e) => { e.style.visibility = 'hidden'; });
+    document.querySelectorAll('.comodos').forEach((e) => { e.style.visibility = 'hidden'; });
     A.tudo(true); A.render(0); A.poseN(7);
     window.BASE = {};
     for (const [k, v] of Object.entries(A.NOITE)) window.BASE[k] = v?.isColor ? v.clone() : v;
@@ -34,10 +34,11 @@ const fs = require('fs');
         if (A.NOITE[k]?.isColor) A.NOITE[k].set(v); else A.NOITE[k] = v;
       }
       A.camera.position.x += 1e-5;
+      if (A.recaptura) A.recaptura();   // os cômodos são fotografados de novo com a luz nova
     }, [id, mud]);
     await page.waitForTimeout(espera);
     const caixa = await page.evaluate((i) => {
-      const el = document.querySelector(`#${i} .palco`); el.scrollIntoView({ block: 'nearest' });
+      const el = document.querySelector('.palco'); el.scrollIntoView({ block: 'nearest' });
       const r = el.getBoundingClientRect();
       return { x: Math.max(0, r.x), y: Math.max(0, r.y), width: Math.min(r.width, innerWidth), height: Math.min(r.height, innerHeight) };
     }, id);

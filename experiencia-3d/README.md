@@ -1,23 +1,25 @@
-# Página inicial e experiência 3D por projeto
+# Página inicial e páginas dos projetos
 
-Tudo numa página só:
+Três páginas (Vite em modo de várias páginas, `vite.config.js`):
 
-- **Abertura**: o nome "Fernando Siqueira" e, ao lado, o pendente do Solar (o mesmo
-  modelo, globo leitoso e soquete de bronze) pendurado do alto da página. Ele desce com a
-  curva e a duração do pendente na etapa 05 (`outBack`, 1,17 s), acende enquanto pousa
-  e depois balança de leve; o cursor, ao passar pelo globo, dá um empurrão
-  (`src/lampada.js`). Tocar na lâmpada apaga a luz e a página toda passa para o tema
-  escuro (cores em `:root[data-tema="escuro"]` no `src/estilo.css`, fundo da maquete em
-  `FUNDOS` no `src/experiencia.js`); tocar de novo acende. A escolha fica guardada no
-  navegador. Embaixo, a linha de cota com "Arquitetura e interiores" e o texto sobre o
-  trabalho. Os eixos A, B e C com bolhas, a cota e o carimbo dos cards são as
-  referências de prancha de arquitetura.
-- **Projetos em cards**: Solar (dormitório e home office) e Apartamento 505. A capa é a
-  maquete 3D pronta: só gira (não desloca nem aproxima) e, 5 s depois de largada, volta à
-  pose original em ease in-out de 18 quadros (`VOLTA` em `src/experiencia.js`: 18 quadros
-  a 30 por segundo = 0,6 s). "Abrir projeto" faz o card crescer no próprio lugar, sem
-  outra página; a maquete se desfaz e se monta de novo, fase a fase. Esc, "Fechar" ou
-  "Fechar projeto" voltam à capa.
+- **`index.html`, a abertura**: o nome "Fernando Siqueira" e, ao lado, o pendente do Solar
+  (`public/modelos/pendente.glb`, 32 KB, gerado por `ferramentas/pendente.mjs`) pendurado do
+  alto da página. Ele desce com a curva e a duração do pendente na etapa 05 (`outBack`,
+  1,17 s), acende enquanto pousa e depois balança de leve; o cursor, ao passar pelo globo,
+  dá um empurrão (`src/lampada.js`). Tocar na lâmpada apaga a luz e a página toda passa
+  para o tema escuro (cores em `:root[data-tema="escuro"]` no `src/estilo.css`); tocar de
+  novo acende. A escolha fica guardada no navegador e vale nas páginas dos projetos.
+  Embaixo, a linha de cota com "Arquitetura e interiores", o texto sobre o trabalho e um
+  link grande por projeto, com dois renders (o segundo aparece ao passar o mouse) e o
+  carimbo de prancha. A página inicial não carrega maquete nenhuma: fica leve.
+- **`solar.html` e `505.html`, uma página por projeto** (`src/projeto.js`): no alto, o nome
+  do escritório, os dois projetos e um globo pequeno que troca o tema. Depois, a maquete
+  3D, que se monta sozinha ao carregar até o render final (um clique numa fase interrompe
+  e deixa combinar). Embaixo, a **galeria de renders** por ambiente: cada miniatura abre
+  ampliada num visor (setas, teclado, deslizar o dedo, Esc ou clique fora fecha) e "Ver na
+  maquete" sobe até a maquete e leva a câmera ao cômodo daquele grupo (`src/galeria.js`).
+  Os renders são do escritório, regravados sem metadados: `public/renders/<projeto>/NN-g.jpg`
+  (1920 px) e `NN-p.jpg` (800 px, miniatura).
 
 As fases ficam numa lista de caixas de seleção, com a dica em letras miúdas: marcada =
 a fase entra no projeto; ao passar o mouse aparece "+ incluir" ou "− retirar", e uma
@@ -30,7 +32,7 @@ nome da última fase incluída e "Montar tudo" / "Recomeçar".
 Em 07, a câmera para no ângulo exato do render final e a imagem do Lumion aparece por
 cima: `solar-24` no Solar, `505-05` (sala e cozinha vistas do hall) no 505.
 
-Navegação com o card aberto:
+Navegação na maquete:
 
 - **Cômodos**: botões no alto da maquete (`comodos` em cada projeto) levam a vistas de
   cima de cada ambiente; "Planta" é a planta baixa, vista de cima com o corte.
@@ -56,14 +58,17 @@ Navegação com o card aberto:
   montando sem tirar a câmera dele; "07 Resultado", "Montar tudo" e "Recomeçar" voltam
   aos enquadramentos.
 
-Na capa, a roda e as setas rolam a página normalmente.
+A roda do mouse só aproxima com o cursor sobre a maquete; fora dela, rola a página.
 
 ## Onde fica cada coisa
 
 | Arquivo | O que tem |
 |---|---|
-| `index.html` | abertura, texto e um `<article class="cartao" data-projeto="...">` por projeto |
-| `src/main.js` | carrega as texturas uma vez e cria uma experiência por card, quando o card chega perto da tela |
+| `index.html` | abertura, texto e um link por projeto |
+| `solar.html`, `505.html` | a página de cada projeto: maquete (`article.cartao[data-projeto]`), galeria e visor |
+| `src/main.js` | a página inicial: só a lâmpada da abertura |
+| `src/projeto.js` | a página do projeto: carrega o arquivo do projeto, as texturas, a maquete, a galeria e o botão de tema |
+| `src/galeria.js` | galeria de renders e visor |
 | `src/experiencia.js` | o que é comum a todos: cena, materiais e shader, animações, fases, luz, câmera, navegação |
 | `src/projetos/solar.js`, `src/projetos/apto505.js` | os dados de cada projeto: paleta, acabamentos, texturas, luz (`NOITE`, `DIA`, `SOL`), poses, paredes, ordem da montagem e ganchos próprios |
 | `ferramentas/converter.py` | `.dae` do SketchUp → `.glb` com uma peça por nó e um papel por material |
@@ -71,9 +76,11 @@ Na capa, a roda e as setas rolam a página normalmente.
 | `ferramentas/texturas.py` | texturas procedurais |
 | `ferramentas/previa.mjs` | prévia num arquivo só, para o servidor de artefatos |
 
-Para um projeto novo: um `src/projetos/<id>.js`, um `ferramentas/projetos/<id>.py`, um
-card no `index.html` com `data-projeto="<id>"`, a entrada em `PROJETOS` no `src/main.js`
-e o comando `modelo:<id>` no `package.json`. O processo completo, etapa por etapa, está
+Para um projeto novo: um `src/projetos/<id>.js`, um `ferramentas/projetos/<id>.py`, uma
+página (copie `505.html`, com `data-projeto="<id>"` e os renders), a entrada em
+`vite.config.js`, em `PROJETOS` no `src/projeto.js` e na `ferramentas/previa.mjs`, o link
+no `index.html` e na barra do alto das outras páginas, e o comando `modelo:<id>` no
+`package.json`. O processo completo, etapa por etapa, está
 na skill `.claude/skills/projeto-3d-por-fases/`.
 
 ## Rodar
@@ -109,9 +116,11 @@ chuveiro, cuba, acessórios do banho, espelhos, roupas, criado-mudo, gaveteiro.
 
 Opções por peça (`ferramentas/projetos/__init__.py`): `target` (limite da peça),
 `alvos` (limite por papel), `mat_filter`, `caminho` (subnós), `tri` (triângulos por
-posição, usado para dividir as paredes), `partes`, `agrupa` (junta vértices em grade; no
-505 só a palha do pendente e as plantas, `AGRUPA_PECAS`). `SO=vaso,roupas` converte só
-essas peças, para testar limites sem esperar o resto. Regras que já custaram tempo:
+posição, usado para dividir as paredes), `partes`, `agrupa` (`True` junta vértices em
+grade, no 505 só na palha do pendente, `AGRUPA_PECAS`; `'folhas'` simplifica folha a
+folha, nas plantas, `FOLHAGEM`) e `folhas` (os papéis que passam pela folhagem; por
+padrão, os de `alvos`). `SO=vaso,roupas` converte só essas peças, para testar limites sem
+esperar o resto. Regras que já custaram tempo:
 
 - O SketchUp deixa costuras de décimos de milímetro entre as partes de um objeto. Antes
   de simplificar, o conversor solda os vértices a 1 mm; sem isso a simplificação trava (a
@@ -139,6 +148,16 @@ essas peças, para testar limites sem esperar o resto. Regras que já custaram t
   ser simplificado.
 - Objetos comprados (plantas, frutas, esculturas) têm cor fixa com o papel
   `cor:#rrggbb`.
+- **Plantas** (`ferramentas/folhagem.py`): a planta é separada em partes conectadas (cada
+  folha, cada folíolo). Parte que ficaria com até 4 triângulos vira um losango de mesma
+  área nos eixos dela; as maiores são simplificadas uma a uma (e, se a simplificação
+  travar na borda da folha, juntadas em grade só dentro da folha). Se ainda passar do
+  limite, folhas pequenas saem ao acaso e as que ficam crescem um pouco. Vaso, terra e
+  caule seguem a simplificação normal. A simplificação comum de antes encolhia as folhas
+  até virarem fiapos ou bolhas. O "bonsai" do quarto do 505 é um cacto: os espinhos (48
+  mil triângulos) saem, porque reduzidos viravam confete.
+- O material auxiliar `__auto_` do SketchUp (vermelho puro, 20% de opacidade) sai em todo
+  o 505 (`GERAL`): uma face dele, no mesmo plano do forno, deixava a moldura vermelha.
 - A fruteira do 505 era um cesto de arame com 191 mil triângulos, que a simplificação
   transformava numa mancha. O cesto sai do arquivo (`mapa={'Material__7': None}`) e é
   refeito em código com as medidas do original (`criaFruteira`, cerca de 400
@@ -181,15 +200,30 @@ parede visível está baixa no corte. A etapa 05 leva cada projeto à luz do seu
 enquadramento:
 
 - Solar: fim de tarde do render 24, LED rente ao ripado, letreiro e pendente.
-- 505: render 5 com luminância 80 contra 80 e saturação 97 contra 100; fita de LED,
-  pendente de palha, pendente do hall, quatro spots embutidos (`SPOTS`, com facho para
-  baixo) e luminária; a cortina tem o tom quente do render (`cortina.tom`).
+- 505: render 5 com luminância 83 contra 79 e saturação 98 contra 94; fitas de LED embaixo
+  das prateleiras da cozinha, pendente de palha, pendente do hall, quatro spots embutidos
+  (`SPOTS`, com facho para baixo) e luminária; a cortina tem o tom quente do render
+  (`cortina.tom`).
+
+**Luz de cada cômodo** (`ambientes` em cada projeto: nome e caixa de cada cômodo). Quando
+a montagem para de mudar, cada cômodo é fotografado por uma câmera cúbica no meio dele
+(256 px, uma por quadro). A foto serve de reflexo, projetado na caixa do cômodo (o piso
+encerado reflete o móvel certo, no lugar certo), e de luz rebatida difusa: as cores do
+cômodo tingem o que está nele, como no Lumion. A intensidade é `capturado` em `DIA` e
+`NOITE`. Antes da primeira foto vale o ambiente neutro da cena. Peças que atravessam
+cômodos (o piso de madeira do 505, `divididas`) são copiadas uma vez por cômodo e cada
+cópia só desenha o trecho mais perto do seu cômodo (`DIVIDE` no shader); assim o piso da
+cozinha não reflete a sala.
+
+O taco é espinha de peixe com réguas de 64 cm, contraste forte e verniz (rugosidade
+0,22): o veio e as juntas aparecem, e o piso reflete a luz como madeira encerada. As
+madeiras coloridas usam a textura em RGB, com o contraste dobrado.
 
 A cortina é um voil translúcido: de frente deixa ver a janela clara, nas dobras fica
 mais denso. Vidro e tela são transparentes.
 
 Espelhos (papel `espelho`): cada um reflete a cena capturada do lugar dele, num cubemap
-refeito quando a montagem para de mudar (com o card aberto e a etapa 06 inteira). A
+refeito quando a montagem para de mudar (com a etapa 06 inteira). A
 captura vê o cômodo sem corte, com paredes e teto. O reflexo é projetado na caixa do
 cômodo, achada por raios até as paredes, para acompanhar o ponto de vista. Antes da
 primeira captura, o espelho reflete o ambiente neutro da cena.
@@ -207,17 +241,20 @@ Ajustes do motor que valem para todo projeto:
 
 Desempenho (pensado para o celular):
 
-- A maquete só é desenhada quando algo muda, também com o card aberto. Parada, não gasta
-  nada.
+- A maquete só é desenhada quando algo muda. Parada, não gasta nada.
 - As luzes da etapa 05 (spots, pendentes, LED, preenchimento) ficam fora do shader
   enquanto é dia. Ligam e desligam todas juntas, para cada shader ter só duas versões, e
   as duas são compiladas no carregamento.
-- No celular: resolução até 1,5×, oclusão ambiente em meia resolução, sombra do sol em
-  1024 px e espelhos capturados em 128 px.
+- No celular: resolução até 1,5×, oclusão ambiente em meia resolução e sombra do sol em
+  1024 px.
+- As fotos dos cômodos e dos espelhos (256 px, o tamanho do ambiente neutro, para o
+  shader não recompilar) só são tiradas quando a montagem muda, uma por quadro e nunca
+  durante um voo da câmera.
 - Qualidade adaptável: se os quadros seguidos ficam lentos (mediana acima de 30 ms), a
   qualidade baixa um degrau, sem voltar: primeiro a resolução, depois a oclusão
   ambiente, depois resolução 1. Com `?debug` a qualidade não muda.
-- Cada card só carrega a maquete quando chega perto da tela (o primeiro, logo de início).
+- Cada página carrega só a sua maquete; a página inicial, só o pendente. Os renders da
+  galeria carregam quando chegam perto da tela, e o grande só quando a foto é aberta.
 
 O meshopt grava as posições comprimidas com a escala no nó; ao carregar, a geometria
 volta para metros (`emMetros` em `src/experiencia.js`), porque as texturas e as máscaras
@@ -231,15 +268,18 @@ Em `src/projetos/<projeto>.js`:
 - Texturas por papel: `TEXTURA`.
 - Luz do dia: `DIA`, `SOL`, `janelas`, `cortina`.
 - Luz da etapa 05 em diante (cor, LED, janela, céu, pendentes, spots): `NOITE`.
-- Câmeras de cada etapa e da capa do card: `poses` (com `perto` opcional).
+- Câmeras de cada etapa: `poses` (com `perto` opcional).
+- Cômodos (luz rebatida e reflexo): `ambientes`; peças cortadas por cômodo: `divididas`.
 - Atalhos de vista: `comodos` (nome e pose).
 - Corte de casa de bonecas: `corte` (opcional; padrão em `CORTE` no `src/experiencia.js`).
 - Ordem e ritmo das animações: `organiza()` / `ORDEM` e `duracao`.
 
 Em `src/experiencia.js`: volta da capa (`VOLTA`) e fundo dos temas (`FUNDOS`). Em
 `src/lampada.js`: tamanho, balanço e tempo para acender da lâmpada da abertura
-(`TAMANHO`, `PERIODO`, `ACENDE`). Texto da abertura e dados dos cards: `index.html`.
+(`TAMANHO`, `PERIODO`, `ACENDE`). Texto da abertura e links dos projetos: `index.html`;
+carimbo, fases e galeria de cada projeto: `solar.html` e `505.html`.
 
-`?debug` na URL expõe `window.__solar`, `window.__apto505` (e `window.__lampada`) para
-calibrar câmeras e luz (`poseN(n)`, `comodo(i)`, `tudo()`, `ate(c)`, `render(op)`);
-`?aberto=<id>` abre o card daquele projeto ao carregar.
+`?debug` na URL (por exemplo `505.html?debug`) começa com a maquete montada, não baixa a
+qualidade e expõe `window.__solar`, `window.__apto505` (e `window.__lampada` na página
+inicial) para calibrar câmeras e luz (`poseN(n)`, `comodo(i)`, `tudo()`, `ate(c)`,
+`render(op)`). Depois de mudar a luz por ali, `recaptura()` fotografa os cômodos de novo.

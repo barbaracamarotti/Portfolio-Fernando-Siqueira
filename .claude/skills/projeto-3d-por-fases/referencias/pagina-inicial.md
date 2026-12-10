@@ -1,15 +1,19 @@
-# 12. Navegação, página inicial, card e tema
+# 12. Navegação, página inicial, páginas dos projetos e tema
 
-Tudo fica numa página só (`index.html`): a abertura com o nome e o pendente, o texto, e os
-projetos em cards que abrem no próprio lugar.
+Até a segunda rodada do 505, tudo ficava numa página só, com os projetos em cards que
+abriam no lugar. O usuário achou "muito pesado" e sentiu falta dos renders. Hoje:
+- `index.html`: a abertura com o nome e o pendente do Solar (só ele, `pendente.glb`, 32 KB,
+  gerado por `ferramentas/pendente.mjs`), o texto e um link grande por projeto;
+- uma página por projeto (`solar.html`, `505.html`, entradas no `vite.config.js`): a
+  maquete sempre aberta e, embaixo, a galeria de renders.
 
 ## Identidade
 
 - Minimalista editorial, com referências de prancha de arquitetura:
   - eixos A, B e C com bolhas (`.eixos`);
   - linha de cota com "Arquitetura e interiores" (`.cota`);
-  - carimbo no pé de cada card (`.carimbo`), com nome, programa, medidas e o botão "Abrir
-    projeto".
+  - carimbo (`.carimbo`) no pé de cada link da página inicial e no alto da maquete, com
+    número, nome, programa, medidas e "Renders ↓".
 - Tinta `#1e1c1d`, papel `#ebe6e1`, destaque terracota `#b0643c`. Georgia (serifada) com sem
   serifa, como no site original.
 - Texto sobre o trabalho: duas ou três linhas. **Não invente fatos.** Baseie o texto no que
@@ -22,8 +26,8 @@ projetos em cards que abrem no próprio lugar.
 - O globo fica na altura das maiúsculas de "Siqueira". `setViewOffset` recorta a câmera para
   o canvas e `TAMANHO = 0.62` é a proporção em relação ao corpo do nome.
 - Desce com a mesma curva da fase 05 (`outBack`, `DESCIDA = 0,45 × 2,6 s`) e acende em
-  `ACENDE = 0,8 s`. Desce só depois do primeiro quadro da maquete do card (ou em até 4 s),
-  para não disputar a GPU.
+  `ACENDE = 0,8 s`. Desce 350 ms depois de o pendente carregar (a página inicial não
+  tem outra maquete disputando a GPU).
 - O brilho é um shader próprio, com núcleo curto, halo longo e ruído de meio tom
   (`materialBrilho`). Sem o ruído, o degradê fazia anéis no papel.
 - O globo leitoso é mais claro no meio e denso nas bordas. A cúpula preta do teto foi
@@ -44,43 +48,36 @@ projetos em cards que abrem no próprio lugar.
 - Tema escuro: variáveis em `:root[data-tema="escuro"]` no CSS, e a luz da lâmpada apagada
   escurece a cena dela (`nivel`).
 
-## Card do projeto
+## Página inicial: links dos projetos
 
-Estrutura: `article.cartao[data-aberto]` contém:
-- `nav.etapas[inert]` com `#contagem`, `.dica` e os botões `.fase[data-cat]`;
-- `.palco` com `canvas#cena`, `img#render-final`, `#carregando`, `#dica-girar` e `#fechar`;
-- `footer.carimbo` com `#abrir`.
+`a.projeto-card` com `.capa` (dois renders: o segundo, `.capa-2`, aparece no hover, com um
+leve zoom) e o carimbo com "Ver projeto →". O primeiro ocupa 7/12 à esquerda, o segundo
+desce 3,5rem e vai para a direita, como numa prancha.
 
-### Capa (card fechado)
+## Página do projeto (`src/projeto.js`)
 
-- A capa é a maquete **pronta** (fases 1 a 6, sem o render), na pose `capa`, vista de fora em
-  3/4, com fov 30.
-- **Só gira** (`modoControles`): sem deslocar e sem zoom. A inclinação fica entre 0,08π e
-  0,49π. A roda e as setas rolam a página.
-- **Volta**: 5 s depois de soltar (`controls 'end'`), volta à pose em ease in-out de
-  **18 quadros contados a 30 qps** (`VOLTA = { espera: 5000, quadros: 18, qps: 30 }`, ou
-  seja, 0,6 s em qualquer tela). Vai pelo caminho mais curto em volta da maquete
-  (interpolação esférica).
-  - Antes de começar, zere a inércia: `enableDamping = false; update(); enableDamping =
-    true`. Sem isso, a volta terminava fora da pose.
-- Fora da tela, não desenha (`IntersectionObserver`). No primeiro quadro, o fade das
-  paredes é aplicado direto; sem isso a capa ficava pela metade.
-- `compileAsync` antes do primeiro quadro.
+Estrutura (gerada igual para os dois projetos; para um novo, copie `505.html`):
+- `header.topo`: nome (link para a capa), "01 Solar / 02 Apartamento 505" com
+  `aria-current` e o globo `.luz` do tema;
+- `article.cartao#maquete[data-projeto]`: `header.carimbo` e `.cartao-corpo` com
+  `nav.etapas` (fases) e `.palco` (`canvas.cena`, `img.render-final`, `.carregando`);
+- `div.galeria#renders`: um `section.grupo` por ambiente (título, contagem e o botão
+  "Ver na maquete", com `data-comodo` igual ao nome do cômodo em `comodos`), cada foto um
+  `a.foto` para o JPG grande (`NN-g.jpg`, 1920 px) com a miniatura (`NN-p.jpg`, 800 px)
+  em `srcset` e `loading="lazy"`; a planta (`.planta`) aparece inteira;
+- `nav.proximo` para o outro projeto e `dialog.visor`.
 
-### Card aberto
+`projeto.js` carrega só o arquivo do projeto da página (`import()` dinâmico), as texturas
+dele e a maquete, e liga a galeria (`src/galeria.js`): o visor mostra a miniatura na hora e
+troca pela grande, conta "05 / 15", anda com as setas, o teclado e o deslizar, fecha no
+Esc ou clicando fora, e carrega as vizinhas antes. "Ver na maquete" sobe até a maquete e
+leva a câmera ao cômodo.
 
-- "Abrir projeto" faz o card crescer **no lugar**:
-  - transição de `grid-template-columns` e `height` (de 7/12 da largura para 100%, altura
-    `max(30rem, 100svh − 7,6rem)`), com o painel das fases com 22rem;
-  - `scrollIntoView` para o topo do card;
-  - a classe `.abrindo` no `body` (`padding-bottom: 100svh` nos projetos, por 1,3 s) dá folga
-    embaixo enquanto o card ainda é baixo, para a rolagem chegar.
-- Ao abrir, uma demonstração: a maquete se desfaz e se monta fase a fase ("Montar tudo"). Um
-  clique numa fase interrompe e deixa combinar.
-- Fechar (Esc, "×" ou "Fechar projeto"):
-  - volta à capa, com a maquete pronta;
-  - o foco vai para `#abrir`;
-  - o teclado só anda na maquete com o card aberto e o cursor ou o foco sobre ela.
+Os renders da galeria são do escritório (podem ir para o repositório), regravados sem
+metadados (PIL, JPEG progressivo); a planta é recortada no desenho.
+
+A maquete se monta sozinha ao carregar (a demonstração, `inicia()`); um clique numa fase
+interrompe e deixa combinar. Com `?debug`, começa montada.
 
 ### Fases
 
@@ -98,14 +95,14 @@ O pedido do usuário: deixar claro que dá para escolher o que entra. Ficou assi
   tudo" / "Recomeçar". Pedido do usuário: "a tela fica metade coberta pelos checklists".
   Antes eram duas colunas abaixo da maquete, com 17,5rem: metade da tela.
 
-## Navegação livre (card aberto)
+## Navegação livre
 
 Pedidos do usuário: "parece que está preso num eixo fixo, só consigo rodar em volta" e,
 depois, "difícil de chegar até o cômodo ou visão desejada".
 
 **Cômodos**: botões no alto da maquete (`comodos` no projeto: nome e pose), criados pelo
 `experiencia.js`. São vistas de cima e de fora, com o corte de casa de bonecas; "Planta"
-é a vista de cima. No celular, a fileira rola na horizontal e o "Fechar" vira só o ×.
+é a vista de cima. No celular, a fileira rola na horizontal.
 Depois que o visitante pega a câmera ou escolhe um cômodo (`cameraDoVisitante`), as
 fases seguem se montando sem tirar a câmera dele, e o "Montar tudo" não termina voando
 para o render. "07", "Montar tudo" e "Recomeçar" devolvem os enquadramentos.
@@ -129,7 +126,6 @@ para o render. "07", "Montar tudo" e "Recomeçar" devolvem os enquadramentos.
 - `prefers-reduced-motion`:
   - voos de câmera instantâneos;
   - fases montando cerca de 20× mais rápido;
-  - volta da capa direta;
   - lâmpada já pousada e acesa, sem balanço.
-- Botões com `aria-pressed`, `aria-expanded` e `aria-label` em português. O painel fica
-  `inert` com o card fechado.
+- Botões com `aria-pressed` e `aria-label` em português; o visor é um `dialog` (o foco volta
+  para a foto ao fechar).

@@ -64,8 +64,11 @@ const TEXTURA = {
 // luz da etapa 05 em diante, calibrada no render solar-24: fim de tarde, luz quente
 // (~3000 K) dos LEDs e do pendente; o sol baixa e quase não marca mais o quarto
 const NOITE = {
-  ceu: 0.42, corCeu: new THREE.Color('#ffcf9e'), corChao: new THREE.Color('#c09070'),
-  ambiente: 0.15,                      // reflexos do ambiente (neutros): pouco, senão empalidece
+  // com o quarto fotografado em cubo (capturado), a luz rebatida já vem quente das paredes e
+  // da madeira: o céu fica neutro e fraco (geral do render 24: luminância −1)
+  ceu: 0.3, corCeu: new THREE.Color('#f4e6d8'), corChao: new THREE.Color('#d8c8b8'),
+  ambiente: 0.15,                      // reflexos do ambiente neutro, antes da primeira foto
+  capturado: 0.35,
   sol: 0.5, corSol: new THREE.Color('#ffbf80'),
   // a luz principal vem do lado da janela, atrás da câmera do render, como no Lumion (janela + frente)
   janela: 1.3, corJanela: new THREE.Color('#ffd2a2'),
@@ -80,7 +83,7 @@ const NOITE = {
 // luz do dia (fases 01 a 04): dia claro pela cortina
 const DIA = {
   ceu: 0.42, corCeu: new THREE.Color('#fbf6f0'), corChao: new THREE.Color('#cdbfb1'),
-  ambiente: 0.3, sol: 5.5, janela: 1.8, rebate: 0.4, cortina: 0.6,
+  ambiente: 0.3, capturado: 0.5, sol: 5.5, janela: 1.8, rebate: 0.4, cortina: 0.6,
   corJanela: new THREE.Color('#f6f1ea'), corGeral: new THREE.Color('#fff0e2'),
 };
 // o sol entra pela janela (parede de Z negativo), atravessa o voil e desenha a mancha

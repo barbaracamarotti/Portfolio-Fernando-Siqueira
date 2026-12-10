@@ -58,6 +58,12 @@ export function criaExperiencia(cartao, P, { mapas = {}, mapasProntos = Promise.
   const uSegFaixa = { value: Array.from({ length: N_SEG }, () => new THREE.Vector4()) };
   const uSegH = { value: Array.from({ length: N_SEG }, () => new THREE.Vector3(1e3, 1e3, 1e3)) };
   const uNSeg = { value: 0 };
+  // cômodos (P.ambientes): caixas para a peça que passa por vários (o piso), dividida em uma
+  // cópia por cômodo; cada cópia só desenha a parte mais perto do próprio cômodo
+  const N_AMB = 8;
+  const uAmbMin = { value: Array.from({ length: N_AMB }, () => new THREE.Vector3()) };
+  const uAmbMax = { value: Array.from({ length: N_AMB }, () => new THREE.Vector3()) };
+  const uNAmb = { value: 0 };
   // poché: o miolo das paredes cortadas (as faces de trás, vistas por dentro) num tom chapado
   const uPoche = { value: new THREE.Color(P.corte?.poche ?? '#3b322c') };
   // a onda de cor da etapa 03 atravessa a maquete nesta direção (em metros)
@@ -121,6 +127,7 @@ export function criaExperiencia(cartao, P, { mapas = {}, mapasProntos = Promise.
       uOnda,
       uFade: { value: 1 },
       uSegCaixa, uSegFaixa, uSegH, uNSeg, uPoche,
+      uAmbMin, uAmbMax, uNAmb, uMeuAmb: { value: 0 },
       uModo: { value: 0 },
       uRevela: { value: 1 },
       uEixo: { value: new THREE.Vector3(1, 0, 0) },
@@ -195,6 +202,9 @@ uniform vec3 uCor2;
 uniform float uLuzCortina;
 #endif
 uniform float uCaixa; uniform vec3 uCaixaMin; uniform vec3 uCaixaMax; uniform vec3 uCuboPos;
+#ifdef DIVIDE
+uniform vec3 uAmbMin[${N_AMB}]; uniform vec3 uAmbMax[${N_AMB}]; uniform int uNAmb; uniform int uMeuAmb;
+#endif
 float bayer4(vec2 p) {
   ivec2 q = ivec2(mod(p, 4.0));
   int i = q.x + q.y * 4;
@@ -203,6 +213,20 @@ float bayer4(vec2 p) {
 }`)
         .replace('vec4 diffuseColor = vec4( diffuse, opacity );', `
   if (uFade < 0.999 && bayer4(gl_FragCoord.xy) > uFade) discard;
+#ifdef DIVIDE
+  {
+    // fica só a parte cujo cômodo mais próximo é o desta cópia (no empate, o de menor índice)
+    float melhor = 1e9;
+    int qual = 0;
+    for (int i = 0; i < ${N_AMB}; i++) {
+      if (i >= uNAmb) break;
+      vec2 d = max(max(uAmbMin[i].xz - vMundo.xz, vMundo.xz - uAmbMax[i].xz), 0.0);
+      float dd = dot(d, d);
+      if (dd < melhor - 1e-7) { melhor = dd; qual = i; }
+    }
+    if (qual != uMeuAmb) discard;
+  }
+#endif
 #ifndef SEM_CORTE
   if (uNSeg > 0) {
     float hCorte = 1e3;
@@ -517,6 +541,8 @@ float bayer4(vec2 p) {
     },
     mats: [],
   }));
+  uNAmb.value = Math.min(N_AMB, ambientes.length);
+  ambientes.slice(0, N_AMB).forEach((a, i) => { uAmbMin.value[i].copy(a.caixa.min); uAmbMax.value[i].copy(a.caixa.max); });
   // a peça fica no cômodo que contém o centro dela (ou no mais próximo)
   function ambienteDe(centro) {
     let melhor = null, dist = Infinity;
@@ -568,9 +594,19 @@ float bayer4(vec2 p) {
       if (modo === 'parede') o.material.defines = { ...o.material.defines, CORTE_PAREDE: '' };
       else if (modo !== 'baixa') o.material.defines = { ...o.material.defines, SEM_CORTE: '' };
     });
-    // o reflexo e a luz rebatida vêm do cômodo da peça (uniforms compartilhados pelo cômodo)
+    // o reflexo e a luz rebatida vêm do cômodo da peça (uniforms compartilhados pelo cômodo);
+    // a cópia de uma peça dividida, do cômodo dela
     const ambiente = ambienteDe(centro);
-    if (ambiente) for (const m of mats) { Object.assign(m.userData.u, ambiente.u); ambiente.mats.push(m); }
+    obj.traverse((o) => {
+      if (!o.isMesh) return;
+      const i = o.userData.ambIdx;
+      const a = i !== undefined ? ambientes[i] : ambiente;
+      if (i !== undefined) {
+        o.material.defines = { ...o.material.defines, DIVIDE: '' };
+        o.material.userData.u.uMeuAmb.value = i;
+      }
+      if (a && !a.mats.includes(o.material)) { Object.assign(o.material.userData.u, a.u); a.mats.push(o.material); }
+    });
     const p = {
       nome: extras.nome || obj.name, cat: extras.cat, anim: extras.anim, parede: extras.parede || null, modo, seg,
       ambiente,
@@ -1372,6 +1408,22 @@ float bayer4(vec2 p) {
     const nos = [...gltf.scene.children];
     for (const obj of nos) {
       const ex = obj.userData || {};
+      // peça que passa por vários cômodos (o piso): uma cópia por cômodo, para cada parte
+      // refletir o próprio cômodo
+      if (P.divididas?.includes(obj.name) && ambientes.length > 1) {
+        const malhas = [];
+        obj.traverse((o) => { if (o.isMesh) malhas.push(o); });
+        for (const o of malhas) {
+          o.userData.ambIdx = 0;
+          for (let i = 1; i < Math.min(N_AMB, ambientes.length); i++) {
+            const c = o.clone();
+            c.userData = { ...o.userData, ambIdx: i };
+            // o nó da peça pode ser a própria malha: a cópia vira filha dela, sem repetir a posição
+            if (o === obj) { c.position.set(0, 0, 0); c.quaternion.identity(); c.scale.set(1, 1, 1); obj.add(c); }
+            else o.parent.add(c);
+          }
+        }
+      }
       // o material do glTF traz o papel no nome; o shader é criado aqui
       obj.traverse((o) => { if (o.isMesh) o.material = material(o.material.name || 'branco', !!ex.suave); });
       if (P.preparaPeca) P.preparaPeca(obj, ex, ctx);

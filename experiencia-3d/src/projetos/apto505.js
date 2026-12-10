@@ -14,11 +14,11 @@ const APTO = { xMin: -3.5, xMax: 3.5, zSala: -1.725, zQuarto: -2.275, zMax: 2.27
 const PALETA = {
   base: '#e4ded6', laca: '#efeae3', branco: '#f3f1ed',
   parede: '#fbf4ec', teto: '#f2ece4', bordo_parede: '#6a120b', bordo: '#6e0f08', verde: '#57552f',
-  piso: '#8f5a34', pastilha: '#ece8e1', zellige: '#2f5b3d', granito: '#efe9e1', terrazzo: '#e8e2d9',
+  piso: '#6b3a1f', pastilha: '#ece8e1', zellige: '#2f5b3d', granito: '#efe9e1', terrazzo: '#e8e2d9',
   madeira: '#9a5b2e', porta: '#efebe5', esquadria: '#f2f1ee', vidro: '#d6dfe2', canelado: '#efe3d2',
   espelho: '#e6e3de', dourado: '#c8955a', cobre: '#b8734e', inox: '#c9c9c7', cromo: '#d2d2cf',
   preto: '#262423', vidro_escuro: '#141416', eletro: '#1e1e20', eletro_cinza: '#3b3b3d', louca: '#f4f2ee',
-  sofa: '#4f4520', veludo: '#a51f18', cortina: '#e3d3bf', tapete: '#7c1a12', couro: '#5b3b29',
+  sofa: '#473e1d', veludo: '#a51f18', cortina: '#e3d3bf', tapete: '#701610', couro: '#5b3b29',
   lencol: '#55603a', travesseiro: '#ede8df', colchao: '#f0ece5',
   palha: '#c99a5e', lampada: '#fff4e2', spot: '#fff6ea', quadro: '#ffffff', led: '#fff1dc',
 };
@@ -27,8 +27,10 @@ const ACABAMENTO = {
   dourado: { metalness: 1, roughness: 0.3 }, cobre: { metalness: 1, roughness: 0.32 },
   // espelho: reflete a cena capturada do lugar do espelho (experiencia.js, espelhos)
   espelho: { metalness: 1, roughness: 0.035, envMapIntensity: 1 }, vidro: { roughness: 0.05 }, canelado: { roughness: 0.15 },
-  preto: { roughness: 0.45 }, vidro_escuro: { roughness: 0.08, metalness: 0.4 }, eletro: { roughness: 0.3, metalness: 0.3 }, eletro_cinza: { roughness: 0.4, metalness: 0.5 },
-  laca: { roughness: 0.5 }, bordo: { roughness: 0.45 }, madeira: { roughness: 0.55 }, piso: { roughness: 0.42 },
+  preto: { roughness: 0.45 }, vidro_escuro: { roughness: 0.08, metalness: 0.4 }, eletro: { roughness: 0.3, metalness: 0.3, envMapIntensity: 0.45 }, eletro_cinza: { roughness: 0.4, metalness: 0.5 },
+  laca: { roughness: 0.5 }, bordo: { roughness: 0.45 }, madeira: { roughness: 0.55 },
+  // taco envernizado: brilho de verniz, reflete o cômodo (render 5)
+  piso: { roughness: 0.22 },
   zellige: { roughness: 0.18 }, granito: { roughness: 0.3 }, terrazzo: { roughness: 0.45 }, louca: { roughness: 0.2 },
   pastilha: { roughness: 0.4 }, porta: { roughness: 0.5 }, esquadria: { roughness: 0.4 },
   sofa: { roughness: 1 }, veludo: { roughness: 0.9 }, cortina: { roughness: 0.95 }, tapete: { roughness: 1 },
@@ -64,23 +66,25 @@ const TEXTURA = {
 // luz da etapa 05 em diante (render 05): fim de tarde, sol baixo e alaranjado pela cortina,
 // LED sob os armários da cozinha, spots e o pendente de palha
 const NOITE = {
-  // calibrado contra o render 5 com regioes.py (geral: luminância +1, saturação -2)
-  ceu: 1.69, corCeu: new THREE.Color('#a07858'), corChao: new THREE.Color('#ffa060'),
+  // calibrado contra o render 5 com regioes.py. A luz rebatida de verdade vem dos cômodos
+  // fotografados em cubo (capturado); o céu é só o preenchimento que falta
+  ceu: 0.6, corCeu: new THREE.Color('#a07858'), corChao: new THREE.Color('#ffa060'),
   // pouco reflexo do ambiente neutro: senão o bordô e o oliva desbotam
   ambiente: 0.065,
+  capturado: 0.6,
   sol: 2.86, corSol: new THREE.Color('#ffb066'),
   janela: 2.08, corJanela: new THREE.Color('#ffc890'),
-  rebate: 0.39,
+  rebate: 0.2,
   frente: 0.26, corFrente: new THREE.Color('#ffb878'),
-  geral: 0.52, corGeral: new THREE.Color('#ffb070'),
-  led: 18.2, ledBrilho: 8,
+  geral: 0.25, corGeral: new THREE.Color('#ffb070'),
+  led: 10, ledBrilho: 8,
   // o pendente do hall fica perto da câmera do render: é ele que acende o pilar e a parede branca
-  pendente: 3.9, hall: 6.5, corHall: new THREE.Color('#ffdcb4'), spots: 1.2, luminaria: 0.455, facho: 3.5, corFacho: new THREE.Color('#ffd2a0'),
+  pendente: 3.9, hall: 7.5, corHall: new THREE.Color('#ffe6cc'), spots: 1.2, luminaria: 0.455, facho: 3.5, corFacho: new THREE.Color('#ffd2a0'),
   cortina: 0.22,
 };
 const DIA = {
   ceu: 0.45, corCeu: new THREE.Color('#fbf6f0'), corChao: new THREE.Color('#cdbfb1'),
-  ambiente: 0.32, sol: 5.0, janela: 1.6, rebate: 0.45, cortina: 0.6,
+  ambiente: 0.32, capturado: 0.6, sol: 5.0, janela: 1.6, rebate: 0.45, cortina: 0.6,
   corJanela: new THREE.Color('#f6f1ea'), corGeral: new THREE.Color('#fff0e2'),
 };
 // o sol entra pelas janelas da sala (fachada de Z negativo) e risca a cortina, a mesa e o piso
@@ -93,10 +97,11 @@ const SOL = {
   mapa: 2048,
 };
 
-// fitas de LED sob os armários de cima da cozinha (feitas no Lumion; recriadas aqui)
+// fitas de LED sob as prateleiras de madeira da cozinha, rentes à parede: lavam o verde de
+// dourado, de cima para baixo (renders 5 e 9). Feitas no Lumion; recriadas aqui
 const LEDS = [
-  { a: [0.96, 1.585, 1.70], b: [2.88, 1.585, 1.70], alvo: [1.9, 0.9, 2.1], up: [0, 0, 1] },
-  { a: [2.93, 1.585, 1.64], b: [2.93, 1.585, 0.82], alvo: [3.4, 0.9, 1.2], up: [1, 0, 0] },
+  { a: [0.95, 1.355, 2.2], b: [2.79, 1.355, 2.2], alvo: [1.87, 0.6, 2.32], up: [0, 0, 1] },
+  { a: [3.42, 1.355, 0.80], b: [3.42, 1.355, 1.94], alvo: [3.54, 0.6, 1.37], up: [1, 0, 0] },
 ];
 
 // luzes pontuais da etapa 05 (posições do modelo)
@@ -280,6 +285,8 @@ export default {
   corte: { inteiras: ['cortina', 'roupas', 'cabideiro'] },
   // cômodos fotografados em cubo para o reflexo e a luz rebatida: caixa (min, max) e o ponto
   // de onde se fotografa, no meio do cômodo
+  // o piso de madeira passa pelo estar, pelo hall, pela cozinha e pelo quarto: uma cópia por cômodo
+  divididas: ['piso_madeira'],
   ambientes: [
     { nome: 'estar', min: [-0.93, 0, -1.725], max: [3.505, 2.39, 0.625], pos: [1.3, 1.3, -0.5] },
     { nome: 'cozinha', min: [-1.485, 0, 0.775], max: [3.505, 2.39, 2.265], pos: [1.6, 1.3, 1.5] },

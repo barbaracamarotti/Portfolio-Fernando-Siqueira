@@ -36,6 +36,16 @@ Geradores do Solar:
 | `voil` | estrias verticais | cortina |
 | `pintura` (512) | pontilhado de rolo | paredes, teto, laca, terracota |
 
+Madeiras coloridas (segunda rodada do 505: o taco "parece Lego, borracha, plástico"):
+- `espinha` (taco em espinha de peixe) e `madeira` (lâmina) são **coloridos**: cada régua
+  tem o seu tom (σ 0,11, puxando para o quente), anéis irregulares e catedrais no corte
+  tangencial ou veio reto no radial (`tabua`, classe `Veio`), poros e lenho tardio mais
+  escuro e avermelhado, e um chanfro fino entre as réguas.
+- O mapa guarda o fator de cor `F` como `0,5 + (F − 1)/2`, por canal; no shader,
+  `contraste` 2 reproduz o fator inteiro (`contraste: [2, 2, 2]` no piso, 1,8 na madeira).
+- O piso pede brilho de verniz (`roughness` 0,22) e reflexo do cômodo (ver abaixo): o
+  render tem reflexo nítido no taco.
+
 **Referência de trama do Lumion.** Rode `scripts/lumion_varre.py arquivo.ls12 saida/` para
 ver os nomes dos materiais e as imagens embutidas.
 - No Solar havia mapas DDS BC4 de relevo (canvas e cotton twill), e por isso existem
@@ -133,6 +143,24 @@ Emissivos:
 A ideia do Lumion no render 24: a luz principal vem do lado da janela, atrás da câmera
 (`luzJanela` + `luzFrente`). Os LEDs ficam rentes ao ripado e sob os armários, e o pendente
 quase não ilumina.
+
+## Reflexo e luz rebatida de verdade (cômodos fotografados em cubo)
+
+Com só o `RoomEnvironment` (estúdio cinza) e um céu falso forte, a cena ficava lavada e
+laranja por igual ("a iluminação é 100% diferente"). Agora:
+- `P.ambientes`: caixa (`min`, `max`) e ponto de foto (`pos`) de cada cômodo. Cada peça
+  fica no cômodo que contém o centro dela; a que passa por vários (o piso,
+  `P.divididas`) vira uma cópia por cômodo, e cada cópia só desenha onde o seu cômodo é o
+  mais próximo (`DIVIDE` no shader).
+- Depois da montagem completa (e de qualquer mudança, quando ela para), cada cômodo é
+  fotografado num `CubeCamera` de 256 px (o mesmo tamanho do ambiente neutro: o shader não
+  recompila), sem o corte e com paredes e teto no lugar, e passa pelo `PMREMGenerator`.
+  Uma foto por quadro, os cômodos antes dos espelhos.
+- O reflexo usa projeção na caixa do cômodo (`uCaixa`); a mesma foto dá a luz difusa que
+  volta das paredes (o bordô tinge o cômodo).
+- A intensidade é `NOITE.capturado` / `DIA.capturado` (antes da primeira foto, vale
+  `ambiente`). No 505: `capturado` 0,6, `ceu` de 1,69 para 0,6, `geral` 0,25, `rebate` 0,2.
+- Depois de mudar luz pelo console: `__<id>.recaptura()`.
 
 ## Pós-processamento
 

@@ -35,23 +35,24 @@ O servidor cai de vez em quando (`ERR_CONNECTION_REFUSED` no Playwright). É só
 |---|---|
 | `foto.cjs <url> <saida> [js] [espera] [w] [h]` | foto de qualquer estado (`__solar.*`, `__apto505.*`; `CARTAO=<id>` espera o card certo), da página inteira ou de um elemento |
 | `luz.sh <nome> "<js>"` | foto na pose do render, tabela por região e lado a lado (ver `calibracao.md`) |
-| `fluxo_card.cjs [url] [pasta] [projeto]` | capa, giro, volta em 18 quadros, abrir, "Montar tudo" até o render, tirar a 05, Esc (rode uma vez por projeto) |
-| `celular_tema.cjs [url] [pasta] [projeto]` | iPhone 13 (capa, card aberto cabendo, altura da barra das fases e do palco), tema escuro pela lâmpada no celular e no computador, tema mantido depois de recarregar |
+| `fluxo_pagina.cjs [url] [pasta]` | página do projeto: a maquete monta sozinha até o render, tirar a 05 esconde o render, botão de cômodo, galeria, visor (seta, Esc, foco), "Ver na maquete" (rode uma vez por projeto) |
+| `celular_tema.cjs [url] [pasta] [página]` | iPhone 13 (maquete e barra das fases cabendo, galeria), tema escuro pela lâmpada da página inicial, mantido depois de recarregar e na página do projeto, e o globo (`.luz`) voltando ao claro |
 
-Os cards carregam a maquete só quando chegam perto da tela: os scripts rolam até o card
-antes de esperar o carregamento. No celular, o esperado é a barra das fases com cerca de
-93 px e o palco com cerca de 550 px numa tela de 664 px.
+Com `?debug` a página começa com a maquete montada (sem a demonstração) e expõe
+`window.__<id>`; sem ele, a demonstração monta tudo sozinha. No celular, o esperado é a
+barra das fases com cerca de 93 px e o palco ocupando o resto da tela.
 
-Resultado esperado do `fluxo_card.cjs` no Solar:
-- a roda não aproxima na capa;
-- a volta começa 5 s depois de soltar e para na pose da capa (diferença menor que 0,02).
-  No SwiftShader a medida sai entre 6 e 7 s: cada quadro leva cerca de 1,3 s e o timer só
-  dispara entre quadros. Não é defeito do site;
-- o card aberto fica a cerca de 16 px do topo;
-- "Montar tudo" chega em "7 de 7" com o render visível;
-- sem a 05, o render some;
-- o Esc fecha, a maquete volta pronta e o foco vai para `abrir`;
+Resultado esperado do `fluxo_pagina.cjs` (505 e Solar):
+- "montou sozinha até o render" com a contagem "7 de 7";
+- sem a 05, o render some ("6 de 7");
+- o botão de cômodo fica com `aria-pressed=true`;
+- o visor abre na foto clicada ("02 / 15"), a seta avança ("03 / 15"), o Esc fecha e o
+  foco volta para a foto;
+- "Ver na maquete" deixa o topo da maquete perto de 0 px;
 - nenhum erro na página.
+
+Depois de mudar luz pelo console, chame `__<id>.recaptura()`: os cômodos só são
+fotografados de novo quando a montagem muda (`luz.sh` e `lote.cjs` já chamam).
 
 ## Build
 

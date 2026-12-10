@@ -9,7 +9,8 @@ set -euo pipefail
 DIR=$(cd "$(dirname "$0")" && pwd)
 ARQ=${1:?uso: lote.sh <variantes.json>}
 PROJ=${PROJ:-solar}
-URL=${URL:-"http://127.0.0.1:5173/?debug&aberto=$PROJ"}
+PAGINA=$([ "$PROJ" = apto505 ] && echo 505 || echo "$PROJ")
+URL=${URL:-"http://127.0.0.1:5173/$PAGINA.html?debug"}
 PASTA=${PASTA:-./fotos}
 REGIOES=${REGIOES:-$DIR/exemplos/solar-regioes.json}
 W=${W:-1400}; H=${H:-788}

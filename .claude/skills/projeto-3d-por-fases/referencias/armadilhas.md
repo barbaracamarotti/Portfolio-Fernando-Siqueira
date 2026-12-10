@@ -32,6 +32,11 @@ Leia isto antes de depurar. Aconteceram no Solar e no Apartamento 505 (marcadas 
 | espelho do banho preto com anel espelhado (505) | materiais trocados: o disco liso (`material_1`) é o vidro, o anel (`material_2`) é a moldura | conferir cada material do espelho na foto de perto e no render |
 | listras vermelhas no zellige, só no celular (505) | a tinta bordô fica 2 mm atrás do zellige, no mesmo sentido; no celular a profundidade não separa | `tira_cobertas` no conversor (sai a face coberta por outra do mesmo lado a menos de 6 mm) e passo dobrado nas `camadas` |
 | limite pedido não chega no resultado (chuveiro: 7000 pedidos, 2440 entregues) | o limite é dividido pela contagem bruta, que tem frente e verso duplicados | pedir o dobro nas peças com faces duplicadas, ou usar `LISTA=` para conferir a saída |
+| um friso vermelho-vivo que nenhuma luz explica (o forno do 505) | material auxiliar do SketchUp, vermelho puro a 20% (`__auto_`), no mesmo plano do bordô; o Lumion não mostra | listar os materiais com alfa baixo do `.dae` e descartar o auxiliar em `GERAL` (papel `None`); vidros de objetos com alfa baixo viram `vidro` |
+| plantas viram bolhas ou ficam carecas | a junção em grade funde folhas vizinhas; a simplificação por arestas não mexe na borda e uma folha chapada é quase só borda (para na metade) | `FOLHAGEM` e `ferramentas/folhagem.py`: folha a folha, losango para as pequenas, junção em grade dentro de cada folha, folhas sorteadas crescem para a copa não ficar rala |
+| a foto do teste depois de um cômodo sai pontilhada | o SwiftShader faz poucos quadros por segundo e o passo de tempo é limitado a 0,05 s: voo, teto e paredes demoram de 10 a 20 vezes mais | não é defeito; para conferir, fotografe com `pose()` e espera longa |
+| confete verde em volta da planta; vaso em lascas | espinhos e folíolos de milímetros viram losangos soltos; o vaso também passava pela folhagem | espinhos com papel `None`; `folhas={FOLHA}` (só as folhas na folhagem) e alvo próprio para o vaso |
+| o alvo das plantas sai pela metade | a fatia do alvo descontava as faces duplicadas do SketchUp | na folhagem com `alvos`, o alvo vale inteiro |
 
 ## Cena e shader
 
@@ -79,6 +84,10 @@ Leia isto antes de depurar. Aconteceram no Solar e no Apartamento 505 (marcadas 
 | duplo clique no rodapé de uma parede baixa levanta a parede | o alvo caía na própria parede e ela deixava de estar entre a câmera e o alvo | o alvo passa 0,9 m para o lado de dentro |
 | câmera posta direto no teste não muda a foto | a maquete só é desenhada quando algo muda | `pose(pos, alvo, fov)` e `render(0)` no modo debug, ou disparar o evento `tema` |
 | fotos do teste no meio do voo | SwiftShader faz 2 a 3 quadros por segundo e o voo é medido em quadros (dt até 0,05) | `__<id>.comodo(i)` e `poseN(n)` sem voo |
+| um material não muda nada ao ser trocado (teste) | o que aparece é outra peça no mesmo plano, que o raio também acerta | listar todos os acertos do raio (`intersectObjects` sem cortar no primeiro) com distância |
+| o piso da cozinha reflete a sala | a peça do piso passa por vários cômodos e tinha um cubo só | `divididas`: uma cópia por cômodo, cada uma só desenha onde o cômodo dela é o mais próximo (`DIVIDE`) |
+| cena lavada, laranja por igual, depois da captura dos cômodos | o céu falso (Hemisphere) e as luzes de preenchimento somam com a luz rebatida de verdade | baixar `ceu`, `geral` e `rebate`; calibrar `capturado` com o `regioes.py` |
+| mudou a luz pelo console e o reflexo continua o antigo | os cômodos só são fotografados de novo quando a montagem muda | `__<id>.recaptura()` |
 
 ## Página e card
 
@@ -102,7 +111,7 @@ Leia isto antes de depurar. Aconteceram no Solar e no Apartamento 505 (marcadas 
 | Sintoma | Causa | Correção |
 |---|---|---|
 | "Execution context was destroyed" | editar `src/` durante o teste (HMR) | não editar durante testes |
-| teste esperando para sempre o card carregar | o card só carrega a maquete perto da tela | rolar até o card antes de esperar (`fluxo_card.cjs`), ou `?aberto=<id>` |
+| teste esperando para sempre a maquete carregar | a página inicial não tem maquete (só o pendente) | abrir a página do projeto (`solar.html`, `505.html`) |
 | `ERR_CONNECTION_REFUSED` | o Vite caiu | `nohup npx vite --host 127.0.0.1 --port 5173 &` |
 | clique dá timeout no fluxo | SwiftShader lento com a luz pesada | 1000 × 640 e tempos maiores |
 | "element is not stable" | lâmpada balançando, card em transição | clicar por coordenada; foto por recorte (`clip`) |

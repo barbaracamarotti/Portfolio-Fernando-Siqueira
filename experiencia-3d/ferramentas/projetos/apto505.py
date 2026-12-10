@@ -294,17 +294,20 @@ peca('Espelho_Ipanema', 'espelho_hall', 6, 'surge', 6000, metal='inox', mapa={'_
 peca('group_330', 'espelho_banho', 6, 'surge', 7000, padrao='preto', agrupa=False, alvos={'espelho': 2000},
      mapa={'_323898_decora_material_1': 'espelho', '_323898_decora_material_2': 'preto',
            '_323898_decora_material_4': 'couro'})
-peca('SketchUp_Instance_717', 'palmeira', 6, 'surge', 6000, padrao=FOLHA, alvos={FOLHA: 9000},
+peca('SketchUp_Instance_717', 'palmeira', 6, 'surge', 6000, padrao=FOLHA, folhas={FOLHA},
+     alvos={FOLHA: 9000, 'palha': 1500, 'madeira': 1200},
      mapa={'Ravenala_17072019_STVOL': CAULE, 'Ravenala_17072019_STVOL_1': CAULE, 'material': CAULE,
            'ROTTAN_POT_17072019': 'palha', 'SOIL_1': TERRA, 'wood_0901': 'madeira', 'wood_0901_1_1': 'madeira'})
-peca('group_340', 'planta_banho', 6, 'surge', 5000, padrao=FOLHA, alvos={FOLHA: 14000},
+peca('group_340', 'planta_banho', 6, 'surge', 5000, padrao=FOLHA, alvos={FOLHA: 12000},
      mapa={'Oruy_-_Couro_Nude': 'cor:#bb8866', 'material': 'louca', 'material_95': 'louca',
            'material_96': 'louca', 'vaso': 'louca'})
-peca('SketchUp_Instance_278', 'bonsai_quarto', 6, 'surge', 3000, padrao=CAULE, alvos={FOLHA: 7000},
-     mapa={'Vegetation_Bark_Cedar': FOLHA, 'gres_rustico': 'cor:#885533', 'land-soil-pebbles': TERRA})
-peca('SketchUp_Instance_488', 'bonsai_cozinha', 6, 'surge', 3500, padrao=CAULE, alvos={FOLHA: 10000},
+# o "bonsai" do quarto é um cacto: o corpo leva o alvo (com 168 triângulos virava folhas
+# pontudas) e os espinhos (48 mil triângulos de estrelinhas) saem, porque reduzidos viravam confete
+peca('SketchUp_Instance_278', 'bonsai_quarto', 6, 'surge', 3000, padrao=CAULE, alvos={CAULE: 4000},
+     mapa={'Vegetation_Bark_Cedar': None, 'gres_rustico': 'cor:#885533', 'land-soil-pebbles': TERRA})
+peca('SketchUp_Instance_488', 'bonsai_cozinha', 6, 'surge', 3500, padrao=CAULE, alvos={FOLHA: 9000},
      mapa={'material_132': FOLHA, 'material_133': FOLHA, 'material_134': 'louca', 'material_134_5647': TERRA})
-peca('group_351', 'plantas_rack', 6, 'surge', 2500, caminho=lambda c: 'SketchUp_Instance_228' in c, alvos={FOLHA_CLARA: 11000},
+peca('group_351', 'plantas_rack', 6, 'surge', 2500, caminho=lambda c: 'SketchUp_Instance_228' in c, alvos={FOLHA_CLARA: 10000},
      padrao=FOLHA_CLARA, mapa={'Material_1': TERRA})
 peca('group_351', 'alexa_sala', 6, 'surge', 1500, caminho=lambda c: 'SketchUp_Instance_226' in c)
 peca('group_50', 'cacto', 6, 'surge', 5000, padrao=FOLHA,

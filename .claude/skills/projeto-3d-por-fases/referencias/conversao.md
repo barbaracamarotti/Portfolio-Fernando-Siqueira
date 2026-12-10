@@ -125,6 +125,24 @@ O conversor é genérico; o que é de cada projeto fica em `ferramentas/projetos
   grade. Isso amassa a forma (privada derretida, espelho em cacos, puxadores amassados):
   use só em palha e plantas. No 505, `AGRUPA_PECAS` diz quais peças; nas demais,
   `agrupa=False`.
+- **`FOLHAGEM`** (no projeto, `agrupa='folhas'` na peça): plantas simplificadas folha a
+  folha (`ferramentas/folhagem.py`). Cada parte solta é uma folha ou um galho: a que
+  ficaria com 4 triângulos ou menos vira um losango com a área dela; as maiores são
+  simplificadas sozinhas (e, se a simplificação por arestas travar na borda, juntadas em
+  grade dentro da própria folha); se passar do alvo, saem folhas sorteadas e as que ficam
+  crescem até 1,4× em volta do centro. Use `alvos` no papel da folha (o alvo vale inteiro).
+  Só as folhas passam pela folhagem (`folhas={FOLHA}` na peça; por padrão, os papéis de
+  `alvos`, ou todos se não houver alvos): vaso, terra e caule seguem a simplificação
+  normal, e podem ter alvo próprio (o vaso de palha da palmeira do 505 virava lascas).
+  Espinhos de cacto e outras estrelinhas de poucos milímetros saem (papel `None`):
+  reduzidos, viram confete solto em volta da planta. Confira cada planta numa vista
+  rápida antes e depois (o "bonsai" do quarto do 505 era um cacto cujo corpo ficou com 168
+  triângulos e virou folhas pontudas).
+  Para testar sem converter tudo: `SO=planta_banho DUMP_FOLHAS=pasta` grava as folhas cruas
+  em `.npz`, e `python -I ferramentas/folhagem.py planta.npz alvo saida.npz` reduz só elas.
+- **Materiais auxiliares do SketchUp**: cor pura com alfa baixo (`__auto_`, vermelho a 20%
+  no forno do 505) não aparecem no Lumion; descarte com papel `None` em `GERAL`. Vidros de
+  objetos comprados com alfa baixo viram `vidro`.
 - **`tira_cobertas`** (no conversor, automática): em cada peça, sai a face escondida atrás
   de outra do mesmo lado a menos de 6 mm (tinta debaixo do zellige, fundo atrás do vidro
   do espelho). No celular elas brigavam com a da frente e viravam listras e cacos. No
