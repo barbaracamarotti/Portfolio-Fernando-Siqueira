@@ -6,7 +6,8 @@ Uso:
   python texturas.py <pasta de saída> [nomes...]   (normalmente public/texturas)
   Sem nomes, gera todas. Do Solar: madeira, piso, tecido, lona, sarja, voil, pintura.
   Do 505: espinha (piso em espinha de peixe), zellige, canelado (vidro), granilite
-  (granito, terrazzo e pastilha) e tapete (linhas de contorno).
+  (granito, terrazzo e pastilha) e tapete (linhas de contorno). Do dormitório: regua
+  (réguas de madeira), mosaico (pastilha quadrada), hexagono e listrado (fronhas).
 
 Para cada material saem dois arquivos:
   <nome>_d.webp detalhe, média 0.5; no shader vira
@@ -476,11 +477,111 @@ def gera_tapete():
     grava_normal('tapete', pelo * 0.3 + linha * 0.8, 1.0)
 
 
+# ------------------------------------------------------------------ réguas de madeira (dormitório)
+def gera_regua():
+    """Piso de réguas de 20 x 121 cm (teca/freijó): o ladrilho tem o comprimento de uma régua
+    e seis réguas lado a lado (veio ao longo de y). Cada coluna é uma régua só, com a junta
+    de topo numa altura sorteada; o veio é contínuo na borda do ladrilho e quebra na junta."""
+    n = 1024
+    col = 6
+    x, y = coords(n)
+    V = Veio(53)
+    rng = np.random.default_rng(54)
+    F = np.ones((n, n, 3))
+    h = np.zeros((n, n))
+    juntas = (np.arange(col) * 0.37 + rng.uniform(0, 1)) % 1 + rng.uniform(-0.06, 0.06, col)
+    for i in range(col):
+        m = (x >= i / col) & (x < (i + 1) / col)
+        at = x[m] * col - i
+        al = ((y[m] - juntas[i]) % 1) * 6.0      # 0 a 6: da junta até a próxima
+        Fi, hi = tabua_periodica(V, al, at, 1.0, rng, i)
+        # tom próprio de cada régua (claridade e calor)
+        clar = rng.normal(1.0, 0.07)
+        calor = rng.normal(0, 0.035)
+        Fi = Fi * np.array([clar * (1 + calor), clar, clar * (1 - calor * 1.4)])
+        F[m] = Fi
+        h[m] = hi
+    # juntas: laterais entre réguas e de topo (bisotê leve)
+    xs = (x * col) % 1
+    lado = np.exp(-(np.minimum(xs, 1 - xs) / 0.012) ** 2)
+    topo = np.zeros((n, n))
+    for i in range(col):
+        m = (x >= i / col) & (x < (i + 1) / col)
+        d = np.abs(((y - juntas[i]) + 0.5) % 1 - 0.5)
+        topo[m] = np.exp(-(d[m] / 0.0022) ** 2)
+    junta = np.maximum(lado, topo)
+    F = F * (1 - 0.45 * junta[..., None])
+    h = h - 2.2 * junta
+    grava_cor('regua', F)
+    grava_normal('regua', h, 2.0)
+
+
+# ------------------------------------------------------------------ pastilha (mosaico quadrado)
+def gera_mosaico():
+    """Pastilhas quadradas pequenas com rejunte, 16 x 16 por ladrilho (parede da janela)."""
+    n = 1024
+    k = 16
+    x, y = coords(n)
+    cx, cy = x * k, y * k
+    fx, fy = cx % 1, cy % 1
+    rng = np.random.default_rng(61)
+    tom = rng.normal(0, 1, (k, k))
+    pid = (np.floor(cy).astype(int) % k, np.floor(cx).astype(int) % k)
+    borda = np.minimum.reduce([fx, 1 - fx, fy, 1 - fy])
+    rejunte = np.clip(1 - (borda - 0.035) / 0.03, 0, 1)
+    canto = np.clip(1 - borda / 0.16, 0, 1) ** 2
+    g = 0.25 * tom[pid] - 1.4 * rejunte + 0.05 * campo(n, 30, 30, 62)
+    hgt = -1.2 * rejunte - 0.5 * canto + 0.1 * campo(n, 60, 60, 63)
+    grava_detalhe('mosaico', normaliza(g, desvio=0.17))
+    grava_normal('mosaico', hgt, 2.0)
+
+
+# ------------------------------------------------------------------ fronha de hexágonos (bola)
+def gera_hexagono():
+    """Contorno de hexágonos de ponta para cima (fronha de bola de futebol): linhas escuras
+    finas sobre o claro. 5 hexágonos por 6 fileiras no ladrilho (achatados 4% para fechar).
+    512 px bastam: é só a fronha, vista a mais de meio metro."""
+    n = 512
+    x, y = coords(n)
+    cols, filas = 5, 6
+    px, py = x * cols, y * filas
+    d1 = np.full(x.shape, 9.0)
+    d2 = np.full(x.shape, 9.0)
+    for dr in (-1, 0, 1):
+        for dc in (-1, 0, 1):
+            r = np.floor(py) + dr
+            c = np.floor(px - 0.5 * (r % 2)) + dc
+            # distância real em lados de hexágono: largura √3, passo entre fileiras 1,5
+            d = np.hypot((px - (c + 0.5 + 0.5 * (r % 2))) * np.sqrt(3), (py - (r + 0.5)) * 1.5)
+            d2 = np.minimum(d2, np.maximum(d1, d))
+            d1 = np.minimum(d1, d)
+    linha = np.exp(-((d2 - d1) / 0.07) ** 2)
+    pelo = campo(n, 160, 160, 71)
+    g = 0.55 - 0.9 * linha + 0.04 * pelo
+    grava('hexagono_d', (np.clip(g, 0, 1) * 255 + 0.5).astype(np.uint8), 86)
+    grava_normal('hexagono', -0.6 * linha + 0.25 * pelo, 1.0)
+
+
+# ------------------------------------------------------------------ fronha listrada
+def gera_listrado():
+    """Listras escuras finas sobre o claro (6 por ladrilho), com a trama do tecido (512 px)."""
+    n = 512
+    x, y = coords(n)
+    k = 6
+    f = (x * k) % 1
+    listra = np.exp(-(np.minimum(f, 1 - f) / 0.035) ** 4)
+    trama = 0.5 * campo(n, 200, 30, 81) + 0.5 * campo(n, 30, 200, 82)
+    g = 0.55 - 0.9 * listra + 0.035 * trama
+    grava('listrado_d', (np.clip(g, 0, 1) * 255 + 0.5).astype(np.uint8), 86)
+    grava_normal('listrado', 0.3 * trama - 0.3 * listra, 1.0)
+
+
 GERADORES = {
     'madeira': gera_madeira, 'piso': gera_piso, 'tecido': gera_tecido, 'lona': gera_lona,
     'sarja': gera_sarja, 'voil': gera_voil, 'pintura': gera_pintura,
     'espinha': gera_espinha, 'zellige': gera_zellige, 'canelado': gera_canelado,
     'granilite': gera_granilite, 'tapete': gera_tapete,
+    'regua': gera_regua, 'mosaico': gera_mosaico, 'hexagono': gera_hexagono, 'listrado': gera_listrado,
 }
 for nome in (sys.argv[2:] or GERADORES):
     GERADORES[nome]()

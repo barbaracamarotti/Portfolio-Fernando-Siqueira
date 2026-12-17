@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite';
 import { resolve } from 'node:path';
 
-// três páginas: a inicial e uma por projeto
+// a página inicial e uma por projeto
 export default defineConfig({
   base: './',
   build: {
@@ -11,6 +11,7 @@ export default defineConfig({
         index: resolve(import.meta.dirname, 'index.html'),
         solar: resolve(import.meta.dirname, 'solar.html'),
         apto505: resolve(import.meta.dirname, '505.html'),
+        dormitorio: resolve(import.meta.dirname, 'dormitorio.html'),
       },
     },
   },

@@ -12,8 +12,8 @@ Três páginas (Vite em modo de várias páginas, `vite.config.js`):
   Embaixo, a linha de cota com "Arquitetura e interiores", o texto sobre o trabalho e um
   link grande por projeto, com dois renders (o segundo aparece ao passar o mouse) e o
   carimbo de prancha. A página inicial não carrega maquete nenhuma: fica leve.
-- **`solar.html` e `505.html`, uma página por projeto** (`src/projeto.js`): no alto, o nome
-  do escritório, os dois projetos e um globo pequeno que troca o tema. Depois, a maquete
+- **`solar.html`, `505.html` e `dormitorio.html`, uma página por projeto** (`src/projeto.js`):
+  no alto, o nome do escritório, os projetos e um globo pequeno que troca o tema. Depois, a maquete
   3D, que se monta sozinha ao carregar até o render final (um clique numa fase interrompe
   e deixa combinar). Embaixo, a **galeria de renders** por ambiente: cada miniatura abre
   ampliada num visor (setas, teclado, deslizar o dedo, Esc ou clique fora fecha) e "Ver na
@@ -30,7 +30,8 @@ nome da última fase incluída e "Montar tudo" / "Recomeçar".
 01 Layout · 02 Marcenaria · 03 Cores e revestimentos · 04 Mobiliário · 05 Iluminação · 06 Decoração · 07 Resultado
 
 Em 07, a câmera para no ângulo exato do render final e a imagem do Lumion aparece por
-cima: `solar-24` no Solar, `505-05` (sala e cozinha vistas do hall) no 505.
+cima: `solar-24` no Solar, `505-05` (sala e cozinha vistas do hall) no 505 e
+`dormitorio-17` (o quarto visto da porta, com o nicho de LED) no Dormitório.
 
 Navegação na maquete:
 
@@ -65,14 +66,14 @@ A roda do mouse só aproxima com o cursor sobre a maquete; fora dela, rola a pá
 | Arquivo | O que tem |
 |---|---|
 | `index.html` | abertura, texto e um link por projeto |
-| `solar.html`, `505.html` | a página de cada projeto: maquete (`article.cartao[data-projeto]`), galeria e visor |
+| `solar.html`, `505.html`, `dormitorio.html` | a página de cada projeto: maquete (`article.cartao[data-projeto]`), galeria e visor |
 | `src/main.js` | a página inicial: só a lâmpada da abertura |
 | `src/projeto.js` | a página do projeto: carrega o arquivo do projeto, as texturas, a maquete, a galeria e o botão de tema |
 | `src/galeria.js` | galeria de renders e visor |
 | `src/experiencia.js` | o que é comum a todos: cena, materiais e shader, animações, fases, luz, câmera, navegação |
-| `src/projetos/solar.js`, `src/projetos/apto505.js` | os dados de cada projeto: paleta, acabamentos, texturas, luz (`NOITE`, `DIA`, `SOL`), poses, paredes, ordem da montagem e ganchos próprios |
+| `src/projetos/solar.js`, `apto505.js`, `dormitorio.js` | os dados de cada projeto: paleta, acabamentos, texturas, luz (`NOITE`, `DIA`, `SOL`), poses, paredes, ordem da montagem e ganchos próprios |
 | `ferramentas/converter.py` | `.dae` do SketchUp → `.glb` com uma peça por nó e um papel por material |
-| `ferramentas/projetos/solar.py`, `ferramentas/projetos/apto505.py` | as peças de cada projeto (nó, fase, animação, papéis, limites de triângulos) |
+| `ferramentas/projetos/solar.py`, `apto505.py`, `dormitorio.py` | as peças de cada projeto (nó, fase, animação, papéis, limites de triângulos) |
 | `ferramentas/texturas.py` | texturas procedurais |
 | `ferramentas/previa.mjs` | prévia num arquivo só, para o servidor de artefatos |
 
@@ -101,8 +102,10 @@ modelo de novo:
 pip install numpy trimesh fast-simplification networkx
 python ferramentas/converter.py solar "GABRIELA DORMITÓRIO.dae" modelo/solar-raw.glb
 python ferramentas/converter.py apto505 APARTAMENTO_505.dae modelo/505-raw.glb
-npm run modelo:solar   # comprime (meshopt) para public/modelos/solar.glb
-npm run modelo:505     # idem, public/modelos/505.glb
+python ferramentas/converter.py dormitorio QUARTO.dae modelo/dormitorio-raw.glb
+npm run modelo:solar        # comprime (meshopt) para public/modelos/solar.glb
+npm run modelo:505          # idem, public/modelos/505.glb
+npm run modelo:dormitorio   # idem, public/modelos/dormitorio.glb
 ```
 
 Nunca use `gltf-transform optimize`: ele junta materiais iguais e os nomes de papel se
@@ -112,11 +115,14 @@ O conversor separa as peças por fase, define o papel de cada material (laca, ma
 bordô, piso...), descarta o que não aparece (parafusos, dobradiças) e simplifica os
 objetos pesados. No Solar, 566 mil → 127 mil triângulos (43 MB → 0,75 MB); no 505,
 7,2 milhões → 249 mil (1,94 MB), com mais detalhe no que se vê de perto: privada,
-chuveiro, cuba, acessórios do banho, espelhos, roupas, criado-mudo, gaveteiro.
+chuveiro, cuba, acessórios do banho, espelhos, roupas, criado-mudo, gaveteiro; no
+Dormitório, 2,1 milhões → 90 mil (0,85 MB): os spots, os brinquedos e o gabinete do
+computador, de mil partes soltas, juntam vértices em grade.
 
 Opções por peça (`ferramentas/projetos/__init__.py`): `target` (limite da peça),
 `alvos` (limite por papel), `mat_filter`, `caminho` (subnós), `tri` (triângulos por
-posição, usado para dividir as paredes), `partes`, `agrupa` (`True` junta vértices em
+posição, usado para dividir as paredes; com um quarto parâmetro recebe também os
+triângulos, para medir a área), `partes`, `agrupa` (`True` junta vértices em
 grade, no 505 só na palha do pendente, `AGRUPA_PECAS`; `'folhas'` simplifica folha a
 folha, nas plantas, `FOLHAGEM`) e `folhas` (os papéis que passam pela folhagem; por
 padrão, os de `alvos`). `SO=vaso,roupas` converte só essas peças, para testar limites sem
@@ -178,11 +184,21 @@ barrado: as pontas no mesmo plano, com o corte, viravam uma escadinha. Os quadro
 arte recortada e retificada dos próprios renders (`OBRAS` em `src/projetos/apto505.js`,
 imagens `public/renders/505-quadro*.jpg`).
 
+Dormitório: as paredes também vêm do arquivo, divididas por posição; a pastilha da parede
+da janela entra na mesma peça da tinta. A janela do 3D Warehouse trazia a persiana de
+enrolar fechada, do lado de fora dos vidros (no render ela está aberta), e os vidros com
+o mesmo material "black" dos caixilhos: as lâminas saem por posição e os vidros, as
+únicas faces grandes de frente para o quarto, viram `vidro` (`persiana` e `vidro_janela`
+em `ferramentas/projetos/dormitorio.py`). Atrás deles fica um plano de céu que vai do
+claro ao azul-marinho com a etapa 05. O refletor inteiro dos spots acende (o disco claro
+do render), com o aro branco. O tapete redondo de bola é desenhado em código
+(`desenhaTapete`, com UV plano), porque no SketchUp o desenho era uma imagem.
+
 ## Texturas e luz
 
 As texturas são geradas por código, sem imagens de terceiros (madeira, piso em réguas,
-espinha de peixe, zellige, granilite, canelado, tecido, lona, sarja, voil, tapete e
-pintura). Os arquivos do Lumion servem só de referência de trama e de cor; nada deles é
+réguas longas de 121 cm, espinha de peixe, zellige, granilite, canelado, pastilha,
+tecido, lona, sarja, voil, tapete, fronhas de hexágonos e de listras, e pintura). Os arquivos do Lumion servem só de referência de trama e de cor; nada deles é
 copiado.
 
 ```bash
@@ -204,6 +220,11 @@ enquadramento:
   das prateleiras da cozinha, pendente de palha, pendente do hall, quatro spots embutidos
   (`SPOTS`, com facho para baixo) e luminária; a cortina tem o tom quente do render
   (`cortina.tom`).
+- Dormitório: render 17 com luminância 55 contra 53 e saturação 22 contra 24; seis spots
+  com facho de 34°, três fitas de LED frias no nicho, luminária da cabeceira e céu
+  azul-marinho na janela. As luzes são quase brancas: com o mapeamento Neutral, luz
+  alaranjada tira o azul dos tons escuros e o grafite, o ripado e a colcha ficavam
+  marrons. A colcha tem pouco brilho de veludo (`sheen` em `ACABAMENTO`).
 
 **Luz de cada cômodo** (`ambientes` em cada projeto: nome e caixa de cada cômodo). Quando
 a montagem para de mudar, cada cômodo é fotografado por uma câmera cúbica no meio dele
@@ -236,6 +257,9 @@ Ajustes do motor que valem para todo projeto:
   para não piscar. O vidro do espelho vem para a frente (camada −1 por padrão).
 - `perto` (por pose): plano de corte da câmera. A câmera do render 5 do 505 fica atrás
   da parede do quarto, como no Lumion; `perto: 0.85` corta a parede e o que está perto.
+  A do render 17 do Dormitório fica no corredor, atrás da porta (`perto: 0.72`, que corta
+  também o quadro da camisa pendurado na porta); `paredes.dentro` aceita a câmera ali,
+  para o teto e as paredes ficarem de pé.
 - O shader protege as normais calculadas em ângulo rasante e a cortina contra NaN: um
   pixel NaN o bloom espalha pelo quadro todo, que fica preto.
 
@@ -289,9 +313,9 @@ Em `src/projetos/<projeto>.js`:
 Em `src/experiencia.js`: volta da capa (`VOLTA`) e fundo dos temas (`FUNDOS`). Em
 `src/lampada.js`: tamanho, balanço e tempo para acender da lâmpada da abertura
 (`TAMANHO`, `PERIODO`, `ACENDE`). Texto da abertura e links dos projetos: `index.html`;
-carimbo, fases e galeria de cada projeto: `solar.html` e `505.html`.
+carimbo, fases e galeria de cada projeto: `solar.html`, `505.html` e `dormitorio.html`.
 
 `?debug` na URL (por exemplo `505.html?debug`) começa com a maquete montada, não baixa a
-qualidade e expõe `window.__solar`, `window.__apto505` (e `window.__lampada` na página
+qualidade e expõe `window.__solar`, `window.__apto505`, `window.__dormitorio` (e `window.__lampada` na página
 inicial) para calibrar câmeras e luz (`poseN(n)`, `comodo(i)`, `tudo()`, `ate(c)`,
 `render(op)`). Depois de mudar a luz por ali, `recaptura()` fotografa os cômodos de novo.

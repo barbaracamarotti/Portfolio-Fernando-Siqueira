@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ebe6e1">
+  <title>Dormitório | Fernando Siqueira</title>
+  <meta name="description" content="Dormitório de Fernando Siqueira: quarto de solteiro com estudo, guarda-roupa grafite, nicho iluminado e ripado. Maquete 3D que se monta fase a fase e os renders do projeto.">
+  <meta name="claude:search" content="Página do projeto Dormitório: a maquete 3D do quarto de solteiro se monta fase a fase até o render final, com atalhos de vista; abaixo, a galeria com os renders do Lumion (o quarto e a planta), que abrem ampliados.">
+  <script>try { if (localStorage.getItem('tema') === 'escuro') document.documentElement.dataset.tema = 'escuro'; } catch (e) {}</script>
+  <link rel="stylesheet" href="./src/estilo.css">
+</head>
+<body class="pagina-projeto">
+  <header class="topo">
+    <a class="topo-nome" href="./index.html">Fernando Siqueira</a>
+    <nav class="topo-nav" aria-label="Projetos">
+      <a href="./solar.html"><span>01</span>Solar</a>
+      <a href="./505.html"><span>02</span>Apartamento 505</a>
+      <a href="./dormitorio.html" aria-current="page"><span>03</span>Dormitório</a>
+    </nav>
+    <button type="button" class="luz" aria-pressed="true" aria-label="Apagar a luz (tema escuro)"><span aria-hidden="true"></span></button>
+  </header>
+
+  <main>
+    <article class="cartao" id="maquete" data-projeto="dormitorio" aria-labelledby="titulo">
+      <header class="carimbo">
+        <span class="carimbo-num">03</span>
+        <div class="carimbo-titulo">
+          <h1 id="titulo">Dormitório</h1>
+          <small>Quarto de solteiro com estudo</small>
+        </div>
+        <div class="carimbo-medidas">
+          <span>2,55 × 2,00 m</span>
+          <small>pé-direito 2,51 m</small>
+        </div>
+        <a class="abrir" href="#renders"><span class="abrir-texto">Renders</span><span class="abrir-seta" aria-hidden="true">↓</span></a>
+      </header>
+      <div class="cartao-corpo">
+        <nav class="etapas" aria-label="Fases do projeto Dormitório">
+          <div class="etapas-dentro">
+            <div class="etapas-cabeca">
+              <p class="etapas-titulo">Fases do projeto <span class="contagem">0 de 7</span></p>
+              <p class="dica">Observe o progresso do projeto e faça novas combinações de fases clicando nos botões.</p>
+            </div>
+            <ol>
+              <li><button type="button" class="fase" data-cat="1" aria-pressed="false"><span class="marca" aria-hidden="true"></span><span class="num">01</span><span class="rotulo">Layout</span><span class="acao" aria-hidden="true"></span></button></li>
+              <li><button type="button" class="fase" data-cat="2" aria-pressed="false"><span class="marca" aria-hidden="true"></span><span class="num">02</span><span class="rotulo">Marcenaria</span><span class="acao" aria-hidden="true"></span></button></li>
+              <li><button type="button" class="fase" data-cat="3" aria-pressed="false"><span class="marca" aria-hidden="true"></span><span class="num">03</span><span class="rotulo">Cores e revestimentos</span><span class="acao" aria-hidden="true"></span></button></li>
+              <li><button type="button" class="fase" data-cat="4" aria-pressed="false"><span class="marca" aria-hidden="true"></span><span class="num">04</span><span class="rotulo">Mobiliário</span><span class="acao" aria-hidden="true"></span></button></li>
+              <li><button type="button" class="fase" data-cat="5" aria-pressed="false"><span class="marca" aria-hidden="true"></span><span class="num">05</span><span class="rotulo">Iluminação</span><span class="acao" aria-hidden="true"></span></button></li>
+              <li><button type="button" class="fase" data-cat="6" aria-pressed="false"><span class="marca" aria-hidden="true"></span><span class="num">06</span><span class="rotulo">Decoração</span><span class="acao" aria-hidden="true"></span></button></li>
+              <li><button type="button" class="fase" data-cat="7" aria-pressed="false"><span class="marca" aria-hidden="true"></span><span class="num">07</span><span class="rotulo">Resultado</span><span class="acao" aria-hidden="true"></span></button></li>
+            </ol>
+            <div class="acoes">
+              <button type="button" class="montar">Montar tudo</button>
+              <button type="button" class="limpar">Recomeçar</button>
+            </div>
+          </div>
+        </nav>
+        <div class="palco">
+          <canvas class="cena" aria-label="Maquete 3D do Dormitório"></canvas>
+          <img class="render-final" src="./renders/dormitorio-17.jpg" alt="Render final do Dormitório: guarda-roupa grafite, nicho com prateleiras iluminadas sobre a cama, ripado e mesa de estudo" decoding="async">
+          <div class="carregando" role="status"><span></span></div>
+        </div>
+      </div>
+    </article>
+
+    <div class="galeria" id="renders">
+      <div class="secao"><h2>Renders</h2><span>04</span></div>
+      <section class="grupo" aria-label="Dormitório">
+        <div class="grupo-cabeca"><h3>Dormitório</h3><span>03</span><button type="button" class="ver-maquete" data-comodo="Geral">Ver na maquete <span aria-hidden="true">↑</span></button></div>
+        <ul class="fotos">
+          <li><a class="foto" href="./renders/dormitorio/17-g.jpg"><img src="./renders/dormitorio/17-p.jpg" srcset="./renders/dormitorio/17-p.jpg 800w, ./renders/dormitorio/17-g.jpg 1920w" sizes="(max-width: 760px) 100vw, (max-width: 1100px) 50vw, 46vw" width="1920" height="1080" alt="Dormitório com guarda-roupa grafite, nicho iluminado sobre a cama e mesa de estudo com cadeira gamer" loading="lazy" decoding="async"></a></li>
+          <li><a class="foto" href="./renders/dormitorio/16-g.jpg"><img src="./renders/dormitorio/16-p.jpg" srcset="./renders/dormitorio/16-p.jpg 800w, ./renders/dormitorio/16-g.jpg 1920w" sizes="(max-width: 760px) 100vw, (max-width: 1100px) 50vw, 46vw" width="1920" height="1080" alt="Nicho da cama com prateleiras iluminadas, bonecos de super-heróis e ripado grafite" loading="lazy" decoding="async"></a></li>
+          <li><a class="foto" href="./renders/dormitorio/18-g.jpg"><img src="./renders/dormitorio/18-p.jpg" srcset="./renders/dormitorio/18-p.jpg 800w, ./renders/dormitorio/18-g.jpg 1920w" sizes="(max-width: 760px) 100vw, (max-width: 1100px) 50vw, 46vw" width="1920" height="1080" alt="Mesa de estudo com cadeira gamer, jogador recortado na parede e prateleiras com bolas" loading="lazy" decoding="async"></a></li>
+        </ul>
+      </section>
+      <section class="grupo planta" aria-label="Planta">
+        <div class="grupo-cabeca"><h3>Planta</h3><span>01</span><button type="button" class="ver-maquete" data-comodo="Planta">Ver na maquete <span aria-hidden="true">↑</span></button></div>
+        <ul class="fotos">
+          <li><a class="foto" href="./renders/dormitorio/19-g.jpg"><img src="./renders/dormitorio/19-p.jpg" srcset="./renders/dormitorio/19-p.jpg 800w, ./renders/dormitorio/19-g.jpg 1920w" sizes="(max-width: 760px) 100vw, (max-width: 1100px) 50vw, 46vw" width="1920" height="1594" alt="Planta humanizada do dormitório, com o tapete redondo de bola" loading="lazy" decoding="async"></a></li>
+        </ul>
+      </section>
+    </div>
+
+    <nav class="proximo" aria-label="Próximo projeto">
+      <a href="./solar.html"><small>Próximo projeto</small><span class="proximo-nome">Solar</span><span class="proximo-seta" aria-hidden="true">→</span></a>
+    </nav>
+  </main>
+
+  <footer class="rodape">
+    <a href="./index.html">Fernando Siqueira</a>
+    <span>Arquitetura e interiores</span>
+  </footer>
+
+  <dialog class="visor" aria-label="Renders ampliados">
+    <img class="visor-img" alt="">
+    <p class="visor-conta" aria-live="polite"></p>
+    <button type="button" class="visor-fechar">Fechar <span aria-hidden="true">×</span></button>
+    <button type="button" class="visor-ant" aria-label="Render anterior"><span aria-hidden="true">←</span></button>
+    <button type="button" class="visor-prox" aria-label="Próximo render"><span aria-hidden="true">→</span></button>
+  </dialog>
+
+  <script type="module" src="./src/projeto.js"></script>
+</body>
+</html>

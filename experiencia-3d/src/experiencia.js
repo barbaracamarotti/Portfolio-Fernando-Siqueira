@@ -88,8 +88,8 @@ export function criaExperiencia(cartao, P, { mapas = {}, mapasProntos = Promise.
       flatShading: !suave,
     });
     if (tecido) {
-      // brilho aveludado de tecido nas bordas
-      mat.sheen = 1;
+      // brilho aveludado de tecido nas bordas (ac.sheen: menos num tecido escuro e fosco)
+      mat.sheen = ac.sheen ?? 1;
       mat.sheenRoughness = 0.7;
       mat.sheenColor = new THREE.Color(corDoPapel(papel)).lerp(new THREE.Color('#ffffff'), 0.35).multiplyScalar(0.45);
     }

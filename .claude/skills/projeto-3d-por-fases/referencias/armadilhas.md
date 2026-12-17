@@ -1,6 +1,7 @@
 # Armadilhas já resolvidas (sintoma → causa → correção)
 
-Leia isto antes de depurar. Aconteceram no Solar e no Apartamento 505 (marcadas com 505).
+Leia isto antes de depurar. Aconteceram no Solar, no Apartamento 505 (marcadas com 505)
+e no Dormitório (marcadas com Dorm.).
 
 ## Arquivos e conversão
 
@@ -39,6 +40,9 @@ Leia isto antes de depurar. Aconteceram no Solar e no Apartamento 505 (marcadas 
 | a foto do teste depois de um cômodo sai pontilhada | o SwiftShader faz poucos quadros por segundo e o passo de tempo é limitado a 0,05 s: voo, teto e paredes demoram de 10 a 20 vezes mais | não é defeito; para conferir, fotografe com `pose()` e espera longa |
 | confete verde em volta da planta; vaso em lascas | espinhos e folíolos de milímetros viram losangos soltos; o vaso também passava pela folhagem | espinhos com papel `None`; `folhas={FOLHA}` (só as folhas na folhagem) e alvo próprio para o vaso |
 | o alvo das plantas sai pela metade | a fatia do alvo descontava as faces duplicadas do SketchUp | na folhagem com `alvos`, o alvo vale inteiro |
+| janela fosca, sem o céu do render (Dorm.) | a janela do 3D Warehouse tem a persiana de enrolar fechada do lado de fora, e os vidros usam o mesmo material dos caixilhos ("black", branco opaco) | filtro `tri` por posição tira as lâminas; os vidros (as únicas faces grandes de frente para o quarto, medidas pela área com o quarto parâmetro do `tri`) viram peça `vidro` à parte |
+| spots como anéis pretos com um ponto aceso (Dorm.) | o material aceso fica 3 cm acima do forro, no fundo do refletor; de lado só se vê o refletor cromado e a capa preta | o refletor inteiro com o papel aceso (`spot`) e a capa branca |
+| cúpula da luminária apagada (Dorm.) | o papel `lampada` caiu na peça errada | listar a caixa de cada material do nó (em cm) e achar a lâmpada pelo tamanho e pela posição dentro da cúpula; o bocal claro acende junto |
 
 ## Cena e shader
 
@@ -90,6 +94,11 @@ Leia isto antes de depurar. Aconteceram no Solar e no Apartamento 505 (marcadas 
 | o piso da cozinha reflete a sala | a peça do piso passa por vários cômodos e tinha um cubo só | `divididas`: uma cópia por cômodo, cada uma só desenha onde o cômodo dela é o mais próximo (`DIVIDE`) |
 | cena lavada, laranja por igual, depois da captura dos cômodos | o céu falso (Hemisphere) e as luzes de preenchimento somam com a luz rebatida de verdade | baixar `ceu`, `geral` e `rebate`; calibrar `capturado` com o `regioes.py` |
 | mudou a luz pelo console e o reflexo continua o antigo | os cômodos só são fotografados de novo quando a montagem muda | `__<id>.recaptura()` |
+| teto sumido no render, céu da página aparecendo (Dorm.) | a câmera do render fica no corredor, fora do quarto: com a câmera fora, o teto sai e as paredes descem | `paredes.dentro` aceita a câmera junto da pose 7; `perto` corta a parede da frente |
+| um L preto atravessando a janela na pose 7 (Dorm.) | o plano `perto` cortava ao meio a moldura do quadro pendurado na parede atrás da câmera; o miolo aparece em poché | `perto` um pouco maior, para cortar o quadro inteiro (achado com raio filtrado pela profundidade, não pela distância) |
+| grafite, ripado e colcha marrons, o render é cinza-quente (Dorm.) | luz alaranjada com o mapeamento Neutral: o "pé" da curva desconta o menor canal, e nos tons escuros o azul vai a zero | luzes quase brancas (`#ffe8d0`, `#fff0e4`); o calor do render fica no piso e no teto (`corChao` da luz de céu). Conferir a saturação das regiões escuras, não só do geral |
+| colcha escura clara demais vista de lado (Dorm.) | o brilho de veludo (`sheen`) dos tecidos clareia a borda | `sheen` menor no `ACABAMENTO` do papel |
+| poça rosada sob a luminária (Dorm.) | luz quente estourada perto da lâmpada: o vermelho satura, o mapeamento puxa para o branco e o azul do LED sobra | intensidade menor (0,6) e cor mais amarela |
 
 ## Página e card
 

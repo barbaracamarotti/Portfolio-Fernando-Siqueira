@@ -19,10 +19,10 @@ const { chromium } = require('playwright');
   p.on('pageerror', (e) => console.log('ERRO: ' + e.message));
   await p.goto(url, { waitUntil: 'load' });
   await p.waitForFunction(() => document.querySelector('.carregando')?.classList.contains('pronto'));
-  await p.evaluate(() => { const A = window.__apto505 || window.__solar; A.tudo(); A.poseN(7); A.render(0); });
+  await p.evaluate(() => { const A = Object.keys(window).filter((k) => k.startsWith('__')).map((k) => window[k]).find((a) => a && a.tudo); A.tudo(); A.poseN(7); A.render(0); });
   await p.waitForTimeout(espera);
   const r = await p.evaluate(async () => {
-    const A = window.__apto505 || window.__solar;
+    const A = Object.keys(window).filter((k) => k.startsWith('__')).map((k) => window[k]).find((a) => a && a.tudo);
     const R = A.ctx.renderer; const passadas = {};
     const soma = (k, c, t) => { const q = passadas[k] || (passadas[k] = [0, 0, 0]); q[0]++; q[1] += c; q[2] += t; };
     const orig = R.render.bind(R); const sm = R.shadowMap; const smOrig = sm.render.bind(sm);

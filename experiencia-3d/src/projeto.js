@@ -7,6 +7,7 @@ import { iniciaGaleria } from './galeria.js';
 const PROJETOS = {
   solar: () => import('./projetos/solar.js'),
   apto505: () => import('./projetos/apto505.js'),
+  dormitorio: () => import('./projetos/dormitorio.js'),
 };
 const reduzido = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const cartao = document.querySelector('.cartao[data-projeto]');

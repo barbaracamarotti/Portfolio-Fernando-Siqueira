@@ -311,3 +311,25 @@ ambiente só com paredes feitas em código). Os detalhes estão em
    render 9; corte por peça; o friso vermelho do forno era um material auxiliar do
    SketchUp (vermelho puro a 20%), descartado; plantas simplificadas folha a folha
    (`ferramentas/folhagem.py`) e mais detalhe nos objetos pequenos.
+
+## Como foi no Dormitório (o terceiro projeto)
+
+1. **Arquivos** por WeTransfer: um zip com `.dae`, `.skp`, o arquivo do Lumion e 4 renders
+   (16 a 18 e a planta, 19). Quarto de solteiro com estudo, tema de futebol. O nome
+   público é neutro ("Dormitório"): os arquivos levam o nome da cliente, que não vai para
+   o site. Resultado: o render 17 (o quarto visto da porta).
+2. **Conversão.** 2,1 milhões de triângulos; spots, brinquedos e gabinete com junção em
+   grade: 90 mil, 0,85 MB. Paredes do arquivo divididas por posição (`faixa_parede`), com a
+   pastilha na mesma peça da tinta. Tapete de bola desenhado em código. Texturas novas:
+   réguas de 121 cm, pastilha, fronhas de hexágonos e de listras (512 px).
+3. **Câmera** por `solvePnP` (erro médio 13,8 px em 6000 px, com 12 pontos; três
+   aproximados foram tirados). A câmera do Lumion fica no corredor, atrás da porta:
+   `perto: 0.72` e `paredes.dentro` aceitando a câmera ali.
+4. **Primeira foto contra o render**: teto sumido, janela fosca (persiana fechada e vidro
+   opaco no modelo), spots apagados, L preto (o quadro atrás da câmera cortado), tudo
+   marrom. Cada um está em `armadilhas.md`.
+5. **Luz** em lote (`lote.sh`, `exemplos/dormitorio-regioes.json`), com diagnóstico
+   zerando uma luz por vez: os spots lavavam o fundo do nicho (facho fechado para 34°), a
+   luz alaranjada deixava o grafite marrom (luzes quase brancas, calor só no piso e no
+   teto). Geral: luminância 55 contra 53, saturação 22 contra 24.
+

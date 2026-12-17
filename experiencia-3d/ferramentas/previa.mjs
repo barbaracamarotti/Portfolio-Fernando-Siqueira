@@ -8,6 +8,7 @@ const MODELOS = {
   pendente: { global: '__pendenteGLB', pagina: 'index.html' },
   solar: { global: '__solarGLB', pagina: 'solar.html' },
   505: { global: '__apto505GLB', pagina: '505.html' },
+  dormitorio: { global: '__dormitorioGLB', pagina: 'dormitorio.html' },
 };
 
 rmSync('dist-previa', { recursive: true, force: true });

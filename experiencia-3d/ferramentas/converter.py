@@ -415,7 +415,9 @@ def triangulos(pc):
         for path, m, t in tris:
             n = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0])
             n /= np.maximum(1e-9, np.linalg.norm(n, axis=1))[:, None]
-            sel = pc['tri'](t.mean(1), n, m)
+            # com um quarto parâmetro, o filtro recebe também os triângulos (para medir a área)
+            extra = (t,) if pc['tri'].__code__.co_argcount > 3 else ()
+            sel = pc['tri'](t.mean(1), n, m, *extra)
             if sel.any():
                 filtrados.append((path, m, t[sel]))
         tris = filtrados
