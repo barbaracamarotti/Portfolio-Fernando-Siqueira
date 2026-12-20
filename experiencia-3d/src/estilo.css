@@ -62,6 +62,42 @@ button { font: inherit; }
 .interruptor.pronto { pointer-events: auto; }
 .interruptor:focus-visible { outline: 1px solid var(--destaque); outline-offset: 4px; }
 #lampada { position: absolute; left: 0; top: 0; width: 0; height: 0; display: block; pointer-events: none; z-index: 0; }
+/* fundo da abertura: uma cidade em linhas e sombras (ferramentas/fundo.py). O desenho é a
+   máscara; a cor é a da tinta, então ele acompanha o tema escuro */
+.abertura::before {
+  content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background: var(--tinta); opacity: .24;
+  -webkit-mask: url('./fundo-cidade.svg') right bottom / cover no-repeat;
+  mask: url('./fundo-cidade.svg') right bottom / cover no-repeat;
+}
+:root[data-tema="escuro"] .abertura::before { opacity: .2; }
+/* aviso da luz: ao lado do globo, com uma linha de chamada (posição em lampada.js) */
+.dica-luz {
+  position: absolute; z-index: 2; margin: 0; pointer-events: none; white-space: nowrap;
+  padding: .3rem .5rem; border-radius: 2px; background: color-mix(in srgb, var(--papel) 82%, transparent);
+  font-size: .66rem; line-height: 1.5; letter-spacing: .16em; text-transform: uppercase; color: var(--apagado);
+  opacity: 0; transition: opacity .8s ease;
+}
+.dica-luz.visivel { opacity: 1; }
+.dica-luz::before {
+  content: ''; position: absolute; right: 100%; top: 50%;
+  width: var(--chamada, 1rem); height: 1px; background: currentColor; opacity: .55;
+}
+.dica-luz.duas-linhas .dica-sep { display: none; }
+.dica-luz.duas-linhas .dica-acao, .dica-luz.duas-linhas .dica-modo { display: block; }
+.dica-luz.embaixo::before { right: auto; top: auto; left: var(--x, 50%); bottom: 100%; width: 1px; height: var(--chamada, 1rem); }
+/* guia do contato (WhatsApp): no alto da abertura e no topo das páginas dos projetos */
+.guia-contato {
+  display: inline-flex; align-items: center; gap: .45rem; padding: .5rem .85rem;
+  border: 1px solid var(--tinta); border-radius: 2px; background: var(--papel);
+  color: var(--tinta); text-decoration: none; white-space: nowrap;
+  font-size: .68rem; letter-spacing: .14em; text-transform: uppercase;
+  transition: background-color .2s ease, color .2s ease;
+}
+.guia-contato:hover { background: var(--tinta); color: var(--papel); }
+.guia-contato:focus-visible { outline: 2px solid var(--destaque); outline-offset: 3px; }
+.guia-curto { display: none; }
+.abertura > .guia-contato { position: absolute; z-index: 3; top: 1.05rem; right: calc(var(--margem) + 1.6rem); }
 .abertura-texto { position: relative; z-index: 1; padding-left: 1.1rem; }
 .assinatura { display: inline-grid; }
 .nome {
@@ -95,6 +131,7 @@ button { font: inherit; }
   font-size: clamp(1rem, 1.1vw, 1.12rem); line-height: 1.65; color: var(--texto);
   text-wrap: pretty;
 }
+.sobre-chamada { display: block; margin-bottom: .45rem; font: italic 1.4em/1.25 var(--serifa); letter-spacing: -.01em; color: var(--tinta); }
 
 /* ------------------------------------------------------------ projetos (página inicial) */
 .projetos { position: relative; z-index: 1; padding: 1rem var(--margem) 6rem; container-type: inline-size; }
@@ -141,16 +178,19 @@ button { font: inherit; }
 .topo-nav a:hover { color: var(--tinta); }
 .topo-nav a[aria-current="page"] { color: var(--tinta); border-bottom-color: var(--tinta); }
 .topo a:focus-visible, .luz:focus-visible { outline: 2px solid var(--destaque); outline-offset: 3px; }
-/* luz: um globo pequeno, aceso no tema claro */
+/* luz: um globo pequeno, aceso no tema claro, com o rótulo do que o toque faz */
 .luz {
-  all: unset; cursor: pointer; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%;
+  all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: .6rem; height: 34px;
+  padding: 0 10px 0 .3rem; border-radius: 17px;
 }
-.luz span {
+.luz-rotulo { color: var(--apagado); transition: color .2s ease; }
+.luz:hover .luz-rotulo { color: var(--tinta); }
+.luz-globo {
   width: 14px; height: 14px; border-radius: 50%; border: 1px solid var(--tinta);
   background: #ffe2b8; box-shadow: 0 0 0 4px color-mix(in srgb, #ffcf8f 35%, transparent), 0 0 14px 3px color-mix(in srgb, #ffc27a 55%, transparent);
   transition: background-color .4s ease, box-shadow .4s ease;
 }
-.luz[aria-pressed="false"] span { background: transparent; box-shadow: none; }
+.luz[aria-pressed="false"] .luz-globo { background: transparent; box-shadow: none; }
 
 .pagina-projeto main { padding: 0 var(--margem); }
 .cartao {
@@ -369,6 +409,25 @@ a.abrir { color: inherit; text-decoration: none; }
 .proximo a:focus-visible { outline: 2px solid var(--destaque); outline-offset: 4px; }
 
 /* ------------------------------------------------------------ rodapé */
+/* contato: o fim de todas as páginas */
+.contato {
+  position: relative; z-index: 1; margin: 0 var(--margem); padding: 1rem 0 5rem;
+  border-top: 1px solid var(--tinta);
+  display: grid; justify-items: start; gap: 1.2rem;
+}
+.pagina-projeto .contato { margin-top: 4rem; }
+.contato-rotulo { margin: 0 0 1.6rem; font-size: .75rem; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; }
+.contato h2 { margin: 0; font: italic 400 clamp(2.4rem, 6.4vw, 5rem)/1 var(--serifa); letter-spacing: -.035em; }
+.contato-botao {
+  margin-top: .6rem; display: inline-flex; align-items: center; gap: .45rem; min-height: 48px; padding: 0 1.3rem;
+  background: var(--tinta); color: var(--papel); text-decoration: none; border-radius: 2px;
+  font-size: .92rem; letter-spacing: .02em;
+}
+.contato-zap { opacity: .72; }
+.contato-seta { transition: transform .3s var(--curva); }
+.contato-botao:hover .contato-seta { transform: translate(.15rem, -.15rem); }
+.contato-botao:focus-visible { outline: 2px solid var(--destaque); outline-offset: 3px; }
+
 .rodape {
   position: relative; z-index: 1;
   margin: 0 var(--margem); padding: 1.4rem 0 2.2rem;
@@ -403,6 +462,11 @@ a.abrir { color: inherit; text-decoration: none; }
   .topo-nav { gap: .9rem; }
   .topo-nav a span { display: none; }
   .topo-nav a { font-size: .64rem; letter-spacing: .1em; }
+  .topo .guia-contato, .luz-rotulo { display: none; }
+  .luz { padding: 0 10px; }
+  .abertura > .guia-contato { top: .8rem; right: calc(var(--margem) + 1.2rem); padding: .45rem .7rem; font-size: .62rem; }
+  .contato { padding-bottom: 3.5rem; }
+  .contato-botao { width: 100%; justify-content: center; }
   .pagina-projeto main { padding: 0; }
   .cartao { border-left: 0; border-right: 0; }
   /* a maquete ocupa a tela; as fases viram uma barra fina por cima, embaixo */

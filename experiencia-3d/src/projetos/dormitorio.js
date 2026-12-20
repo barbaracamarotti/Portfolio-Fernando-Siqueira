@@ -4,6 +4,7 @@
 // guarda-roupa e da cabeceira; Z negativo, a parede da porta.
 // Do SketchUp (cm): X = (x - 132,5) / 100, Y = (z - 16) / 100, Z = -(y - 100) / 100.
 import * as THREE from 'three';
+import { desenhaMapaMundi, desenhaBolaDeFaixas, trocaPorEsfera } from './globo.js';
 
 // planta (piso acabado): 2,55 x 2,00 m, pé-direito 2,51 m
 const SALA = { xMin: -1.275, xMax: 1.275, zMin: -1.0, zMax: 1.0, alt: 2.51 };
@@ -19,6 +20,8 @@ const PALETA = {
   vidro: '#9fb0c4', preto: '#1f1e1d', cromo: '#d2d2cf', tela: '#0c0d10', couro: '#1a1918',
   colcha: '#242527', lencol: '#f1efea', hexagono: '#f3f1ec', listrado: '#f3f1ec',
   tapete: '#ffffff', madeira: '#c49a68',
+  // suportes das bolas em pinus claro (render 18); o globo e a bola de cima levam um desenho
+  pinus: '#dcc39c', globo: '#ffffff', bola_faixas: '#e4e2dc',
   // o céu lá fora só brilha (emissivo): a cor de base preta não pega a luz do quarto
   spot: '#fff6ea', lampada: '#fff1d6', led: '#eef3ff', exterior: '#000000',
 };
@@ -30,7 +33,8 @@ const ACABAMENTO = {
   piso: { roughness: 0.32 }, pastilha: { roughness: 0.25 }, porta: { roughness: 0.5 }, esquadria: { roughness: 0.4 },
   // a colcha grafite do render 17 é fosca: o brilho de veludo a clareava vista de lado
   colcha: { roughness: 1, sheen: 0.25 }, lencol: { roughness: 1 }, hexagono: { roughness: 1 }, listrado: { roughness: 1 },
-  tapete: { roughness: 1 }, madeira: { roughness: 0.6 },
+  tapete: { roughness: 1 }, madeira: { roughness: 0.6 }, pinus: { roughness: 0.6 },
+  globo: { roughness: 0.3 }, bola_faixas: { roughness: 0.65 },
   lampada: { roughness: 0.8, envMapIntensity: 0.12 }, spot: { roughness: 0.8 },
 };
 // a fita de LED do nicho é branca fria (renders 16 e 17); o resto da luz é quente
@@ -38,15 +42,18 @@ const EMISSIVOS = { led: '#dfe9ff', lampada: '#ffd9a8', spot: '#ffe6c8', exterio
 const TRANSPARENTE = { vidro: 0.12 };
 const TECIDOS = new Set(['colcha', 'lencol', 'hexagono', 'listrado', 'tapete']);
 
-const PINTURA = { mapa: 'pintura', escala: 0.9, contraste: [0.05, 0.05, 0.06], normal: 0.4 };
+// tinta acrílica fosca: relevo de rolo fino (ladrilho de 45 cm, grão de 3 a 6 mm) e baixo; com
+// ladrilho de 90 cm e normal 0,4, o grão de 1 cm parecia massa texturizada. A porta é laca lisa
+const PINTURA = { mapa: 'pintura', escala: 0.45, contraste: [0.04, 0.04, 0.05], normal: 0.1 };
 const TEXTURA = {
   parede: PINTURA, teto: PINTURA, base: PINTURA,
-  laca: { ...PINTURA, normal: 0.12 }, porta: { ...PINTURA, normal: 0.12 },
+  laca: { ...PINTURA, normal: 0.05 },
   grafite: { ...PINTURA, normal: 0.1 }, ripado: { ...PINTURA, normal: 0.15 },
   // réguas de 20 x 121 cm ao longo de Z (o ladrilho tem o comprimento de uma régua)
   piso: { mapa: 'regua', escala: 1.21, contraste: [2, 2, 2], normal: 0.6, rugosidade: 0.3 },
   pastilha: { mapa: 'mosaico', escala: 0.4, contraste: [0.3, 0.3, 0.3], normal: 0.8, rugosidade: 0.2 },
   madeira: { mapa: 'madeira', escala: 0.5, contraste: [1.8, 1.8, 1.8], normal: 0.5, rugosidade: 0.25 },
+  pinus: { mapa: 'madeira', escala: 0.4, contraste: [1.2, 1.2, 1.2], normal: 0.3, rugosidade: 0.2 },
   colcha: { mapa: 'tecido', escala: 0.12, contraste: [0.35, 0.35, 0.38], normal: 1.0 },
   lencol: { mapa: 'tecido', escala: 0.075, contraste: [0.1, 0.1, 0.11], normal: 0.55 },
   // fronhas: hexágonos de bola (10 cm) e listras finas a cada 4 cm
@@ -71,7 +78,7 @@ const NOITE = {
   geral: 0.6, corGeral: new THREE.Color('#fff0e4'),
   led: 1.2, ledBrilho: 5,
   spots: 1.4, facho: 8.0, corFacho: new THREE.Color('#ffe8d0'),
-  luminaria: 0.6, corLuminaria: new THREE.Color('#ffd49c'),
+  luminaria: 0.22, corLuminaria: new THREE.Color('#ffdcb0'),
   exterior: 0.35,
   cortina: 0.2,
 };
@@ -206,7 +213,8 @@ const ORDEM = {
   5: { spots: [0.04, 0.35], luminaria: [0.3, 0.35] },
   6: {
     tapete: [0, 0.3], jogador: [0.12, 0.35], camisa: [0.2, 0.3], bolas: [0.28, 0.3], livros: [0.36, 0.3],
-    globo: [0.42, 0.25], escavadeira: [0.46, 0.25], carrinhos: [0.5, 0.25], liga: [0.56, 0.3], aranhas: [0.6, 0.3],
+    globo: [0.42, 0.25], escavadeira: [0.46, 0.25], carro_f1: [0.49, 0.22], carro_laranja: [0.51, 0.22],
+    carrinho: [0.53, 0.22], liga: [0.56, 0.3], aranhas: [0.6, 0.3],
     relogio: [0.66, 0.25], teclado: [0.7, 0.25], mouse: [0.72, 0.22], caderno: [0.74, 0.2], porta_lapis: [0.76, 0.22],
   },
 };
@@ -274,6 +282,9 @@ export default {
 
   preparaPeca(obj, ex, { material }) {
     if (obj.name === 'tapete') poeTapete(obj);
+    // globo com a África e a Europa de frente para o render 16, eixo inclinado; bola de faixas
+    if (obj.name === 'globo') trocaPorEsfera(obj, 'globo', desenhaMapaMundi(), { giro: Math.PI / 2 - 0.31, inclina: -0.35 });
+    if (obj.name === 'bolas') trocaPorEsfera(obj, 'bola_faixas', desenhaBolaDeFaixas(), { giro: 0.6, inclina: 0.5 });
     if (obj.name === 'parede_janela') obj.add(ceuLaFora(material));
   },
 

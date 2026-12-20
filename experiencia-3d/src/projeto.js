@@ -18,6 +18,9 @@ function rotulaLuz() {
   const ligada = document.documentElement.dataset.tema !== 'escuro';
   luz.setAttribute('aria-pressed', String(ligada));
   luz.setAttribute('aria-label', ligada ? 'Apagar a luz (tema escuro)' : 'Acender a luz (tema claro)');
+  // o rótulo ao lado do globo diz o que o toque faz
+  const rotulo = luz.querySelector('.luz-rotulo');
+  if (rotulo) rotulo.textContent = ligada ? 'Modo noturno' : 'Modo claro';
 }
 rotulaLuz();
 luz.addEventListener('click', () => {

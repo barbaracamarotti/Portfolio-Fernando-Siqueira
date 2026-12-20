@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#ebe6e1">
   <title>Fernando Siqueira | Arquitetura e interiores</title>
   <meta name="description" content="Portfólio de Fernando Siqueira, arquitetura e interiores. Cada projeto em 3D, montado fase a fase, e os seus renders.">
-  <meta name="claude:search" content="Página inicial do portfólio de arquitetura e interiores, minimalista e editorial: o nome do arquiteto com um pendente 3D aceso ao lado (tocar nele apaga a luz e troca para o tema escuro), um texto curto e os projetos em cards com um render de capa. Cada card leva à página do projeto, com a maquete 3D que se monta fase a fase e a galeria de renders.">
+  <meta name="claude:search" content="Página inicial do portfólio de arquitetura e interiores, minimalista e editorial: o nome do arquiteto com um pendente 3D aceso ao lado (tocar nele apaga a luz e troca para o tema escuro), um texto curto sobre um desenho de cidade em linhas, os projetos em cards com um render de capa e, no fim, o contato pelo WhatsApp ("Vamos falar da sua casa?"). Cada card leva à página do projeto, com a maquete 3D que se monta fase a fase e a galeria de renders.">
   <script>try { if (localStorage.getItem('tema') === 'escuro') document.documentElement.dataset.tema = 'escuro'; } catch (e) {}</script>
   <link rel="stylesheet" href="./src/estilo.css">
 </head>
@@ -15,13 +15,15 @@
   <div class="eixos" aria-hidden="true"><i data-eixo="A"></i><i data-eixo="B"></i><i data-eixo="C"></i></div>
 
   <header class="abertura" id="abertura">
+    <a class="guia-contato" href="https://wa.me/5511993690930?text=Quero%20fazer%20um%20or%C3%A7amento." target="_blank" rel="noopener"><span class="guia-longo">Vamos falar da sua casa?</span><span class="guia-curto">Contato</span> <span aria-hidden="true">↗</span></a>
     <canvas id="lampada" aria-hidden="true"></canvas>
+    <p class="dica-luz" id="dica-luz" aria-hidden="true"><span class="dica-acao">Apague a luz</span><span class="dica-sep"> · </span><span class="dica-modo">modo noturno</span></p>
     <div class="abertura-texto">
       <div class="assinatura">
         <h1 class="nome" id="nome"><span>Fernando</span><span>Siqueira</span></h1>
         <p class="cota"><span>Arquitetura e interiores</span></p>
       </div>
-      <p class="sobre">Projetos de arquitetura e interiores pensados da planta ao último detalhe da marcenaria. Materiais naturais, cores terrosas e luz quente, em espaços que equilibram proporção, conforto e o uso de cada dia.</p>
+      <p class="sobre"><span class="sobre-chamada">Da concepção à materialização.</span> Uma arquitetura que transforma a complexidade dos espaços em soluções que conciliam funcionalidade, conforto e expressão estética, atribuindo propósito e identidade a cada ambiente.</p>
     </div>
   </header>
 
@@ -89,6 +91,12 @@
     </a>
 
   </main>
+
+  <section class="contato" id="contato" aria-labelledby="contato-titulo">
+    <p class="contato-rotulo">Contato</p>
+    <h2 id="contato-titulo">Vamos falar da sua casa?</h2>
+    <a class="contato-botao" href="https://wa.me/5511993690930?text=Quero%20fazer%20um%20or%C3%A7amento." target="_blank" rel="noopener">Pedir orçamento <span class="contato-zap">· WhatsApp</span> <span class="contato-seta" aria-hidden="true">↗</span></a>
+  </section>
 
   <footer class="rodape">
     <span>Fernando Siqueira</span>

@@ -133,6 +133,7 @@ export function iniciaLampada({ canvas, cabeca, nome, pendente }) {
     camera.updateProjectionMatrix();
     Object.assign(lay, { k, gx, gy, w, h, x0, D });
     Object.assign(botao.style, { left: `${gx - D * 0.65}px`, top: `${gy - D * 0.65}px`, width: `${D * 1.3}px`, height: `${D * 1.3}px` });
+    poeDica(gx, gy, D, rc.width);
     // o fio pende de um ponto acima da página
     lay.ancora = gy / k + 0.25;
     lay.queda = gy / k + raio * 2.5;          // começa logo acima da borda
@@ -151,6 +152,28 @@ export function iniciaLampada({ canvas, cabeca, nome, pendente }) {
   let ultimo = performance.now();
   const w0 = (2 * Math.PI) / PERIODO;
 
+  // aviso ao lado do globo, com uma linha de chamada até ele (como uma nota de prancha): quem
+  // não sabe que a lâmpada é um interruptor fica sabendo que apagá-la liga o modo noturno.
+  // À direita do globo (à esquerda está o nome; embaixo, a cota); em duas linhas se a tela é
+  // estreita; embaixo só se nem assim couber
+  const dica = document.getElementById('dica-luz');
+  function poeDica(gx, gy, D, largura) {
+    if (!dica) return;
+    const chamada = Math.max(12, D * 0.3);
+    const x = gx + D * 0.58 + chamada;
+    dica.classList.remove('duas-linhas', 'embaixo');
+    if (x + dica.offsetWidth > largura - 8) dica.classList.add('duas-linhas');
+    if (x + dica.offsetWidth > largura - 8) {
+      dica.classList.add('embaixo');
+      const xb = Math.max(8, Math.min(gx - 10, largura - dica.offsetWidth - 8));
+      Object.assign(dica.style, { left: `${xb}px`, top: `${gy + D * 0.62 + chamada}px` });
+      dica.style.setProperty('--x', `${gx - xb}px`);
+    } else {
+      Object.assign(dica.style, { left: `${x}px`, top: `${gy - dica.offsetHeight / 2}px` });
+    }
+    dica.style.setProperty('--chamada', `${chamada}px`);
+  }
+
   // interruptor: tocar no globo apaga a luz e a página passa para o tema escuro
   let ligada = document.documentElement.dataset.tema !== 'escuro';
   let nivel = ligada ? 1 : 0;
@@ -160,6 +183,10 @@ export function iniciaLampada({ canvas, cabeca, nome, pendente }) {
   const rotula = () => {
     botao.setAttribute('aria-pressed', String(ligada));
     botao.setAttribute('aria-label', ligada ? 'Apagar a luz (tema escuro)' : 'Acender a luz (tema claro)');
+    if (dica) {
+      dica.querySelector('.dica-acao').textContent = ligada ? 'Apague a luz' : 'Acenda a luz';
+      dica.querySelector('.dica-modo').textContent = ligada ? 'modo noturno' : 'modo claro';
+    }
   };
   rotula();
   cabeca.appendChild(botao);
@@ -192,6 +219,7 @@ export function iniciaLampada({ canvas, cabeca, nome, pendente }) {
     scene.environmentIntensity = 0.5 * (0.4 + 0.6 * nivel);
     botao.style.transform = `translateX(${(Math.sin(theta) * lay.ancora * lay.k).toFixed(1)}px)`;
     botao.classList.toggle('pronto', t > DESCIDA);
+    dica?.classList.toggle('visivel', t > DESCIDA + 0.5);
     corpo.position.y = -lay.ancora + s.y;
     const pontaFio = corpo.position.y + topo;
     fio.position.y = pontaFio;

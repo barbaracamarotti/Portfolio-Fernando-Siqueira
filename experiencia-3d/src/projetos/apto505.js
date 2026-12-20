@@ -41,11 +41,13 @@ const EMISSIVOS = { led: '#ffb468', lampada: '#ffe2bd', spot: '#ffe6c8', cortina
 const TRANSPARENTE = { vidro: 0.14, canelado: 0.62, cortina: 1 };
 const TECIDOS = new Set(['sofa', 'veludo', 'lencol', 'travesseiro', 'colchao', 'cortina']);
 
-const PINTURA = { mapa: 'pintura', escala: 0.9, contraste: [0.05, 0.05, 0.06], normal: 0.4 };
+// tinta acrílica fosca: relevo de rolo fino (ladrilho de 45 cm, grão de 3 a 6 mm) e baixo; com
+// ladrilho de 90 cm e normal 0,4, o grão de 1 cm parecia massa texturizada
+const PINTURA = { mapa: 'pintura', escala: 0.45, contraste: [0.04, 0.04, 0.05], normal: 0.1 };
 const GRANILITE = { mapa: 'granilite', escala: 0.45, contraste: [0.32, 0.34, 0.36], normal: 0.3, rugosidade: 0.15 };
 const TEXTURA = {
   parede: PINTURA, teto: PINTURA, base: PINTURA, bordo_parede: PINTURA, verde: PINTURA,
-  laca: { ...PINTURA, normal: 0.12 }, bordo: { ...PINTURA, normal: 0.12 }, porta: { ...PINTURA, normal: 0.12 },
+  laca: { ...PINTURA, normal: 0.05 }, bordo: { ...PINTURA, normal: 0.12 }, porta: { ...PINTURA, normal: 0.03 },
   // espinha de peixe: régua de 9 cm (ladrilho de 5√2 réguas); giro: as fileiras correm ao longo de X
   // as madeiras são coloridas (veio, anel e tom de cada régua): contraste 2 reproduz a textura inteira
   piso: { mapa: 'espinha', escala: 0.64, contraste: [2, 2, 2], normal: 0.7, rugosidade: 0.35, giro: true },

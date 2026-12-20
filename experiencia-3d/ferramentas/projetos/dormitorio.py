@@ -22,10 +22,10 @@ CX, CY, Z0 = 132.5, 100.0, 16.0   # centro do quarto (cm, SketchUp) e cota do pi
 MATCOLOR = {}                      # preenchido pelo conversor
 SKIP = ('parafuso', 'obradiça')
 # junção de vértices em grade só nas peças de mil partes soltas, vistas de longe (os spots no
-# forro, os brinquedos da prateleira, o gabinete debaixo da mesa): a simplificação normal
-# parava em 15 mil triângulos nos spots
+# forro, o gabinete debaixo da mesa): a simplificação normal parava em 15 mil triângulos nos
+# spots. Os brinquedos da prateleira saíram daqui: a grade os desmanchava em lascas brancas
 AGRUPA_VERTICES = True
-AGRUPA_PECAS = {'spots', 'escavadeira', 'carrinhos', 'gabinete'}
+AGRUPA_PECAS = {'spots', 'gabinete'}
 
 # ---------------------------------------------------------------- papéis de material
 # materiais do projeto: as cores vêm dos renders (experiência), não do SketchUp
@@ -174,7 +174,8 @@ peca('group_142', 'criado', 2, 'sobe', branco='laca', mapa={'__Metal_Aluminum_An
 
 # 04 mobiliário e equipamentos -------------------------------------------
 # cama: tecidos com limite por papel (a malha original é que dá o caimento da colcha)
-CAMA = {'colcha': 14000, 'lencol': 6000, 'hexagono': 7000, 'listrado': 3500}
+# (a colcha fica com uns 9 mil dos 17 mil triângulos do SketchUp: ver saias(), no fim)
+CAMA = {'colcha': 18000, 'lencol': 6000, 'hexagono': 7000, 'listrado': 3500}
 
 
 def chave_cama(m):
@@ -221,12 +222,16 @@ peca('SketchUp_Instance_133', 'jogador', 6, 'surge', 9000, padrao='preto')
 # camisa da seleção emoldurada (parede da porta)
 peca('group_173', 'camisa', 6, 'surge', 4000, mapa={'Tex-Camisa-Brasil-2002-Dcav': 'cor:#f2c41c',
      'Tex-Gola-Manga-Verde': 'cor:#1f7a3a', 'Color_M09': 'preto'})
-# prateleiras redondas de madeira com as duas bolas
+# suportes curvos de madeira clara (pinus) com as duas bolas. A de baixo é a clássica, de
+# gomos pretos; a de cima vem com uma imagem no SketchUp (1 078 triângulos): a esfera (papel
+# "bola_faixas") é trocada na experiência por uma lisa, branca com faixas pretas e amarelas
+# desenhadas em código, como no render 18
 BOLA_BRANCA, BOLA_PRETA = 'cor:#ecebe7', 'cor:#1c1c1c'
 peca('group_193', 'bolas', 6, 'surge', 5000,
-     mapa={'__Color_000_5': BOLA_BRANCA, 'Color_007': BOLA_PRETA, 'Soccer_ball_sizing_chart': BOLA_BRANCA,
-           'material_26': 'madeira', 'material_26_0': 'madeira', 'material_54': 'madeira'},
-     alvos={BOLA_BRANCA: 3000, BOLA_PRETA: 1200})
+     mapa={'__Color_000_5': BOLA_BRANCA, 'Color_007': BOLA_PRETA, 'Soccer_ball_sizing_chart': 'bola_faixas',
+           'material_26': 'pinus', 'material_26_0': 'pinus', 'material_54': 'pinus'},
+     # os suportes têm só mil triângulos no SketchUp: sem simplificar (com 240 viravam estrelas)
+     alvos={BOLA_BRANCA: 3000, BOLA_PRETA: 1200, 'pinus': 4000})
 # livros: cada lombada com a cor do render
 LOMBADAS = {
     'Laterais': 'cor:#efe8da', 'Harry_Potter_3': 'cor:#a8432e', 'Harry_Potter_4': 'cor:#d39a2c',
@@ -236,10 +241,32 @@ LOMBADAS = {
     '_0e7951505bc1e72d9dcaf3665b732d99': 'cor:#ece6da',
 }
 peca(['group_184', 'group_178'], 'livros', 6, 'surge', 1600, padrao='cor:#efe8da', mapa=LOMBADAS)
-peca('SketchUp_Instance_503', 'globo', 6, 'surge', 1800, mapa={'_0111_SlateGray': 'cor:#d9c9a0',
-     'SketchUV_Texture1': 'cromo'})
-peca('SketchUp_Instance_292', 'escavadeira', 6, 'surge', 4500)
-peca('SketchUp_Instance_395', 'carrinhos', 6, 'surge', 6000)
+# globo: a esfera (papel "globo") é trocada na experiência por uma esfera lisa com o mapa-múndi
+# desenhado em código (render 16: oceano azul-claro, países amarelos, laranja e vermelhos). Ela
+# era "cromo": manchas escuras sobre o pé creme, como uma bola de futebol
+# (a esfera do mapa é a malha com imagem, SketchUV_Texture1, de 14 cm; o resto é o pé e o eixo)
+peca('SketchUp_Instance_503', 'globo', 6, 'surge', 1800, mapa={'_0111_SlateGray': 'cor:#c9c8c4',
+     'SketchUV_Texture1': 'globo'})
+# escavadeira amarela (cores do SketchUp: corpo amarelo, braço cinza-escuro, pneus pretos)
+peca('SketchUp_Instance_292', 'escavadeira', 6, 'surge', 7000, mapa={'Tire_Black1': 'cor:#1c1c1c'})
+# três carrinhos lado a lado (x em cm): no render 16, da esquerda para a direita, o fórmula 1
+# escuro de laterais vermelhas, o carro laranja de rodas pretas e o pequeno vermelho e branco
+PRETO_CARRO = 'cor:#1c1c1d'
+peca('SketchUp_Instance_395', 'carro_f1', 6, 'surge', 5000, padrao=PRETO_CARRO,
+     # f1_t_* são os pneus (banda e lateral); a carroceria é __DarkBlue_ e as peças f1_f_*
+     mapa={'f1_t_t': PRETO_CARRO, 'f1_t_bs2': PRETO_CARRO, '__DarkBlue_': 'cor:#a81d18', 'f1_f_tt': 'cor:#a81d18',
+           'f1_f_sb': 'cor:#a81d18', 'f1_f_fus': 'cor:#a81d18', 'f1_f_fsw': 'cor:#a81d18', 'f1_f_bw': 'cor:#a81d18',
+           'MAT': 'cor:#4a4a4c', 'material': 'cor:#2a2a2e', 'CROMADO': 'cromo', 'Metal_Aluminum_Anodized': 'cromo'},
+     tri=lambda c, n, m: c[:, 0] > 107.5)
+peca('SketchUp_Instance_395', 'carro_laranja', 6, 'surge', 7000, padrao=PRETO_CARRO,
+     mapa={'_0024_OrangeRed': 'cor:#e2581c', 'material': 'cor:#e2581c', '_0102_RoyalBlue': 'cor:#2c55c4',
+           '__0128_White_1': 'cor:#ecebe7', '_0132_LightGray': 'cor:#a7a7a7', 'CROMADO': 'cromo',
+           'Metal_Aluminum_Anodized': 'cromo', '__Metal_Aluminum_Anodized_2': 'cromo', '__0020_Red_1': 'cor:#c0201c'},
+     tri=lambda c, n, m: (c[:, 0] > 89.5) & (c[:, 0] <= 107.5))
+peca('SketchUp_Instance_395', 'carrinho', 6, 'surge', 5000,
+     mapa={'material_63': 'cor:#c4161a', 'material_62': 'cor:#ecebe7', 'material_64': 'cor:#b6b6b6',
+           '__Charcoal_': PRETO_CARRO, 'CROMADO': 'cromo'},
+     tri=lambda c, n, m: c[:, 0] <= 89.5)
 # bonecos da Liga da Justiça (texturas no SketchUp): cor de cada um pelo render 17
 LIGA = [
     ('BatmanBVS', 'cor:#2a2a2e'), ('SMBVSHead', 'pele'), ('SMBVSArmsHands', 'pele'), ('SMBVS', 'cor:#25418f'),
@@ -259,11 +286,11 @@ def chave_liga(m):
     return 'cor:#3c4a3a'
 
 
-peca('SketchUp_Instance_288', 'liga', 6, 'surge', 9000, chave=chave_liga)
-# homens-aranha (vermelho e azul, teias pretas)
-peca('SketchUp_Instance_286', 'aranhas', 6, 'surge', 7000,
-     chave=lambda m: ('cor:#b3201c' if 'movie_0' in m else 'cor:#1d3f8f' if 'mat_1' in m
-                      else 'cor:#1a1a1a' if 'movie_2' in m else 'cor:#d8d8d8'))
+peca('SketchUp_Instance_288', 'liga', 6, 'surge', 22000, chave=chave_liga)
+# homens-aranha: vermelhos com as laterais e as pernas azuis (render 16). As texturas de teia
+# (movie_2) cobrem luvas e botas, vermelhas no render; "mat" são ombros, não os olhos
+peca('SketchUp_Instance_286', 'aranhas', 6, 'surge', 17000,
+     chave=lambda m: ('cor:#1d3f8f' if 'mat_1' in m else 'cor:#a51d19' if 'movie_2' in m else 'cor:#b3201c'))
 peca('SketchUp_Instance_291', 'relogio', 6, 'surge', 3000,
      mapa={'body1': 'preto', 'steel1': 'cromo', 'dong_ho': 'cor:#f2efe8'})
 # na mesa: teclado (174 mil triângulos), mouse, mousepad, caderno e porta-lápis
@@ -273,11 +300,54 @@ peca(['SketchUp_Instance_56', 'SketchUp_Instance_57'], 'mouse', 6, 'surge', 900,
 peca('SketchUp_Instance_289', 'caderno', 6, 'surge', 300, padrao='cor:#efe8da', mapa={'YNK_-_Couro_Preto_01': 'preto'})
 peca('SketchUp_Instance_137', 'porta_lapis', 6, 'surge', 5000)
 
-# peças com superfícies curvas: sombreamento suave
-SUAVES = {'cama', 'cadeira', 'luminaria', 'bolas', 'globo', 'liga', 'aranhas', 'relogio', 'escavadeira',
-          'carrinhos', 'porta_lapis', 'mouse', 'spots', 'tapete', 'camisa'}
+# peças com superfícies curvas: sombreamento suave (a escavadeira, de arestas vivas, fica plana:
+# sem as costuras do sombreamento suave, os vértices caem de 24 mil para uns 7 mil)
+SUAVES = {'cama', 'cadeira', 'luminaria', 'bolas', 'globo', 'liga', 'aranhas', 'relogio',
+          'carro_f1', 'carro_laranja', 'carrinho', 'porta_lapis', 'mouse', 'spots', 'tapete', 'camisa'}
 
 
 def faces_de_fora(pid):
     """Caixas de marcenaria com um material de cada lado da mesma face."""
     return pid in {'criado', 'armario'}
+
+
+def saias(m, fundo=0.02):
+    """Uma aba de 2 cm para dentro em cada aresta de borda. A colcha do SketchUp é feita de
+    14 painéis separados por frestas de 2 a 5 mm, e a simplificação de cada painel abre outras:
+    por elas aparecia o lençol branco (linhas pontilhadas brancas na colcha grafite). Com a aba
+    da cor da colcha, a fresta vira um vinco escuro, como uma costura. As abas de arestas
+    vizinhas se encontram (a direção é a média nos vértices), sem frestas nas quinas."""
+    import trimesh
+    s = m.copy()
+    s.merge_vertices()                 # as costuras do sombreamento suave não são borda
+    e = s.edges_sorted
+    u, inv, cnt = np.unique(e, axis=0, return_inverse=True, return_counts=True)
+    borda = cnt[inv.reshape(-1)] == 1
+    face = np.repeat(np.arange(len(s.faces)), 3)[borda]
+    n = s.face_normals[face]
+    # a normal aponta para fora da cama (o centro fica embaixo, no meio da colcha)
+    lo, hi = s.bounds
+    centro = np.array([(lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2])
+    n[((s.triangles_center[face] - centro) * n).sum(1) < 0] *= -1
+    bv, ij = np.unique(s.edges[borda].reshape(-1), return_inverse=True)
+    ij = ij.reshape(-1, 2)
+    nv = np.zeros((len(bv), 3))
+    np.add.at(nv, ij[:, 0], n)
+    np.add.at(nv, ij[:, 1], n)
+    nv /= np.maximum(1e-9, np.linalg.norm(nv, axis=1))[:, None]
+    topo = s.vertices[bv]
+    k = len(bv)
+    v = np.concatenate([topo, topo - nv * fundo])
+    f = np.concatenate([np.stack([ij[:, 0], ij[:, 1], ij[:, 1] + k], 1),
+                        np.stack([ij[:, 0], ij[:, 1] + k, ij[:, 0] + k], 1)])
+    base = len(m.vertices)
+    return trimesh.Trimesh(np.concatenate([m.vertices, v]), np.concatenate([m.faces, f + base]), process=False), len(ij)
+
+
+def pos_peca(pc, prims):
+    if pc['id'] != 'cama':
+        return
+    for i, (r, m) in enumerate(prims):
+        if r == 'colcha':
+            prims[i] = (r, saias(m)[0])
+            print(f'  cama: colcha com abas nas frestas ({len(prims[i][1].faces) - len(m.faces)} triângulos)')

@@ -47,7 +47,9 @@ const TECIDOS = new Set(['lencol', 'manta', 'almofada', 'travesseiro', 'estofado
 // Texturas procedurais (ferramentas/texturas.py), aplicadas por projeção triplanar:
 // o modelo não tem coordenadas UV. escala = metros por ladrilho; contraste por canal
 // (o veio escuro da madeira fica mais quente); normal = força do relevo.
-const PINTURA = { mapa: 'pintura', escala: 0.9, contraste: [0.05, 0.05, 0.06], normal: 0.4 };
+// tinta acrílica fosca: relevo de rolo fino (ladrilho de 45 cm, grão de 3 a 6 mm) e baixo; com
+// ladrilho de 90 cm e normal 0,4, o grão de 1 cm parecia massa texturizada
+const PINTURA = { mapa: 'pintura', escala: 0.45, contraste: [0.04, 0.04, 0.05], normal: 0.1 };
 const TEXTURA = {
   madeira: { mapa: 'madeira', escala: 0.62, contraste: [1.8, 1.8, 1.8], normal: 0.6, rugosidade: 0.25 },
   piso: { mapa: 'piso', escala: 1.36, contraste: [0.6, 0.74, 0.92], normal: 1, rugosidade: 0.35 },
@@ -57,7 +59,7 @@ const TEXTURA = {
   travesseiro: { mapa: 'lona', escala: 0.085, contraste: [0.22, 0.23, 0.26], normal: 0.9 },
   estofado: { mapa: 'lona', escala: 0.14, contraste: [0.35, 0.36, 0.4], normal: 1.2 },
   cortina: { mapa: 'voil', escala: 0.55, contraste: [0.16, 0.17, 0.19], normal: 0.6 },
-  parede: PINTURA, teto: PINTURA, laca: { ...PINTURA, normal: 0.12 }, base: PINTURA,
+  parede: PINTURA, teto: PINTURA, laca: { ...PINTURA, normal: 0.05 }, base: PINTURA,
   terracota: { ...PINTURA, contraste: [0.07, 0.08, 0.09] },
 };
 
