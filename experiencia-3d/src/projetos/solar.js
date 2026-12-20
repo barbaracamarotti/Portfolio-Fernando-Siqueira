@@ -98,10 +98,10 @@ const SOL = {
 
 // ---------------------------------------------------------------- feito em código
 // placa luminosa atrás da janela: o "céu" estourado que se vê pelo voil, como no render
-function ceuLaFora({ THREE: T, material }) {
-  const g = new T.PlaneGeometry(1.5, 1.3);
+function ceuLaFora({ material }) {
+  const g = new THREE.PlaneGeometry(1.5, 1.3);
   g.translate(-0.23, 1.6, -1.75);
-  return new T.Mesh(g, material('exterior'));
+  return new THREE.Mesh(g, material('exterior'));
 }
 
 // paredes, aberturas e barrado terracota: recriadas com as medidas do modelo

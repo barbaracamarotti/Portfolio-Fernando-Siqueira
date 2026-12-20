@@ -3,7 +3,7 @@
 Três páginas (Vite em modo de várias páginas, `vite.config.js`):
 
 - **`index.html`, a abertura**: o nome "Fernando Siqueira" e, ao lado, o pendente do Solar
-  (`public/modelos/pendente.glb`, 32 KB, gerado por `ferramentas/pendente.mjs`) pendurado do
+  (`public/modelos/pendente.glb`, 23 KB, gerado por `ferramentas/pendente.mjs`) pendurado do
   alto da página. Ele desce com a curva e a duração do pendente na etapa 05 (`outBack`,
   1,17 s), acende enquanto pousa e depois balança de leve; o cursor, ao passar pelo globo,
   dá um empurrão (`src/lampada.js`). Tocar na lâmpada apaga a luz e a página toda passa
@@ -11,15 +11,23 @@ Três páginas (Vite em modo de várias páginas, `vite.config.js`):
   novo acende. A escolha fica guardada no navegador e vale nas páginas dos projetos.
   Embaixo, a linha de cota com "Arquitetura e interiores", o texto sobre o trabalho e um
   link grande por projeto, com dois renders (o segundo aparece ao passar o mouse) e o
-  carimbo de prancha. A página inicial não carrega maquete nenhuma: fica leve.
+  carimbo de prancha, em zigue-zague: o primeiro à esquerda, o segundo à direita, o
+  terceiro à esquerda (no celular, todos em coluna). A página inicial não carrega maquete
+  nenhuma: fica leve.
 - **`solar.html`, `505.html` e `dormitorio.html`, uma página por projeto** (`src/projeto.js`):
   no alto, o nome do escritório, os projetos e um globo pequeno que troca o tema. Depois, a maquete
   3D, que se monta sozinha ao carregar até o render final (um clique numa fase interrompe
   e deixa combinar). Embaixo, a **galeria de renders** por ambiente: cada miniatura abre
   ampliada num visor (setas, teclado, deslizar o dedo, Esc ou clique fora fecha) e "Ver na
   maquete" sobe até a maquete e leva a câmera ao cômodo daquele grupo (`src/galeria.js`).
-  Os renders são do escritório, regravados sem metadados: `public/renders/<projeto>/NN-g.jpg`
-  (1920 px) e `NN-p.jpg` (800 px, miniatura).
+  Os renders são do escritório, regravados em WebP sem metadados
+  (`ferramentas/renders.py`, a partir dos originais de 6000 px):
+  `public/renders/<projeto>/NN-p.webp` (800 px), `NN-m.webp` (1280 px) e `NN-g.webp`
+  (1920 px, também a do visor); o navegador escolhe pela largura da tela (`srcset`). O
+  render do resultado, por cima da maquete, tem 2576 px (`public/renders/<projeto>-NN.webp`).
+  No canto da maquete, um aviso: "Maquete de estudo, não é a versão final. Confira os renders
+  abaixo ↓" (leva à galeria). Ele some quando o render do Lumion aparece por cima, na fase
+  07; no celular fica no alto, sob os atalhos dos cômodos.
 
 As fases ficam numa lista de caixas de seleção, com a dica em letras miúdas: marcada =
 a fase entra no projeto; ao passar o mouse aparece "+ incluir" ou "− retirar", e uma
@@ -103,20 +111,28 @@ pip install numpy trimesh fast-simplification networkx
 python ferramentas/converter.py solar "GABRIELA DORMITÓRIO.dae" modelo/solar-raw.glb
 python ferramentas/converter.py apto505 APARTAMENTO_505.dae modelo/505-raw.glb
 python ferramentas/converter.py dormitorio QUARTO.dae modelo/dormitorio-raw.glb
-npm run modelo:solar        # comprime (meshopt) para public/modelos/solar.glb
+npm run modelo:solar        # tira as normais e comprime (meshopt): public/modelos/solar.glb
 npm run modelo:505          # idem, public/modelos/505.glb
 npm run modelo:dormitorio   # idem, public/modelos/dormitorio.glb
 ```
+
+O `npm run modelo:*` passa antes por `ferramentas/sem-normais.mjs`: as normais saem do
+arquivo e o navegador as recalcula ao carregar (`computeVertexNormals`, em `src/modelo.js`).
+As peças retas usam sombreamento plano e as suaves já vêm com os vértices das quinas
+separados, então a imagem fica igual, e o `.glb` 23 a 25% menor (505: 2,35 → 1,81 MB;
+Dormitório: 0,85 → 0,64 MB; Solar: 0,76 → 0,59 MB). A simplificação automática com limite
+de erro (`gltf-transform simplify`) foi testada e descartada: apagava o disco aceso dos
+spots do teto do 505.
 
 Nunca use `gltf-transform optimize`: ele junta materiais iguais e os nomes de papel se
 perdem.
 
 O conversor separa as peças por fase, define o papel de cada material (laca, madeira,
 bordô, piso...), descarta o que não aparece (parafusos, dobradiças) e simplifica os
-objetos pesados. No Solar, 566 mil → 127 mil triângulos (43 MB → 0,75 MB); no 505,
-7,2 milhões → 249 mil (1,94 MB), com mais detalhe no que se vê de perto: privada,
+objetos pesados. No Solar, 566 mil → 127 mil triângulos (43 MB → 0,59 MB); no 505,
+7,2 milhões → 302 mil (1,81 MB), com mais detalhe no que se vê de perto: privada,
 chuveiro, cuba, acessórios do banho, espelhos, roupas, criado-mudo, gaveteiro; no
-Dormitório, 2,1 milhões → 90 mil (0,85 MB): os spots, os brinquedos e o gabinete do
+Dormitório, 2,1 milhões → 90 mil (0,64 MB): os spots, os brinquedos e o gabinete do
 computador, de mil partes soltas, juntam vértices em grade.
 
 Opções por peça (`ferramentas/projetos/__init__.py`): `target` (limite da peça),
@@ -182,7 +198,7 @@ internas); os trechos do corte (`paredes.segmentos`) foram medidos nos planos da
 das paredes. No Solar, as paredes do fundo e da bancada param 6 mm antes da lâmina do
 barrado: as pontas no mesmo plano, com o corte, viravam uma escadinha. Os quadros recebem a
 arte recortada e retificada dos próprios renders (`OBRAS` em `src/projetos/apto505.js`,
-imagens `public/renders/505-quadro*.jpg`).
+imagens `public/renders/505-quadro*.webp`).
 
 Dormitório: as paredes também vêm do arquivo, divididas por posição; a pastilha da parede
 da janela entra na mesma peça da tinta. A janela do 3D Warehouse trazia a persiana de
@@ -285,7 +301,18 @@ desenho e 1,55 milhão de triângulos para 344 chamadas e 286 mil; download de 8
   durante um voo da câmera. Na foto de um cômodo ficam de fora os objetos com menos de
   80 cm e os móveis dos outros cômodos (um quarto a menos de triângulos); o espelho vê
   tudo.
-- Texturas em WebP (2 MB no 505; eram 3,9 MB em JPEG).
+- Texturas em WebP (1,5 MB no 505; eram 3,9 MB em JPEG). Os mapas de relevo (`_n`) em
+  qualidade 75 e os de detalhe e cor (`_d`) em 80 (`Q_RELEVO` e `Q_DETALHE` em
+  `ferramentas/texturas.py`), na mesma resolução: o relevo já perdia detalhe na
+  subamostragem de cor do WebP, então de 86 para 75 o erro quase não muda e o arquivo cai 35%.
+- Código: o contexto dos projetos e as ferramentas de `?debug` não guardam mais o `THREE`
+  inteiro (isso impedia o build de descartar as partes do three que ninguém usa: 823 → 660 KB),
+  e as tabelas da luz de área (RectAreaLight) vêm de `src/ltc.js`, em meia precisão e base64
+  (87 KB em vez de 247 KB; gerado por `ferramentas/ltc.mjs`). O pacote da maquete caiu de
+  673 para 513 KB.
+- Download por página, sem a compressão do servidor (medido no build, com a galeria rolada
+  numa tela de 1440 px): início 1,99 → 1,05 MB; Solar 3,98 → 2,9 MB; 505 6,94 → 5,1 MB;
+  Dormitório 4,10 → 3,0 MB.
 - Qualidade adaptável: se os quadros seguidos ficam lentos (mediana acima de 30 ms), a
   qualidade baixa um degrau, sem voltar: primeiro a resolução, depois a oclusão
   ambiente, depois resolução 1. Com `?debug` a qualidade não muda.
@@ -293,7 +320,7 @@ desenho e 1,55 milhão de triângulos para 344 chamadas e 286 mil; download de 8
   galeria carregam quando chegam perto da tela, e o grande só quando a foto é aberta.
 
 O meshopt grava as posições comprimidas com a escala no nó; ao carregar, a geometria
-volta para metros (`emMetros` em `src/experiencia.js`), porque as texturas e as máscaras
+volta para metros (`emMetros` em `src/modelo.js`), porque as texturas e as máscaras
 do shader trabalham em metros.
 
 ## Ajustes rápidos

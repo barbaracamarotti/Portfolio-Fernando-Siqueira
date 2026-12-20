@@ -4,6 +4,7 @@
 //
 // Confere:
 //  - a maquete carrega e se monta sozinha até o render (contagem "7 de 7");
+//  - o aviso "não é a versão final" some com o render e volta sem ele;
 //  - desligar a 05 esconde o render; um cômodo leva a câmera até ele;
 //  - galeria: o visor abre na foto clicada, a seta avança, Esc fecha e o foco volta à foto;
 //  - "Ver na maquete" sobe até a maquete;
@@ -31,11 +32,15 @@ const NOME = path.basename(new URL(URL0).pathname, '.html') || 'pagina';
   console.log('montou sozinha até o render; contagem =', await p.textContent('.contagem'));
   await p.waitForTimeout(1500);
   await p.screenshot({ path: path.join(PASTA, `pagina-${NOME}-render.png`) });
+  const aviso = () => p.evaluate(() => { const a = document.querySelector('.aviso'); return a ? getComputedStyle(a).opacity : 'sem aviso'; });
+  console.log('aviso com o render (opacidade, esperado 0):', await aviso());
 
   await p.click('[data-cat="5"]');
   await p.waitForTimeout(800);
   console.log('sem a 05: render visível?', await p.evaluate(() => document.querySelector('.render-final').classList.contains('visivel')),
     '| contagem =', await p.textContent('.contagem'));
+  await p.waitForTimeout(700);
+  console.log('aviso sem o render (opacidade, esperado 1):', await aviso());
 
   const comodos = await p.$$('.comodos button');
   if (comodos.length > 2) {

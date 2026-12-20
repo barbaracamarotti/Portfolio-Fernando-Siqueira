@@ -1,5 +1,5 @@
 {
-  "render": "public/renders/solar-24.jpg (pixels medidos numa cópia de 2000 x 1125)",
+  "render": "public/renders/solar-24.webp (pixels medidos numa cópia de 2000 x 1125 do render, hoje em WebP)",
   "largura": 2000,
   "altura": 1125,
   "pontos": [

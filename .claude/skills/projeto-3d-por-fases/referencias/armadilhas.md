@@ -134,3 +134,14 @@ e no Dormitório (marcadas com Dorm.).
 | `rm` em massa recusado | proteção da sessão | sobrescrever os arquivos em vez de apagar |
 | TransferNow ou outro serviço de envio | links de download são temporários | baixar tudo logo e guardar fora do repositório; nunca gravar os metadados do envio (e-mail de quem mandou) |
 | sessão reiniciada no meio do trabalho (código 137) | falta de memória do contêiner | fazer commit do que está pronto com frequência; o Vite precisa ser reaberto |
+
+## Peso das páginas
+
+| Sintoma | Causa | Correção |
+|---|---|---|
+| pacote do three com 823 KB mesmo usando pouco | o namespace `THREE` guardado num objeto (contexto dos projetos, API de `?debug`) impede o build de descartar o resto | cada módulo importa do `'three'`; o `?debug` expõe só as classes que as ferramentas usam (`FERRAMENTAS_THREE`) |
+| 247 KB de números no pacote da maquete | `RectAreaLightTexturesLib` traz as tabelas LTC em texto | `src/ltc.js` (meia precisão, base64, `ferramentas/ltc.mjs`) e `iniciaLuzDeArea()` |
+| spot do teto vira um anel, sem o disco aceso | `gltf-transform simplify` (mesmo com erro 0,0005 do raio) | não simplificar o `.glb` inteiro; `alvos` por peça no conversor |
+| peça suave escura ou chapada depois de tirar as normais | o carregador não recalculou | `emMetros` chama `computeVertexNormals` quando a malha vem sem `normal` |
+| foto "depois" mais clara na pose 7 | a faixa do aviso (clara) entra na foto | comparar sem a faixa de baixo, ou esconder `.aviso` |
+| render do resultado pesado (370 KB) | JPEG | WebP 85 (`ferramentas/renders.py final`), mesma nitidez medida, 170 KB |

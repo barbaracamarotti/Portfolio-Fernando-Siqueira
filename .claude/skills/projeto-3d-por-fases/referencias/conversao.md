@@ -81,8 +81,9 @@ Regras práticas:
 
 ```bash
 python -I ferramentas/converter.py <projeto> modelo/<projeto>.dae modelo/<projeto>-raw.glb
-npx gltf-transform meshopt modelo/<projeto>-raw.glb public/modelos/<projeto>.glb
-# (npm run modelo:solar, npm run modelo:505)
+node ferramentas/sem-normais.mjs modelo/<projeto>-raw.glb modelo/<projeto>-leve.glb
+npx gltf-transform meshopt modelo/<projeto>-leve.glb public/modelos/<projeto>.glb
+# (npm run modelo:solar, npm run modelo:505, npm run modelo:dormitorio)
 ```
 
 O conversor é genérico; o que é de cada projeto fica em `ferramentas/projetos/<projeto>.py`
@@ -205,9 +206,8 @@ O conversor é genérico; o que é de cada projeto fica em `ferramentas/projetos
 | 505: gavetas do quarto | `alvos={'dourado': 12000, 'bordo': 6000}` | os puxadores concha amassavam |
 | 505: roupas | 10000 | 4400 com grade virava lascas |
 
-Meta: no Solar, cerca de 130 mil triângulos e menos de 1 MB depois do meshopt. No 505,
-com o que se vê de perto mais detalhado, 249 mil e 1,9 MB (as normais suaves dos metais
-pesam). Confira a tabela que o conversor imprime no fim (as 15 maiores peças e o total).
+Meta: no Solar, cerca de 130 mil triângulos e menos de 1 MB depois do meshopt (0,59 MB).
+No 505, com o que se vê de perto mais detalhado, 302 mil e 1,81 MB. Confira a tabela que o conversor imprime no fim (as 15 maiores peças e o total).
 
 ### Compressão
 
@@ -216,6 +216,12 @@ pesam). Confira a tabela que o conversor imprime no fim (as 15 maiores peças e 
   metros.
 - **Não use `gltf-transform optimize`**: ele deduplica materiais iguais (todos brancos) e os
   nomes de papel se perdem.
+- **As normais não vão no arquivo** (`ferramentas/sem-normais.mjs`): as peças retas usam
+  sombreamento plano e as suaves já têm os vértices das quinas separados (`smooth_shade`),
+  então `computeVertexNormals` no navegador dá a mesma imagem. 23 a 25% a menos.
+- **Não simplifique o `.glb` inteiro** com `gltf-transform simplify`, nem com limite de erro
+  pequeno: 0,0005 do raio já apagava metade do disco aceso dos spots do teto do 505. Se um
+  objeto pesar demais, use `alvos` no conversor, peça por peça.
 
 ### Conferência depois de converter
 

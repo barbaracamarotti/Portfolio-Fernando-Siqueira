@@ -119,7 +119,7 @@ const fachos = [];
 
 // obras dos quadros: recortes retificados dos renders do escritório (sala: render 5, pela
 // câmera do solvePnP; quarto: render 12). Vão como imagem na face da obra, sem UV no modelo.
-const OBRAS = { quadro_sala1: '505-quadro1.jpg', quadro_sala2: '505-quadro2.jpg', quadro_quarto: '505-quadro3.jpg' };
+const OBRAS = { quadro_sala1: '505-quadro1.webp', quadro_sala2: '505-quadro2.webp', quadro_quarto: '505-quadro3.webp' };
 const carregaObra = (arquivo, ctx) => {
   const t = new THREE.TextureLoader().load(new URL(`renders/${arquivo}`, document.baseURI).href, () => ctx.redesenha());
   t.colorSpace = THREE.SRGBColorSpace;

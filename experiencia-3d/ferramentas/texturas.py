@@ -30,6 +30,13 @@ OUT = sys.argv[1] if len(sys.argv) > 1 else 'public/texturas'
 os.makedirs(OUT, exist_ok=True)
 
 
+# Qualidade do WebP. Os mapas de relevo (_n) já perdem detalhe na subamostragem de cor do
+# WebP: de 86 para 75, o erro quase não muda (-0,4 dB) e o arquivo cai 35%. Os de detalhe e
+# cor (_d) ficam em 80 (-1,5 dB, 17% menores). A resolução é a mesma.
+Q_RELEVO = 75
+Q_DETALHE = 80
+
+
 def grava(arquivo, img, qualidade):
     """WebP: menos da metade do JPEG com a mesma cara (4,4 MB -> 1,9 MB nas 24 imagens)."""
     cv2.imwrite(os.path.join(OUT, arquivo + '.webp'), img, [cv2.IMWRITE_WEBP_QUALITY, qualidade])
@@ -57,7 +64,7 @@ def normaliza(g, alvo=0.5, desvio=0.16):
 
 def grava_detalhe(nome, g):
     g = g - g.mean() + 0.5
-    grava(nome + '_d', np.clip(g * 255 + 0.5, 0, 255).astype(np.uint8), 84)
+    grava(nome + '_d', np.clip(g * 255 + 0.5, 0, 255).astype(np.uint8), Q_DETALHE)
 
 
 def grava_normal(nome, h, forca):
@@ -69,7 +76,7 @@ def grava_normal(nome, h, forca):
     L = np.sqrt(nx * nx + ny * ny + nz * nz)
     rgb = np.dstack([nx / L, ny / L, nz / L]) * 0.5 + 0.5
     bgr = (rgb[..., ::-1] * 255 + 0.5).clip(0, 255).astype(np.uint8)
-    grava(nome + '_n', bgr, 86)
+    grava(nome + '_n', bgr, Q_RELEVO)
 
 
 def coords(n, m=None):
@@ -228,7 +235,7 @@ def grava_cor(nome, F, alvo_medio=1.0):
     F = F / F.reshape(-1, 3).mean(0) * alvo_medio
     d = np.clip(0.5 + (F - 1) * 0.5, 0, 1)
     bgr = (d[..., ::-1] * 255 + 0.5).astype(np.uint8)
-    grava(nome + '_d', bgr, 86)
+    grava(nome + '_d', bgr, Q_DETALHE)
 
 
 def amostra(campo2, lin, col):
@@ -473,7 +480,7 @@ def gera_tapete():
     pelo = campo(n, 220, 220, 49)
     g = 0.5 + 0.48 * linha + 0.03 * pelo
     g = np.clip(g, 0, 1)
-    grava('tapete_d', (g * 255 + 0.5).astype(np.uint8), 84)
+    grava('tapete_d', (g * 255 + 0.5).astype(np.uint8), Q_DETALHE)
     grava_normal('tapete', pelo * 0.3 + linha * 0.8, 1.0)
 
 
@@ -558,7 +565,7 @@ def gera_hexagono():
     linha = np.exp(-((d2 - d1) / 0.07) ** 2)
     pelo = campo(n, 160, 160, 71)
     g = 0.55 - 0.9 * linha + 0.04 * pelo
-    grava('hexagono_d', (np.clip(g, 0, 1) * 255 + 0.5).astype(np.uint8), 86)
+    grava('hexagono_d', (np.clip(g, 0, 1) * 255 + 0.5).astype(np.uint8), Q_DETALHE)
     grava_normal('hexagono', -0.6 * linha + 0.25 * pelo, 1.0)
 
 
@@ -572,7 +579,7 @@ def gera_listrado():
     listra = np.exp(-(np.minimum(f, 1 - f) / 0.035) ** 4)
     trama = 0.5 * campo(n, 200, 30, 81) + 0.5 * campo(n, 30, 200, 82)
     g = 0.55 - 0.9 * listra + 0.035 * trama
-    grava('listrado_d', (np.clip(g, 0, 1) * 255 + 0.5).astype(np.uint8), 86)
+    grava('listrado_d', (np.clip(g, 0, 1) * 255 + 0.5).astype(np.uint8), Q_DETALHE)
     grava_normal('listrado', 0.3 * trama - 0.3 * listra, 1.0)
 
 

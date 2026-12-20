@@ -8,9 +8,9 @@
     "build": "vite build",
     "preview": "vite preview",
     "modelo": "npm run modelo:solar && npm run modelo:505 && npm run modelo:dormitorio",
-    "modelo:solar": "gltf-transform meshopt modelo/solar-raw.glb public/modelos/solar.glb && node ferramentas/pendente.mjs",
-    "modelo:505": "gltf-transform meshopt modelo/505-raw.glb public/modelos/505.glb",
-    "modelo:dormitorio": "gltf-transform meshopt modelo/dormitorio-raw.glb public/modelos/dormitorio.glb"
+    "modelo:solar": "node ferramentas/sem-normais.mjs modelo/solar-raw.glb modelo/solar-leve.glb && gltf-transform meshopt modelo/solar-leve.glb public/modelos/solar.glb && node ferramentas/pendente.mjs",
+    "modelo:505": "node ferramentas/sem-normais.mjs modelo/505-raw.glb modelo/505-leve.glb && gltf-transform meshopt modelo/505-leve.glb public/modelos/505.glb",
+    "modelo:dormitorio": "node ferramentas/sem-normais.mjs modelo/dormitorio-raw.glb modelo/dormitorio-leve.glb && gltf-transform meshopt modelo/dormitorio-leve.glb public/modelos/dormitorio.glb"
   },
   "dependencies": {
     "n8ao": "^2.1.1",

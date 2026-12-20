@@ -32,6 +32,9 @@ export function emMetros(raizGltf) {
       g.setAttribute(nome, new THREE.BufferAttribute(f, 3));
     }
     g.applyMatrix4(o.matrixWorld);
+    // o .glb vem sem normais (ferramentas/sem-normais.mjs): elas são recalculadas aqui, já em
+    // metros. Nas peças suaves, os vértices das quinas vêm separados, então a quina continua viva
+    if (!g.getAttribute('normal')) g.computeVertexNormals();
     g.computeBoundingBox();
     g.computeBoundingSphere();
   });

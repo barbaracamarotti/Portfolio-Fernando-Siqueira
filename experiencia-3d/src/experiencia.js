@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
+import { LTC } from './ltc.js';
 import {
   EffectComposer, RenderPass, EffectPass, BloomEffect, ToneMappingEffect, ToneMappingMode, SMAAEffect,
 } from 'postprocessing';
@@ -23,6 +23,33 @@ const BRANCO = new THREE.Color('#f2efea');
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 const cl = (v) => Math.min(1, Math.max(0, v));
 const f4 = (v) => Number(v).toFixed(4);
+// só o que as ferramentas de calibração (?debug) usam do three: o namespace inteiro num objeto
+// impediria o build de descartar o resto
+const FERRAMENTAS_THREE = {
+  Vector2: THREE.Vector2, Vector3: THREE.Vector3, Vector4: THREE.Vector4, Color: THREE.Color, MathUtils: THREE.MathUtils,
+  Raycaster: THREE.Raycaster, Box3: THREE.Box3, Spherical: THREE.Spherical, Group: THREE.Group, Mesh: THREE.Mesh,
+  BoxGeometry: THREE.BoxGeometry, PointLight: THREE.PointLight, RectAreaLight: THREE.RectAreaLight,
+  DirectionalLight: THREE.DirectionalLight, ShadowMaterial: THREE.ShadowMaterial,
+};
+
+// Tabelas da luz de área (RectAreaLight), no lugar do RectAreaLightUniformsLib.init() do three:
+// as mesmas tabelas, mas em meia precisão e base64 (src/ltc.js, 87 KB em vez de 247 KB)
+function iniciaLuzDeArea() {
+  const meia = new Uint16Array(Uint8Array.from(atob(LTC), (c) => c.charCodeAt(0)).buffer);
+  const n = 64 * 64 * 4;
+  const textura = (dados, tipo) => {
+    const t = new THREE.DataTexture(dados, 64, 64, THREE.RGBAFormat, tipo, THREE.UVMapping,
+      THREE.ClampToEdgeWrapping, THREE.ClampToEdgeWrapping, THREE.LinearFilter, THREE.NearestFilter, 1);
+    t.needsUpdate = true;
+    return t;
+  };
+  const emFloat = (h) => Float32Array.from(h, (v) => THREE.DataUtils.fromHalfFloat(v));
+  const [h1, h2] = [meia.subarray(0, n), meia.subarray(n, 2 * n)];
+  THREE.UniformsLib.LTC_HALF_1 = textura(h1, THREE.HalfFloatType);
+  THREE.UniformsLib.LTC_HALF_2 = textura(h2, THREE.HalfFloatType);
+  THREE.UniformsLib.LTC_FLOAT_1 = textura(emFloat(h1), THREE.FloatType);
+  THREE.UniformsLib.LTC_FLOAT_2 = textura(emFloat(h2), THREE.FloatType);
+}
 
 export const ease = {
   outCubic: (t) => 1 - (1 - t) ** 3,
@@ -363,7 +390,7 @@ float bayer4(vec2 p) {
   // sol mudam (antes era refeita a cada desenho da cena, duas a três vezes por quadro)
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
-  if (!uniLib) { RectAreaLightUniformsLib.init(); uniLib = true; }
+  if (!uniLib) { iniciaLuzDeArea(); uniLib = true; }
 
   const scene = new THREE.Scene();
   // fundo da maquete = cor da página depois do mapeamento de tons (#ebe6e1 no claro, #1b1918 no escuro)
@@ -1110,9 +1137,11 @@ float bayer4(vec2 p) {
   let avisaPronta = null;
   const cenaPronta = new Promise((r) => { avisaPronta = r; });
 
-  // contexto passado aos ganchos do projeto (src/projetos)
+  // contexto passado aos ganchos do projeto (src/projetos). Sem o THREE inteiro: guardar o
+  // namespace num objeto impede o build de descartar as partes do three que ninguém usa;
+  // cada projeto importa do 'three' o que precisa
   const ctx = {
-    THREE, scene, camera, renderer, material, registra, criaSombra, caixaMesh, criaFita, profCortina,
+    scene, camera, renderer, material, registra, criaSombra, caixaMesh, criaFita, profCortina,
     pecas, fitas, estado, ease, cl, get noite() { return estado.noite; },
     // pede novos quadros (uma textura que terminou de carregar, por exemplo)
     redesenha() { sujo = Math.max(sujo, 3); },
@@ -1507,7 +1536,7 @@ float bayer4(vec2 p) {
   // ---------------------------------------------------------------- ferramentas de calibração (?debug)
   function expoe() {
     const api = {
-      THREE, camera, controls, estado, pecas, POSES, scene, SEGS, sol, sombras, luzesJanela, luzJanela: luzesJanela[0], ceu, ao, bloom,
+      THREE: FERRAMENTAS_THREE, camera, controls, estado, pecas, POSES, scene, SEGS, sol, sombras, luzesJanela, luzJanela: luzesJanela[0], ceu, ao, bloom,
       NOITE, DIA, fitas, luzAmbienteNoite, luzFrente, rebate, tons, ToneMappingMode, ctx,
       inicia, comodo, ambientes, fotos, espelhos,
       recaptura() { capturas.feita = ''; capturas.desde = 0; sujo = Math.max(sujo, 3); },

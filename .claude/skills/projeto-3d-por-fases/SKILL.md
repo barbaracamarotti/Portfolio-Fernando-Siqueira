@@ -257,8 +257,9 @@ Serve para prever as rodadas de ajuste do próximo projeto.
 - [ ] Etapa 05 calibrada com `regioes.py` (geral e regiões principais a ±10 de luminância
       e saturação).
 - [ ] Objetos de perto revisados um por um.
-- [ ] Renders na galeria (`public/renders/<id>/NN-g.jpg` e `-p.jpg`, sem EXIF), página
-      do projeto, celular e tema testados.
+- [ ] Renders na galeria em WebP (`ferramentas/renders.py`, a partir dos originais:
+      `public/renders/<id>/NN-p.webp`, `-m.webp`, `-g.webp` e o render do resultado em
+      2576 px), página do projeto com o aviso "não é a versão final", celular e tema testados.
 - [ ] Desempenho medido com `scripts/desempenho.cjs`: nenhuma passada repetida (sombra, oclusão) e texturas em WebP.
 - [ ] README atualizado, build, prévia publicada, commit e push.
 
@@ -332,4 +333,31 @@ ambiente só com paredes feitas em código). Os detalhes estão em
    zerando uma luz por vez: os spots lavavam o fundo do nicho (facho fechado para 34°), a
    luz alaranjada deixava o grafite marrom (luzes quase brancas, calor só no piso e no
    teto). Geral: luminância 55 contra 53, saturação 22 contra 24.
+
+## Peso: o que foi feito para os três projetos ficarem leves
+
+Pedido do usuário: "todos os projetos estão muito pesados... compactar sem tirar tanta
+resolução". Medido com o build de produção (`vite preview`) e a galeria rolada:
+
+| Página | Antes | Depois |
+|---|---|---|
+| início | 1,99 MB | 1,05 MB |
+| Solar | 3,98 MB | 2,9 MB |
+| 505 | 6,94 MB | 5,1 MB |
+| Dormitório | 4,10 MB | 3,0 MB |
+
+- **Renders em WebP** (`ferramentas/renders.py`, dos originais de 6000 px): WebP 85 empata
+  em PSNR com o JPEG 80 de antes, com 45 a 60% do tamanho. Galeria em três larguras (800,
+  1280 e 1920 px) para o `srcset` escolher; o render do resultado em 2576 px.
+- **`.glb` sem normais** (`ferramentas/sem-normais.mjs`, no `npm run modelo:*`): o navegador
+  recalcula (`computeVertexNormals` em `src/modelo.js`). Imagem igual, 23 a 25% menor.
+- **Texturas**: relevo em WebP 75 e detalhe em 80, mesma resolução (−27%).
+- **Código**: sem o `THREE` inteiro guardado em objetos (o build não descartava nada do
+  three: 823 → 660 KB) e as tabelas da luz de área em meia precisão (`src/ltc.js`,
+  87 KB em vez de 247 KB).
+- **Descartado**: `gltf-transform simplify` com limite de erro (apagava o disco aceso dos
+  spots) e menos bits nas posições (quase nada de ganho).
+- Conferência: foto antes e depois nas poses 7, 4 e geral dos três projetos (uma cópia da
+  versão anterior com `git worktree`, num segundo Vite); sem a faixa do aviso, a luminância
+  da pose 7 mudou menos de 1 ponto.
 

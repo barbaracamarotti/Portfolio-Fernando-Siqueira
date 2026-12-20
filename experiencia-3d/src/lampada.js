@@ -241,7 +241,7 @@ export function iniciaLampada({ canvas, cabeca, nome, pendente }) {
   enquadra();
   requestAnimationFrame((t) => { ultimo = t; quadro(t); });
 
-  if (new URLSearchParams(location.search).has('debug')) window.__lampada = { THREE, scene, camera, corpo, fio, balanco, lay, globo, pendente, renderer, raio, topo, centro };
+  if (new URLSearchParams(location.search).has('debug')) window.__lampada = { THREE: { Vector3: THREE.Vector3, Color: THREE.Color, MathUtils: THREE.MathUtils }, scene, camera, corpo, fio, balanco, lay, globo, pendente, renderer, raio, topo, centro };
   return {
     // começa a descer (chamado quando a maquete do card já está pronta, para não engasgar)
     desce() { if (inicio === null) inicio = tempo; },

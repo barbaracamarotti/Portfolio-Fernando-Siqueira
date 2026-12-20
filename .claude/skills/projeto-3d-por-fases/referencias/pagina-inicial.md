@@ -60,11 +60,14 @@ Estrutura (gerada igual para os dois projetos; para um novo, copie `505.html`):
 - `header.topo`: nome (link para a capa), "01 Solar / 02 Apartamento 505" com
   `aria-current` e o globo `.luz` do tema;
 - `article.cartao#maquete[data-projeto]`: `header.carimbo` e `.cartao-corpo` com
-  `nav.etapas` (fases) e `.palco` (`canvas.cena`, `img.render-final`, `.carregando`);
+  `nav.etapas` (fases) e `.palco` (`canvas.cena`, `img.render-final`, `p.aviso` com "Maquete
+  de estudo, não é a versão final. Confira os renders abaixo ↓", `.carregando`). O aviso
+  some com `.render-final.visivel ~ .aviso` (fase 07); no celular fica sob os cômodos;
 - `div.galeria#renders`: um `section.grupo` por ambiente (título, contagem e o botão
   "Ver na maquete", com `data-comodo` igual ao nome do cômodo em `comodos`), cada foto um
-  `a.foto` para o JPG grande (`NN-g.jpg`, 1920 px) com a miniatura (`NN-p.jpg`, 800 px)
-  em `srcset` e `loading="lazy"`; a planta (`.planta`) aparece inteira;
+  `a.foto` para o WebP grande (`NN-g.webp`, 1920 px) com `NN-p.webp` (800 px), `NN-m.webp`
+  (1280 px) e `NN-g.webp` em `srcset` e `loading="lazy"`; a planta (`.planta`) aparece
+  inteira (as imagens saem de `ferramentas/renders.py`);
 - `nav.proximo` para o outro projeto e `dialog.visor`.
 
 `projeto.js` carrega só o arquivo do projeto da página (`import()` dinâmico), as texturas
