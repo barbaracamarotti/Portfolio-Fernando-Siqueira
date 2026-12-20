@@ -361,8 +361,9 @@ desenho e 1,55 milhão de triângulos para 344 chamadas e 286 mil; download de 8
   (87 KB em vez de 247 KB; gerado por `ferramentas/ltc.mjs`). O pacote da maquete caiu de
   673 para 513 KB.
 - Download por página, sem a compressão do servidor (medido no build, com a galeria rolada
-  numa tela de 1440 px): início 1,99 → 1,05 MB; Solar 3,98 → 2,9 MB; 505 6,94 → 5,1 MB;
-  Dormitório 4,10 → 3,0 MB.
+  numa tela de 1440 px): início 1,99 → 1,05 MB (1,1 MB com o desenho do fundo, 67 KB em
+  SVG, 22 KB com gzip); Solar 3,98 → 2,9 MB; 505 6,94 → 5,1 MB; Dormitório 4,10 → 3,0 MB
+  (3,1 MB com os brinquedos e a colcha refeitos).
 - Qualidade adaptável: se os quadros seguidos ficam lentos (mediana acima de 30 ms), a
   qualidade baixa um degrau, sem voltar: primeiro a resolução, depois a oclusão
   ambiente, depois resolução 1. Com `?debug` a qualidade não muda.
