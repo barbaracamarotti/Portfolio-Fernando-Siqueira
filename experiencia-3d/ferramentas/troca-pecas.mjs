@@ -18,8 +18,12 @@ const parcial = await io.read(arqParcial);
 const nomes = new Set(parcial.getRoot().listScenes()[0].listChildren().map((n) => n.getName()));
 const tira = new Set((process.env.TIRA || '').split(',').filter(Boolean));
 const cena = base.getRoot().listScenes()[0];
-let saiu = 0;
-for (const n of cena.listChildren()) if (nomes.has(n.getName()) || tira.has(n.getName())) { n.dispose(); saiu++; }
+const trocadas = new Set();
+let tiradas = 0;
+for (const n of cena.listChildren()) {
+  const nome = n.getName();
+  if (nomes.has(nome)) { trocadas.add(nome); n.dispose(); } else if (tira.has(nome)) { tiradas++; n.dispose(); }
+}
 const mapa = mergeDocuments(base, parcial);
 for (const s of parcial.getRoot().listScenes()) {
   const nova = mapa.get(s);
@@ -28,4 +32,6 @@ for (const s of parcial.getRoot().listScenes()) {
 }
 await base.transform(prune(), unpartition());
 await io.write(saida, base);
-console.log(`${saiu} peças trocadas, ${nomes.size - saiu} novas: ${[...nomes].join(', ')}`);
+const novas = [...nomes].filter((n) => !trocadas.has(n));
+console.log(`${trocadas.size} peças trocadas, ${novas.length} novas, ${tiradas} tiradas` +
+  (novas.length ? ` (novas: ${novas.join(', ')})` : ''));

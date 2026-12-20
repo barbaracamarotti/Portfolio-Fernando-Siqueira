@@ -205,6 +205,16 @@ O conversor é genérico; o que é de cada projeto fica em `ferramentas/projetos
 | 505: acessórios do banho | `alvos` nos suportes dourados, porta-papel, toalha | porta-papel virava um bloco |
 | 505: gavetas do quarto | `alvos={'dourado': 12000, 'bordo': 6000}` | os puxadores concha amassavam |
 | 505: roupas | 10000 | 4400 com grade virava lascas |
+| Dorm.: colcha | 18000, mais as abas nas frestas | os painéis soltos deixavam o lençol aparecer (`saias()`) |
+| Dorm.: carrinhos | três peças por posição, 5000 a 7000 cada, sem grade | a grade quebrava rodas e carroceria |
+| Dorm.: escavadeira | 7000 pedidos (sai com 13 mil), sombreamento plano | milhares de partes pequenas travam a simplificação; o plano corta os vértices pela metade |
+| Dorm.: porta-bolas | `alvos={'pinus': 4000}` | a madeira com 240 triângulos virava estrela |
+
+**Iterar só algumas peças.** `SO=cama,bolas python -I ferramentas/converter.py ...`
+converte só essas (30 a 40 s em vez de 6 min no Dormitório) e
+`node ferramentas/troca-pecas.mjs modelo/<p>-raw.glb parcial.glb modelo/<p>-raw.glb` as põe
+no `.glb` completo (`TIRA=a,b` tira peças que deixaram de existir). No fim da rodada,
+converta tudo de novo, para o arquivo refletir o projeto exatamente.
 
 Meta: no Solar, cerca de 130 mil triângulos e menos de 1 MB depois do meshopt (0,59 MB).
 No 505, com o que se vê de perto mais detalhado, 302 mil e 1,81 MB. Confira a tabela que o conversor imprime no fim (as 15 maiores peças e o total).

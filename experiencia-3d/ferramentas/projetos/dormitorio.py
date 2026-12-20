@@ -258,6 +258,8 @@ peca('SketchUp_Instance_395', 'carro_f1', 6, 'surge', 5000, padrao=PRETO_CARRO,
            'f1_f_sb': 'cor:#a81d18', 'f1_f_fus': 'cor:#a81d18', 'f1_f_fsw': 'cor:#a81d18', 'f1_f_bw': 'cor:#a81d18',
            'MAT': 'cor:#4a4a4c', 'material': 'cor:#2a2a2e', 'CROMADO': 'cromo', 'Metal_Aluminum_Anodized': 'cromo'},
      tri=lambda c, n, m: c[:, 0] > 107.5)
+# (pneus com banda de rodagem: de muito perto ficam amassados; com 3 vezes mais triângulos
+# melhorava pouco e o arquivo crescia 30 KB)
 peca('SketchUp_Instance_395', 'carro_laranja', 6, 'surge', 7000, padrao=PRETO_CARRO,
      mapa={'_0024_OrangeRed': 'cor:#e2581c', 'material': 'cor:#e2581c', '_0102_RoyalBlue': 'cor:#2c55c4',
            '__0128_White_1': 'cor:#ecebe7', '_0132_LightGray': 'cor:#a7a7a7', 'CROMADO': 'cromo',

@@ -108,9 +108,9 @@ const AGUAS = [
   [[-95, 59], [-94, 61], [-88, 64], [-82, 64.5], [-78, 62.5], [-78, 58], [-77, 55.5], [-80, 51.5], [-82.5, 52.5],
     [-85, 55.3], [-90, 57], [-93, 58.7]],
 ];
-// cores dos países (render 16): amarelos, laranjas, vermelhos e um rosa
-const PAISES = ['#efd463', '#f3e08e', '#e8b04e', '#ebc46a', '#e3944a', '#e3a39a', '#f0dc86', '#e9c35a', '#c9cf7c', '#d9844a'];
-const OCEANO = [158, 194, 222];
+// cores dos países (render 16): amarelos, laranjas, ocres, terracotas e um rosa, sem contorno escuro
+const PAISES = ['#ecd04e', '#f1e08a', '#e6a33e', '#e8bf58', '#d9823e', '#e2a0a0', '#efd772', '#c9773f', '#e3b86a', '#d4b04a'];
+const OCEANO = [184, 207, 222];
 
 function contorno(g, pts, W, H) {
   g.beginPath();
@@ -123,7 +123,9 @@ function contorno(g, pts, W, H) {
 }
 
 // mapa equirretangular: terras divididas em "países" (células de Voronoi em volta de pontos
-// sorteados com semente fixa), fronteiras finas, oceano azul-claro e a Antártida branca
+// sorteados com semente fixa, com o espaço ondulado para as fronteiras não saírem retas),
+// fronteira de um pixel só um pouco mais escura, oceano azul-claro acinzentado e a Antártida
+// branca. Com 150 células retas e fronteira escura, o globo parecia um vitral
 export function desenhaMapaMundi(W = 1024) {
   const H = W / 2;
   const cv = document.createElement('canvas');
@@ -152,11 +154,12 @@ export function desenhaMapaMundi(W = 1024) {
   let s = 7;
   const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
   const sx = [], sy = [], sc = [];
-  while (sx.length < 150) {
+  while (sx.length < 85) {
     const x = rnd() * W, y = (0.08 + rnd() * 0.72) * H;
     if (px[((y | 0) * W + (x | 0)) * 4] > 128) { sx.push(x); sy.push(y); sc.push(sx.length % PAISES.length); }
   }
-  const cores = PAISES.map((c) => new THREE.Color(c).toArray().map((v) => Math.round(v * 255)));
+  // o hexadecimal direto em sRGB (THREE.Color passaria para linear e escureceria tudo)
+  const cores = PAISES.map((c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)));
   const terra = new Uint8Array(W * H);
   for (let i = 0; i < W * H; i++) terra[i] = px[i * 4] > 128 ? 1 : 0;
   for (let y = 0; y < H; y++) {
@@ -172,18 +175,21 @@ export function desenhaMapaMundi(W = 1024) {
         continue;
       }
       if (lat < -60) { px[o] = 238; px[o + 1] = 238; px[o + 2] = 234; continue; }
+      // ondulação das fronteiras (soma de senos de baixa frequência)
+      const ux = x + 9 * Math.sin(y * 0.045 + x * 0.013) + 5 * Math.sin(y * 0.11 - x * 0.07 + 1.3);
+      const uy = y + 7 * Math.sin(x * 0.05 - y * 0.02 + 0.7) + 4 * Math.sin(x * 0.13 + y * 0.09);
       let d1 = 1e9, d2 = 1e9, c1 = 0;
       for (let j = 0; j < sx.length; j++) {
-        let dx = Math.abs(x - sx[j]);
+        let dx = Math.abs(ux - sx[j]);
         if (dx > W / 2) dx = W - dx;
         dx *= k;
-        const dy = y - sy[j];
+        const dy = uy - sy[j];
         const d = dx * dx + dy * dy;
         if (d < d1) { d2 = d1; d1 = d; c1 = sc[j]; } else if (d < d2) d2 = d;
       }
-      const fronteira = Math.sqrt(d2) - Math.sqrt(d1) < W / 700;
+      const fronteira = Math.sqrt(d2) - Math.sqrt(d1) < W / 1400;
       const c = cores[c1];
-      const f = fronteira ? 0.72 : 1;
+      const f = fronteira ? 0.88 : 1;
       px[o] = c[0] * f; px[o + 1] = c[1] * f; px[o + 2] = c[2] * f;
     }
   }

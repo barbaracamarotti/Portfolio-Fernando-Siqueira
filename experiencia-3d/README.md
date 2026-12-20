@@ -9,13 +9,25 @@ Três páginas (Vite em modo de várias páginas, `vite.config.js`):
   dá um empurrão (`src/lampada.js`). Tocar na lâmpada apaga a luz e a página toda passa
   para o tema escuro (cores em `:root[data-tema="escuro"]` no `src/estilo.css`); tocar de
   novo acende. A escolha fica guardada no navegador e vale nas páginas dos projetos.
-  Embaixo, a linha de cota com "Arquitetura e interiores", o texto sobre o trabalho e um
+  Quando a lâmpada termina de descer, uma legenda em letras miúdas ao lado dela avisa
+  "Apague a luz · modo noturno" (ou "Acenda a luz · modo claro"); se não couber à direita
+  do globo, quebra em duas linhas e, no celular, vai para baixo dele (`poeDica` no
+  `src/lampada.js`). Ao fundo da abertura, um desenho de cidade só em linhas e sombreados
+  muito leves, que some na névoa à esquerda e no alto (`src/fundo-cidade.svg`, usado como
+  máscara na cor da tinta, então acompanha o tema). O desenho é original, gerado por
+  `ferramentas/fundo.py` (quadras, torres e névoa em perspectiva, com semente fixa). No
+  canto, a guia "Vamos falar da sua casa?", que abre o WhatsApp do escritório.
+  Embaixo, a linha de cota com "Arquitetura e interiores", o texto sobre o trabalho
+  ("Da concepção à materialização." em destaque) e um
   link grande por projeto, com dois renders (o segundo aparece ao passar o mouse) e o
   carimbo de prancha, em zigue-zague: o primeiro à esquerda, o segundo à direita, o
-  terceiro à esquerda (no celular, todos em coluna). A página inicial não carrega maquete
-  nenhuma: fica leve.
+  terceiro à esquerda (no celular, todos em coluna). No fim, a seção de contato: "Vamos
+  falar da sua casa?" e o botão "Pedir orçamento · WhatsApp". A página inicial não carrega
+  maquete nenhuma: fica leve.
 - **`solar.html`, `505.html` e `dormitorio.html`, uma página por projeto** (`src/projeto.js`):
-  no alto, o nome do escritório, os projetos e um globo pequeno que troca o tema. Depois, a maquete
+  no alto, o nome do escritório, os projetos, a guia "Vamos falar da sua casa?" e o botão
+  "Modo noturno" com um globo pequeno, que troca o tema (no celular ficam só os projetos e
+  o globo). Depois, a maquete
   3D, que se monta sozinha ao carregar até o render final (um clique numa fase interrompe
   e deixa combinar). Embaixo, a **galeria de renders** por ambiente: cada miniatura abre
   ampliada num visor (setas, teclado, deslizar o dedo, Esc ou clique fora fecha) e "Ver na
@@ -27,7 +39,8 @@ Três páginas (Vite em modo de várias páginas, `vite.config.js`):
   render do resultado, por cima da maquete, tem 2576 px (`public/renders/<projeto>-NN.webp`).
   No canto da maquete, um aviso: "Maquete de estudo, não é a versão final. Confira os renders
   abaixo ↓" (leva à galeria). Ele some quando o render do Lumion aparece por cima, na fase
-  07; no celular fica no alto, sob os atalhos dos cômodos.
+  07; no celular fica no alto, sob os atalhos dos cômodos. No fim da página, a mesma seção
+  de contato da página inicial.
 
 As fases ficam numa lista de caixas de seleção, com a dica em letras miúdas: marcada =
 a fase entra no projeto; ao passar o mouse aparece "+ incluir" ou "− retirar", e uma
@@ -73,14 +86,17 @@ A roda do mouse só aproxima com o cursor sobre a maquete; fora dela, rola a pá
 
 | Arquivo | O que tem |
 |---|---|
-| `index.html` | abertura, texto e um link por projeto |
+| `index.html` | abertura, texto, um link por projeto e contato |
+| `src/fundo-cidade.svg`, `ferramentas/fundo.py` | o desenho de cidade em linhas ao fundo da abertura e o programa que o gera |
 | `solar.html`, `505.html`, `dormitorio.html` | a página de cada projeto: maquete (`article.cartao[data-projeto]`), galeria e visor |
 | `src/main.js` | a página inicial: só a lâmpada da abertura |
 | `src/projeto.js` | a página do projeto: carrega o arquivo do projeto, as texturas, a maquete, a galeria e o botão de tema |
 | `src/galeria.js` | galeria de renders e visor |
 | `src/experiencia.js` | o que é comum a todos: cena, materiais e shader, animações, fases, luz, câmera, navegação |
 | `src/projetos/solar.js`, `apto505.js`, `dormitorio.js` | os dados de cada projeto: paleta, acabamentos, texturas, luz (`NOITE`, `DIA`, `SOL`), poses, paredes, ordem da montagem e ganchos próprios |
+| `src/projetos/globo.js` | mapa-múndi e bola de faixas desenhados em código, e a troca da malha por uma esfera lisa |
 | `ferramentas/converter.py` | `.dae` do SketchUp → `.glb` com uma peça por nó e um papel por material |
+| `ferramentas/troca-pecas.mjs` | troca no `.glb` completo só as peças reconvertidas com `SO=` |
 | `ferramentas/projetos/solar.py`, `apto505.py`, `dormitorio.py` | as peças de cada projeto (nó, fase, animação, papéis, limites de triângulos) |
 | `ferramentas/texturas.py` | texturas procedurais |
 | `ferramentas/previa.mjs` | prévia num arquivo só, para o servidor de artefatos |
@@ -120,7 +136,8 @@ O `npm run modelo:*` passa antes por `ferramentas/sem-normais.mjs`: as normais s
 arquivo e o navegador as recalcula ao carregar (`computeVertexNormals`, em `src/modelo.js`).
 As peças retas usam sombreamento plano e as suaves já vêm com os vértices das quinas
 separados, então a imagem fica igual, e o `.glb` 23 a 25% menor (505: 2,35 → 1,81 MB;
-Dormitório: 0,85 → 0,64 MB; Solar: 0,76 → 0,59 MB). A simplificação automática com limite
+Dormitório: 0,85 → 0,64 MB, hoje 0,78 MB com os brinquedos e a colcha refeitos; Solar:
+0,76 → 0,59 MB). A simplificação automática com limite
 de erro (`gltf-transform simplify`) foi testada e descartada: apagava o disco aceso dos
 spots do teto do 505.
 
@@ -132,8 +149,9 @@ bordô, piso...), descarta o que não aparece (parafusos, dobradiças) e simplif
 objetos pesados. No Solar, 566 mil → 127 mil triângulos (43 MB → 0,59 MB); no 505,
 7,2 milhões → 302 mil (1,81 MB), com mais detalhe no que se vê de perto: privada,
 chuveiro, cuba, acessórios do banho, espelhos, roupas, criado-mudo, gaveteiro; no
-Dormitório, 2,1 milhões → 90 mil (0,64 MB): os spots, os brinquedos e o gabinete do
-computador, de mil partes soltas, juntam vértices em grade.
+Dormitório, 2,1 milhões → 118 mil (0,78 MB): os spots e o gabinete do computador, de mil
+partes soltas, juntam vértices em grade. Os brinquedos não: a grade quebrava os carrinhos
+em pedaços com manchas brancas.
 
 Opções por peça (`ferramentas/projetos/__init__.py`): `target` (limite da peça),
 `alvos` (limite por papel), `mat_filter`, `caminho` (subnós), `tri` (triângulos por
@@ -142,7 +160,10 @@ triângulos, para medir a área), `partes`, `agrupa` (`True` junta vértices em
 grade, no 505 só na palha do pendente, `AGRUPA_PECAS`; `'folhas'` simplifica folha a
 folha, nas plantas, `FOLHAGEM`) e `folhas` (os papéis que passam pela folhagem; por
 padrão, os de `alvos`). `SO=vaso,roupas` converte só essas peças, para testar limites sem
-esperar o resto. Regras que já custaram tempo:
+esperar o resto (30 s em vez de 6 min no Dormitório); `ferramentas/troca-pecas.mjs` põe
+essas peças no `.glb` completo (`TIRA=a,b` tira também peças que deixaram de existir,
+como uma dividida em outras). O gancho `pos_peca(pc, prims)` do projeto mexe na malha
+pronta de uma peça (a colcha do Dormitório). Regras que já custaram tempo:
 
 - O SketchUp deixa costuras de décimos de milímetro entre as partes de um objeto. Antes
   de simplificar, o conversor solda os vértices a 1 mm; sem isso a simplificação trava (a
@@ -210,12 +231,41 @@ claro ao azul-marinho com a etapa 05. O refletor inteiro dos spots acende (o dis
 do render), com o aro branco. O tapete redondo de bola é desenhado em código
 (`desenhaTapete`, com UV plano), porque no SketchUp o desenho era uma imagem.
 
+Dormitório, objetos de perto (conferidos contra os renders 16 a 18):
+
+- A colcha é feita de 14 painéis soltos, com frestas de 2 a 5 mm; o lençol claro aparecia
+  por elas em pontilhado branco. Cada borda de painel ganha uma aba de 2 cm virada para
+  dentro da cama (`saias()` em `ferramentas/projetos/dormitorio.py`), com a direção média
+  nos vértices, para as abas se encontrarem nos cantos.
+- Os carrinhos eram uma peça só: viraram três (`carro_f1`, `carro_laranja`, `carrinho`,
+  separados por posição), cada um com as cores do render (pneus pretos, F1 vermelha,
+  carro laranja com faixas azuis, carrinho vermelho e branco). A escavadeira tem
+  sombreamento plano: com milhares de peças pequenas, a simplificação para em 13 mil
+  triângulos, e o plano corta os vértices pela metade.
+- Os bonecos do Homem-Aranha tinham manchas brancas e pretas: os materiais "mat" e
+  "movie" viram vermelho, e o azul fica só no `mat_1`.
+- O globo, no SketchUp, é uma imagem colada numa esfera facetada (no 3D parecia uma bola
+  de futebol), e a bola de cima, uma esfera de gomos. As duas viram esferas lisas com o
+  desenho feito em código (`src/projetos/globo.js`): mapa-múndi com contornos
+  aproximados, países de fronteira ondulada nas cores do render e oceano azul-claro; bola
+  branca com duas faixas pretas e fios amarelos. Os porta-bolas de madeira têm limite
+  próprio (`alvos`), porque simplificados viravam estrelas.
+- A luz da luminária da cabeceira é mais baixa e menos laranja: no tampo branco do
+  criado-mudo, a de antes estourava e o Neutral a deixava rosada. Pelo mesmo motivo, os
+  dois spots em cima da porta, a 23 cm dela, têm facho de 29° (os outros, 34°),
+  inclinado 8° para dentro do quarto: o alto da folha branca virava uma mancha rosada, que
+  o render 18 não tem. Com isso a pose 7 ficou até mais perto do render (piso e colcha).
+
 ## Texturas e luz
 
 As texturas são geradas por código, sem imagens de terceiros (madeira, piso em réguas,
 réguas longas de 121 cm, espinha de peixe, zellige, granilite, canelado, pastilha,
 tecido, lona, sarja, voil, tapete, fronhas de hexágonos e de listras, e pintura). Os arquivos do Lumion servem só de referência de trama e de cor; nada deles é
 copiado.
+
+A pintura das paredes é tinta acrílica fosca: relevo de rolo fino, com ladrilho de 45 cm
+(grão de 3 a 6 mm), pouco contraste e relevo 0,1 (`PINTURA` em cada projeto). Com ladrilho
+de 90 cm e relevo 0,4, o grão de 1 cm parecia massa texturizada. As portas são laca lisa.
 
 ```bash
 pip install numpy opencv-python-headless
@@ -236,7 +286,7 @@ enquadramento:
   das prateleiras da cozinha, pendente de palha, pendente do hall, quatro spots embutidos
   (`SPOTS`, com facho para baixo) e luminária; a cortina tem o tom quente do render
   (`cortina.tom`).
-- Dormitório: render 17 com luminância 55 contra 53 e saturação 22 contra 24; seis spots
+- Dormitório: render 17 com luminância 58 contra 57 e saturação 21 contra 24; seis spots
   com facho de 34°, três fitas de LED frias no nicho, luminária da cabeceira e céu
   azul-marinho na janela. As luzes são quase brancas: com o mapeamento Neutral, luz
   alaranjada tira o azul dos tons escuros e o grafite, o ripado e a colcha ficavam
@@ -341,6 +391,9 @@ Em `src/experiencia.js`: volta da capa (`VOLTA`) e fundo dos temas (`FUNDOS`). E
 `src/lampada.js`: tamanho, balanço e tempo para acender da lâmpada da abertura
 (`TAMANHO`, `PERIODO`, `ACENDE`). Texto da abertura e links dos projetos: `index.html`;
 carimbo, fases e galeria de cada projeto: `solar.html`, `505.html` e `dormitorio.html`.
+O link do WhatsApp (`https://wa.me/55...`, com a mensagem "Quero fazer um orçamento.") está
+na guia e na seção de contato dessas quatro páginas; o desenho do fundo sai de
+`python ferramentas/fundo.py` (densidade, névoa e ponto de vista no início do arquivo).
 
 `?debug` na URL (por exemplo `505.html?debug`) começa com a maquete montada, não baixa a
 qualidade e expõe `window.__solar`, `window.__apto505`, `window.__dormitorio` (e `window.__lampada` na página

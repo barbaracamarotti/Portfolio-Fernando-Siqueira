@@ -64,7 +64,7 @@ const TEXTURA = {
 
 // luz da etapa 05 em diante (render 17): noite, céu azul-marinho na janela, spots quentes,
 // fitas de LED frias no nicho e a luminária da cabeceira acesa. Calibrada contra o render 17
-// com regioes.py (exemplos/dormitorio-regioes.json): geral 55 contra 53 de luminância. Luzes
+// com regioes.py (exemplos/dormitorio-regioes.json): geral 58 contra 57 de luminância. Luzes
 // quase brancas: com o mapeamento Neutral, luz alaranjada deixava marrons o grafite e o ripado
 // (o "pé" da curva tira o azul dos tons escuros), e o render é cinza-quente, não marrom
 const NOITE = {
@@ -291,10 +291,15 @@ export default {
   extras(ctx) {
     LEDS.forEach((d, i) => ctx.criaFita({ ...d, cor: COR_LED }, { atraso: 0.18 + i * 0.1, duracao: 0.4 }));
     for (const [x, y, z] of SPOTS) {
-      // facho de 34°: mais aberto, ele lavava o fundo do nicho, que no render 17 fica na penumbra
-      const f = new THREE.SpotLight(NOITE.corFacho, 0, 5, 0.6, 0.5, 2);
+      // facho de 34°: mais aberto, ele lavava o fundo do nicho, que no render 17 fica na penumbra.
+      // Os dois em cima da porta (x de -0,03 a 0,78) ficam a 23 cm dela e estouravam o alto da
+      // folha branca numa mancha rosada (no render 18 o alto da porta é até mais escuro): facho
+      // de 29° nesses, inclinado 8° para dentro do quarto (o piso da pose 7 não perde luz). O
+      // terceiro da fila fica aberto: ilumina o ripado e o pé da cama
+      const emCimaDaPorta = z < 0 && x > -0.4;
+      const f = new THREE.SpotLight(NOITE.corFacho, 0, 5, emCimaDaPorta ? 0.5 : 0.6, 0.5, 2);
       f.position.set(x, y, z);
-      f.target.position.set(x, 0, z);
+      f.target.position.set(x, 0, emCimaDaPorta ? z + 0.35 : z);
       ctx.scene.add(f, f.target);
       fachos.push(f);
     }
