@@ -9,9 +9,9 @@ Três páginas (Vite em modo de várias páginas, `vite.config.js`):
   dá um empurrão (`src/lampada.js`). Tocar na lâmpada apaga a luz e a página toda passa
   para o tema escuro (cores em `:root[data-tema="escuro"]` no `src/estilo.css`); tocar de
   novo acende. A escolha fica guardada no navegador e vale nas páginas dos projetos.
-  Quando a lâmpada termina de descer, uma legenda em letras miúdas ao lado dela avisa
-  "Apague a luz · modo noturno" (ou "Acenda a luz · modo claro"); se não couber à direita
-  do globo, quebra em duas linhas e, no celular, vai para baixo dele (`poeDica` no
+  Quando a lâmpada termina de descer, uma legenda em letras miúdas no alto da página,
+  presa ao fio por uma linha de chamada, avisa "Apague a luz · modo noturno" (ou "Acenda a
+  luz · modo claro"): à direita do fio no computador, à esquerda no celular (`poeDica` no
   `src/lampada.js`). Ao fundo da abertura, um desenho de cidade só em linhas e sombreados
   muito leves, que some na névoa à esquerda e no alto (`src/fundo-cidade.svg`, usado como
   máscara na cor da tinta, então acompanha o tema). O desenho é original, gerado por
@@ -25,7 +25,8 @@ Três páginas (Vite em modo de várias páginas, `vite.config.js`):
   terceiro à esquerda (no celular, todos em coluna). No fim, a seção de contato: "Vamos
   falar da sua casa?" e o mesmo botão. A página inicial não carrega
   maquete nenhuma: fica leve.
-- **`solar.html`, `505.html` e `dormitorio.html`, uma página por projeto** (`src/projeto.js`):
+- **`solar.html`, `505.html` e `dormitorio.html`, uma página por projeto** (o terceiro projeto
+  se chama **Arena 10**; o id interno, os arquivos e a URL continuam `dormitorio`) (`src/projeto.js`):
   no alto, o nome do escritório, os projetos, a guia "Vamos falar da sua casa?" e o botão
   "Modo noturno" com um globo pequeno, que troca o tema (no celular ficam só os projetos e
   o globo). Depois, a maquete

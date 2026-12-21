@@ -152,25 +152,24 @@ export function iniciaLampada({ canvas, cabeca, nome, pendente }) {
   let ultimo = performance.now();
   const w0 = (2 * Math.PI) / PERIODO;
 
-  // aviso ao lado do globo, com uma linha de chamada até ele (como uma nota de prancha): quem
-  // não sabe que a lâmpada é um interruptor fica sabendo que apagá-la liga o modo noturno.
-  // À direita do globo (à esquerda está o nome; embaixo, a cota); em duas linhas se a tela é
-  // estreita; embaixo só se nem assim couber
+  // aviso no alto da página, preso ao fio por uma linha de chamada (como uma nota de prancha):
+  // quem não sabe que a lâmpada é um interruptor fica sabendo que apagá-la liga o modo
+  // noturno. Fica no espaço vazio acima do nome, logo abaixo dos círculos dos eixos: à direita
+  // do fio se couber numa linha, senão à esquerda (no celular), em duas linhas se nem assim
   const dica = document.getElementById('dica-luz');
   function poeDica(gx, gy, D, largura) {
     if (!dica) return;
-    const chamada = Math.max(12, D * 0.3);
-    const x = gx + D * 0.58 + chamada;
-    dica.classList.remove('duas-linhas', 'embaixo');
-    if (x + dica.offsetWidth > largura - 8) dica.classList.add('duas-linhas');
-    if (x + dica.offsetWidth > largura - 8) {
-      dica.classList.add('embaixo');
-      const xb = Math.max(8, Math.min(gx - 10, largura - dica.offsetWidth - 8));
-      Object.assign(dica.style, { left: `${xb}px`, top: `${gy + D * 0.62 + chamada}px` });
-      dica.style.setProperty('--x', `${gx - xb}px`);
-    } else {
-      Object.assign(dica.style, { left: `${x}px`, top: `${gy - dica.offsetHeight / 2}px` });
+    const chamada = 22;
+    const margem = 16;
+    const topo = largura < 760 ? 62 : 66;
+    dica.classList.remove('duas-linhas', 'esquerda');
+    let x = gx + chamada;
+    if (x + dica.offsetWidth > largura - margem) {
+      dica.classList.add('esquerda');
+      if (gx - chamada - dica.offsetWidth < margem) dica.classList.add('duas-linhas');
+      x = gx - chamada - dica.offsetWidth;
     }
+    Object.assign(dica.style, { left: `${Math.max(margem, x)}px`, top: `${topo - dica.offsetHeight / 2}px` });
     dica.style.setProperty('--chamada', `${chamada}px`);
   }
 

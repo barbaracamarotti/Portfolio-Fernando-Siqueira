@@ -50,11 +50,12 @@ abriam no lugar. O usuário achou "muito pesado" e sentiu falta dos renders. Hoj
 
 - **Dica da luz** (pedido do cliente: ninguém adivinha que a lâmpada é um interruptor):
   `p.dica-luz` com "Apague a luz · modo noturno", em letras miúdas, aparece quando a
-  lâmpada termina de descer, com um fio de chamada até o globo. `poeDica` tenta à
-  direita do globo; se não couber, quebra em duas linhas (`.duas-linhas`); se ainda não
-  couber (celular), vai para baixo dele (`.embaixo`), sem cobrir a linha de cota. O texto
-  troca para "Acenda a luz · modo claro" no tema escuro. Nas páginas dos projetos, o botão
-  do tema tem o rótulo "Modo noturno" / "Modo claro" ao lado do globo pequeno.
+  lâmpada termina de descer, no alto da página (abaixo dos círculos dos eixos), presa ao
+  fio por uma linha de chamada. `poeDica` põe à direita do fio se couber numa linha, senão
+  à esquerda (`.esquerda`, celular), em duas linhas se nem assim. Ao lado do globo e embaixo
+  dele o cliente não gostou: o espaço vazio é o de cima. O texto troca para "Acenda a luz ·
+  modo claro" no tema escuro. Nas páginas dos projetos, o botão do tema tem o rótulo "Modo
+  noturno" / "Modo claro" ao lado do globo pequeno.
 - **Fundo da abertura**: `src/fundo-cidade.svg`, desenho de cidade só em linhas e
   sombreados, gerado por `ferramentas/fundo.py` (perspectiva, névoa, semente fixa). Entra
   como máscara (`mask-image`) de `.abertura::before` na cor da tinta, com opacidade 0,24

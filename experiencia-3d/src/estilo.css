@@ -85,7 +85,7 @@ button { font: inherit; }
 }
 .dica-luz.duas-linhas .dica-sep { display: none; }
 .dica-luz.duas-linhas .dica-acao, .dica-luz.duas-linhas .dica-modo { display: block; }
-.dica-luz.embaixo::before { right: auto; top: auto; left: var(--x, 50%); bottom: 100%; width: 1px; height: var(--chamada, 1rem); }
+.dica-luz.esquerda::before { right: auto; left: 100%; }
 /* guia do contato (WhatsApp): no topo das páginas dos projetos */
 .guia-contato {
   display: inline-flex; align-items: center; gap: .45rem; padding: .5rem .85rem;
