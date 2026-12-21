@@ -15,14 +15,15 @@ Três páginas (Vite em modo de várias páginas, `vite.config.js`):
   `src/lampada.js`). Ao fundo da abertura, um desenho de cidade só em linhas e sombreados
   muito leves, que some na névoa à esquerda e no alto (`src/fundo-cidade.svg`, usado como
   máscara na cor da tinta, então acompanha o tema). O desenho é original, gerado por
-  `ferramentas/fundo.py` (quadras, torres e névoa em perspectiva, com semente fixa). No
-  canto, a guia "Vamos falar da sua casa?", que abre o WhatsApp do escritório.
+  `ferramentas/fundo.py` (quadras, torres e névoa em perspectiva, com semente fixa).
   Embaixo, a linha de cota com "Arquitetura e interiores", o texto sobre o trabalho
-  ("Da concepção à materialização." em destaque) e um
+  ("Da concepção à materialização." em destaque), logo abaixo o botão "Pedir orçamento —
+  WhatsApp" (`.convite`: moldura fina, serifa itálica, sem ícone; ao passar o mouse, a
+  tinta preenche da esquerda e o fio se alonga), que abre o WhatsApp do escritório, e um
   link grande por projeto, com dois renders (o segundo aparece ao passar o mouse) e o
   carimbo de prancha, em zigue-zague: o primeiro à esquerda, o segundo à direita, o
   terceiro à esquerda (no celular, todos em coluna). No fim, a seção de contato: "Vamos
-  falar da sua casa?" e o botão "Pedir orçamento · WhatsApp". A página inicial não carrega
+  falar da sua casa?" e o mesmo botão. A página inicial não carrega
   maquete nenhuma: fica leve.
 - **`solar.html`, `505.html` e `dormitorio.html`, uma página por projeto** (`src/projeto.js`):
   no alto, o nome do escritório, os projetos, a guia "Vamos falar da sua casa?" e o botão
@@ -393,7 +394,8 @@ Em `src/experiencia.js`: volta da capa (`VOLTA`) e fundo dos temas (`FUNDOS`). E
 (`TAMANHO`, `PERIODO`, `ACENDE`). Texto da abertura e links dos projetos: `index.html`;
 carimbo, fases e galeria de cada projeto: `solar.html`, `505.html` e `dormitorio.html`.
 O link do WhatsApp (`https://wa.me/55...`, com a mensagem "Quero fazer um orçamento.") está
-na guia e na seção de contato dessas quatro páginas; o desenho do fundo sai de
+no botão de orçamento (`.convite`) das quatro páginas e na guia do alto das páginas dos
+projetos; o desenho do fundo sai de
 `python ferramentas/fundo.py` (densidade, névoa e ponto de vista no início do arquivo).
 
 `?debug` na URL (por exemplo `505.html?debug`) começa com a maquete montada, não baixa a

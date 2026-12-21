@@ -86,7 +86,7 @@ button { font: inherit; }
 .dica-luz.duas-linhas .dica-sep { display: none; }
 .dica-luz.duas-linhas .dica-acao, .dica-luz.duas-linhas .dica-modo { display: block; }
 .dica-luz.embaixo::before { right: auto; top: auto; left: var(--x, 50%); bottom: 100%; width: 1px; height: var(--chamada, 1rem); }
-/* guia do contato (WhatsApp): no alto da abertura e no topo das páginas dos projetos */
+/* guia do contato (WhatsApp): no topo das páginas dos projetos */
 .guia-contato {
   display: inline-flex; align-items: center; gap: .45rem; padding: .5rem .85rem;
   border: 1px solid var(--tinta); border-radius: 2px; background: var(--papel);
@@ -97,7 +97,6 @@ button { font: inherit; }
 .guia-contato:hover { background: var(--tinta); color: var(--papel); }
 .guia-contato:focus-visible { outline: 2px solid var(--destaque); outline-offset: 3px; }
 .guia-curto { display: none; }
-.abertura > .guia-contato { position: absolute; z-index: 3; top: 1.05rem; right: calc(var(--margem) + 1.6rem); }
 .abertura-texto { position: relative; z-index: 1; padding-left: 1.1rem; }
 .assinatura { display: inline-grid; }
 .nome {
@@ -418,15 +417,28 @@ a.abrir { color: inherit; text-decoration: none; }
 .pagina-projeto .contato { margin-top: 4rem; }
 .contato-rotulo { margin: 0 0 1.6rem; font-size: .75rem; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; }
 .contato h2 { margin: 0; font: italic 400 clamp(2.4rem, 6.4vw, 5rem)/1 var(--serifa); letter-spacing: -.035em; }
-.contato-botao {
-  margin-top: .6rem; display: inline-flex; align-items: center; gap: .45rem; min-height: 48px; padding: 0 1.3rem;
-  background: var(--tinta); color: var(--papel); text-decoration: none; border-radius: 2px;
-  font-size: .92rem; letter-spacing: .02em;
+/* botão do orçamento (embaixo da apresentação e no fim das páginas): moldura fina, texto em
+   serifa itálica, um fio que se alonga e a tinta que preenche da esquerda ao passar o mouse */
+.convite {
+  position: relative; isolation: isolate; overflow: hidden;
+  display: inline-flex; align-items: center; gap: 1.1rem;
+  margin-top: 2.2rem; padding: 1.05rem 1.7rem 1.1rem;
+  border: 1px solid var(--tinta); border-radius: 1px;
+  color: var(--tinta); text-decoration: none;
+  transition: color .5s var(--curva);
 }
-.contato-zap { opacity: .72; }
-.contato-seta { transition: transform .3s var(--curva); }
-.contato-botao:hover .contato-seta { transform: translate(.15rem, -.15rem); }
-.contato-botao:focus-visible { outline: 2px solid var(--destaque); outline-offset: 3px; }
+.convite::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; background: var(--tinta);
+  transform: scaleX(0); transform-origin: left; transition: transform .6s var(--curva);
+}
+.convite:hover, .convite:focus-visible { color: var(--papel); }
+.convite:hover::before, .convite:focus-visible::before { transform: scaleX(1); }
+.convite:focus-visible { outline: 1px solid var(--destaque); outline-offset: 4px; }
+.convite-texto { font: italic 400 1.28rem/1 var(--serifa); letter-spacing: -.005em; }
+.convite-linha { width: 2.4rem; height: 1px; background: currentColor; opacity: .55; transition: width .6s var(--curva); }
+.convite:hover .convite-linha, .convite:focus-visible .convite-linha { width: 3.6rem; }
+.convite-meio { font-size: .64rem; letter-spacing: .22em; text-transform: uppercase; opacity: .7; }
+.contato .convite { margin-top: .6rem; }
 
 .rodape {
   position: relative; z-index: 1;
@@ -464,9 +476,9 @@ a.abrir { color: inherit; text-decoration: none; }
   .topo-nav a { font-size: .64rem; letter-spacing: .1em; }
   .topo .guia-contato, .luz-rotulo { display: none; }
   .luz { padding: 0 10px; }
-  .abertura > .guia-contato { top: .8rem; right: calc(var(--margem) + 1.2rem); padding: .45rem .7rem; font-size: .62rem; }
   .contato { padding-bottom: 3.5rem; }
-  .contato-botao { width: 100%; justify-content: center; }
+  .convite { width: 100%; justify-content: center; margin-top: 1.8rem; padding: 1rem 1.2rem; }
+  .convite-texto { font-size: 1.18rem; }
   .pagina-projeto main { padding: 0; }
   .cartao { border-left: 0; border-right: 0; }
   /* a maquete ocupa a tela; as fases viram uma barra fina por cima, embaixo */

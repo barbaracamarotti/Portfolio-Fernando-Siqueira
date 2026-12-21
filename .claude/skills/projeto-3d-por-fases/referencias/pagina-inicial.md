@@ -60,9 +60,11 @@ abriam no lugar. O usuário achou "muito pesado" e sentiu falta dos renders. Hoj
   como máscara (`mask-image`) de `.abertura::before` na cor da tinta, com opacidade 0,24
   (0,2 no escuro): acompanha o tema sem duas versões. Imagens de referência mandadas pelo
   cliente (bancos de imagem, Pinterest) servem só de referência; o desenho é original.
-- **Contato**: a guia "Vamos falar da sua casa?" no alto (na abertura, no canto; nas
-  páginas dos projetos, na barra, escondida no celular) e uma seção `.contato` no fim das
-  quatro páginas, com o botão "Pedir orçamento · WhatsApp" (`wa.me` com mensagem pronta).
+- **Contato**: botão "Pedir orçamento — WhatsApp" (`.convite`, `wa.me` com mensagem pronta)
+  logo abaixo do texto de apresentação e de novo na seção `.contato`, no fim das quatro
+  páginas; nas páginas dos projetos, também a guia "Vamos falar da sua casa?" na barra do
+  alto (escondida no celular). Sem ícone nem emoji (o cliente não gostou da seta ↗):
+  moldura fina, serifa itálica, fio que se alonga e preenchimento da esquerda no hover.
 
 ## Página inicial: links dos projetos
 
