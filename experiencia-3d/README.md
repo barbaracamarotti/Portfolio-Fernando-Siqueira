@@ -118,6 +118,14 @@ npm run dev       # desenvolvimento
 npm run build     # gera a pasta dist/ (estática, pode ir para o Netlify)
 ```
 
+### Publicar no Netlify
+
+O `netlify.toml` na raiz do repositório já diz tudo ao Netlify: pasta base `experiencia-3d`,
+comando `npm run build`, pasta publicada `dist`, Node 22 e cache dos arquivos. No Netlify:
+"Add new site" → "Import an existing project" → GitHub → este repositório, e escolher o
+ramo que vai ao ar. Cada push nesse ramo publica de novo sozinho. Sem ligar ao GitHub, dá
+para arrastar a pasta `dist/` (ou um zip dela) em app.netlify.com/drop.
+
 ## Atualizar os modelos
 
 Os `.dae` exportados do SketchUp **não ficam no repositório** (o repositório é público
