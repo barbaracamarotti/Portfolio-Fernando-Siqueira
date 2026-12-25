@@ -128,6 +128,7 @@ e no Dormitório (marcadas com Dorm.).
 | a montagem automática trava e leva 1 min 30 em vez de 25 s | aparelho a 5 quadros por segundo; o passo é limitado a 50 ms, então a animação estica | abertura em vídeo, com o 3D se preparando atrás |
 | vídeo da abertura não toca no iPad | modo de pouca energia recusa o autoplay | `play()` rejeitado abre no render, com "Ver a montagem" |
 | pontilhado do dissolver vira sujeira no vídeo | dither de Bayer não sobrevive à compressão | na gravação, transparência de verdade (`GRAVA` no shader) |
+| retângulo mais escuro em volta da maquete no tema escuro | `FUNDOS.escuro` não caía na cor da página depois do Neutral (dava 24,23,22 em vez de 27,25,24) | inverter a curva do Neutral: no escuro, menor canal = `sqrt(alvo / 6.25)`; meça numa foto do 3D e num quadro do vídeo |
 | celular pesado | quadro desenhado o tempo todo com o card aberto, 17 luzes no shader, dois cards carregados de início | desenho só quando algo muda; luzes da noite fora do shader de dia; qualidade adaptável; card carrega perto da tela |
 
 ## Ferramentas

@@ -401,7 +401,7 @@ ${GRAVA ? '' : '  if (uFade < 0.999 && bayer4(gl_FragCoord.xy) > uFade) discard;
 
   const scene = new THREE.Scene();
   // fundo da maquete = cor da página depois do mapeamento de tons (#ebe6e1 no claro, #1b1918 no escuro)
-  const FUNDOS = { claro: new THREE.Color('#f4efea'), escuro: new THREE.Color().setRGB(0.0371, 0.0364, 0.0357) };
+  const FUNDOS = { claro: new THREE.Color('#f4efea'), escuro: new THREE.Color().setRGB(0.0400, 0.0388, 0.0382) };
   const FUNDO = (document.documentElement.dataset.tema === 'escuro' ? FUNDOS.escuro : FUNDOS.claro).clone();
   let fundoAlvo = document.documentElement.dataset.tema === 'escuro' ? FUNDOS.escuro : FUNDOS.claro;
   document.addEventListener('tema', (e) => { fundoAlvo = FUNDOS[e.detail] || FUNDOS.claro; sujo = 40; });

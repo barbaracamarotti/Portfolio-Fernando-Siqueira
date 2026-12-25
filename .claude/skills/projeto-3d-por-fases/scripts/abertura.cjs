@@ -57,6 +57,21 @@ const NOME = `${path.basename(new URL(URL0).pathname, '.html')}-${CENARIO}${CEL 
   const pronta = () => p.waitForFunction(() => document.querySelector('.maquete-pronta'), null, { polling: 200 });
   const entregue = () => p.waitForFunction(() => document.querySelector('.maquete-pronta') && !document.querySelector('.video-abertura'), null, { polling: 200 });
 
+  // o SwiftShader não apronta o 3D em 25 s: segura o vídeo até lá e então vai ao instante pedido
+  const seguraVideo = async (depois) => {
+    await p.waitForSelector('.video-abertura');
+    await p.evaluate((em) => {
+      const segura = () => {
+        const v = document.querySelector('.video-abertura');
+        if (!v) return;
+        if (!document.querySelector('.maquete-pronta')) { v.playbackRate = 0.07; setTimeout(segura, 100); return; }
+        v.playbackRate = 1;
+        if (em) v.currentTime = em;
+      };
+      segura();
+    }, depois);
+  };
+
   await p.goto(URL0, { waitUntil: 'commit' });
   await p.waitForSelector('.fase-atual', { state: 'attached' });
   if (CENARIO === 'inteiro') {
@@ -77,17 +92,7 @@ const NOME = `${path.basename(new URL(URL0).pathname, '.html')}-${CENARIO}${CEL 
     await p.waitForTimeout(2000);
     diz('montar tudo (esperado o vídeo):', await estado());
   } else if (CENARIO === 'meio') {
-    // o SwiftShader não apronta o 3D em 25 s: segura o vídeo até lá
-    await p.waitForSelector('.video-abertura');
-    await p.evaluate(() => {
-      const segura = () => {
-        const v = document.querySelector('.video-abertura');
-        if (!document.querySelector('.maquete-pronta')) { v.playbackRate = 0.07; setTimeout(segura, 100); return; }
-        v.playbackRate = 1;
-        v.currentTime = 11.2;
-      };
-      segura();
-    });
+    await seguraVideo(11.2);
     await pronta();
     await p.waitForTimeout(500);
     diz('3D pronto:', await estado()); await foto('1-video');
@@ -99,6 +104,7 @@ const NOME = `${path.basename(new URL(URL0).pathname, '.html')}-${CENARIO}${CEL 
     await p.waitForTimeout(5000);
     diz('segue a montagem:', await estado()); await foto('3-segue');
   } else if (CENARIO === 'cedo') {
+    await seguraVideo();
     await p.waitForTimeout(1500);
     await p.click('[data-cat="4"]');
     diz('clicou na 04 cedo:', await estado());
@@ -122,6 +128,7 @@ const NOME = `${path.basename(new URL(URL0).pathname, '.html')}-${CENARIO}${CEL 
     await p.waitForTimeout(2500);
     diz('sem a 06 (esperado 5 de 7):', await estado()); await foto('2-3d');
   } else if (CENARIO === 'tema') {
+    await seguraVideo();
     await p.waitForTimeout(3000);
     await p.click('.luz');
     await p.waitForTimeout(1500);

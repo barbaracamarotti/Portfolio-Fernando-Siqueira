@@ -73,7 +73,7 @@ shaders, fotografar os cômodos) acontece atrás do vídeo (`aquece()` em `src/e
 - Com `?debug` não há vídeo: a maquete ao vivo, para calibrar e testar.
 
 São quatro vídeos por projeto (deitado 1440×1080 e em pé 768×1280, tema claro e escuro), em AV1 e
-H.264. **Mudou a maquete, a luz, as poses ou os tempos (`src/roteiro.js`)? Grave de novo:**
+H.264. Cada visita baixa só um deles, de 2 a 7 MB. **Mudou a maquete, a luz, as poses ou os tempos (`src/roteiro.js`)? Grave de novo:**
 
 ```bash
 npx vite build --outDir /tmp/grava && npx vite preview --outDir /tmp/grava --port 5190 &
