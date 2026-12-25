@@ -15,10 +15,14 @@ import {
 } from 'postprocessing';
 import { N8AOPostPass } from 'n8ao';
 import { carregaModelo } from './modelo.js';
+import { DURACAO as DURACOES, PAUSA, COMECO, VOO, VOO_RESULTADO, roteiro, noInstante } from './roteiro.js';
+import { fasesDoCartao } from './fases.js';
 
 const params = new URLSearchParams(location.search);
 const reduzido = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const DEBUG = params.has('debug');
+// ?debug&grava: a gravação do vídeo da abertura (src/grava.js) anda quadro a quadro
+const GRAVA = DEBUG && params.has('grava');
 const BRANCO = new THREE.Color('#f2efea');
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 const cl = (v) => Math.min(1, Math.max(0, v));
@@ -62,8 +66,11 @@ let uniLib = false;
 
 // cartao: o elemento com as fases e o palco; P: o projeto (src/projetos); mapas: as texturas
 // procedurais já carregadas { nome: { d, n } }. Quando o modelo fica pronto, a maquete se
-// monta sozinha, fase a fase, até o render.
-export function criaExperiencia(cartao, P, { mapas = {}, mapasProntos = Promise.resolve() } = {}) {
+// monta sozinha, fase a fase, até o render. Com emEspera, quem mostra essa montagem é o vídeo da
+// abertura (abertura.js): a maquete se prepara escondida, sem mexer nos botões nem desenhar, e
+// só entra em cena com assume().
+export function criaExperiencia(cartao, P, { mapas = {}, mapasProntos = Promise.resolve(), emEspera = false } = {}) {
+  let noComando = !emEspera;
   const corDoPapel = (papel) => {
     const especial = P.corEspecial && P.corEspecial(papel);
     if (especial) return especial;
@@ -208,6 +215,7 @@ vRep = transformed;`);
       }`))
         .replace('#include <dithering_fragment>', `#include <dithering_fragment>
   if (any(isnan(gl_FragColor))) gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0);
+${GRAVA ? '  gl_FragColor.a *= uFade;   // no vídeo, transparência de verdade em vez do pontilhado' : ''}
 #ifdef POCHE
   // parede é sólido fechado: face de trás só aparece onde a parede foi cortada
   if (!gl_FrontFacing) gl_FragColor = vec4(uPoche, 1.0);
@@ -239,7 +247,7 @@ float bayer4(vec2 p) {
   return (m[i] + 0.5) / 16.0;
 }`)
         .replace('vec4 diffuseColor = vec4( diffuse, opacity );', `
-  if (uFade < 0.999 && bayer4(gl_FragCoord.xy) > uFade) discard;
+${GRAVA ? '' : '  if (uFade < 0.999 && bayer4(gl_FragCoord.xy) > uFade) discard;'}
 #ifdef DIVIDE
   {
     // fica só a parte cujo cômodo mais próximo é o desta cópia (no empate, o de menor índice)
@@ -376,7 +384,6 @@ float bayer4(vec2 p) {
   const palco = canvas.parentElement;
   const renderFinal = q('.render-final');
   const barra = q('.carregando');
-  const contagem = q('.contagem');
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, stencil: false, powerPreference: 'high-performance' });
   // até 1,5× também no computador: numa tela retina, 2× era quase o dobro de pixels para
@@ -687,7 +694,7 @@ float bayer4(vec2 p) {
   }
 
   // ---------------------------------------------------------------- estado
-  const DURACAO = P.duracao;
+  const DURACAO = DURACOES[P.id];
   const estado = {
     ativo: { 1: false, 2: false, 3: false, 4: false, 5: false, 6: false, 7: false },
     prog: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0 },
@@ -796,7 +803,7 @@ float bayer4(vec2 p) {
   let voo = null;
   let poseAtual = POSES[0];
   const _posPerto = new THREE.Vector3();
-  function vaiPara(pose, duracao = 2.2) {
+  function vaiPara(pose, duracao = VOO) {
     poseAtual = pose;
     sujo = Math.max(sujo, 3);
     const de = { pos: camera.position.clone(), alvo: controls.target.clone(), fov: camera.fov };
@@ -830,7 +837,7 @@ float bayer4(vec2 p) {
   palco.addEventListener('pointerenter', () => { sobrePalco = true; });
   palco.addEventListener('pointerleave', () => { sobrePalco = false; });
   addEventListener('keydown', (e) => {
-    if (!TECLAS[e.code] || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (!noComando || !TECLAS[e.code] || e.altKey || e.ctrlKey || e.metaKey) return;
     if (!(sobrePalco || document.activeElement === canvas)) return;
     if (e.target.closest && e.target.closest('input, textarea, select, button')) return;
     e.preventDefault();
@@ -965,24 +972,14 @@ float bayer4(vec2 p) {
   });
 
   // ---------------------------------------------------------------- interface
-  const botoes = [...cartao.querySelectorAll('[data-cat]')];
+  const fases = fasesDoCartao(cartao);
+  const { botoes } = fases;
   let sequencia = 0;
-
-  // legenda da fase (no celular as fases viram números): a última incluída
-  const legenda = document.createElement('p');
-  legenda.className = 'fase-atual';
-  legenda.setAttribute('aria-hidden', 'true');
-  q('.etapas-cabeca').append(legenda);
   let ultimaFase = 0;
   function marca() {
-    botoes.forEach((b) => b.setAttribute('aria-pressed', String(estado.ativo[+b.dataset.cat])));
-    const n = Object.values(estado.ativo).filter(Boolean).length;
-    contagem.textContent = `${n} de 7`;
+    if (!noComando) return;
     if (!estado.ativo[ultimaFase]) ultimaFase = Math.max(0, ...[1, 2, 3, 4, 5, 6, 7].filter((c) => estado.ativo[c]));
-    const b = botoes.find((x) => +x.dataset.cat === ultimaFase);
-    legenda.innerHTML = b
-      ? `<span class="num">${b.querySelector('.num').textContent}</span>${b.querySelector('.rotulo').textContent}`
-      : 'Fases do projeto';
+    fases.marca(estado.ativo, ultimaFase);
   }
 
   // cômodos: atalhos para as vistas de cada ambiente (de cima, com o corte de casa de bonecas)
@@ -1009,14 +1006,8 @@ float bayer4(vec2 p) {
     for (const b of comodos.children) b.setAttribute('aria-pressed', String(b === atual));
   }
 
-  // linha de progresso de cada fase (enche enquanto ela se monta)
   function progressoDosBotoes() {
-    for (const b of botoes) {
-      const c = +b.dataset.cat;
-      const v = c === 7 ? (renderFinal.classList.contains('visivel') ? 1 : 0) : estado.prog[c];
-      const s = v.toFixed(3);
-      if (b._p !== s) { b._p = s; b.style.setProperty('--p', s); }
-    }
+    if (noComando) fases.progresso({ ...estado.prog, 7: renderFinal.classList.contains('visivel') ? 1 : 0 });
   }
 
   function escondeRender() {
@@ -1030,7 +1021,7 @@ float bayer4(vec2 p) {
     cameraDoVisitante = false;
     marcaComodo(null);
     marca();
-    await vaiPara(POSES[7], 2.6);
+    await vaiPara(POSES[7], VOO_RESULTADO);
     // espera tudo terminar de montar antes de revelar a imagem
     await new Promise((resolve) => {
       const checa = () => {
@@ -1063,11 +1054,11 @@ float bayer4(vec2 p) {
     alterna(+b.dataset.cat);
   }));
 
-  async function montaTudo(token) {
-    for (let c = 1; c <= 6; c++) {
+  async function montaTudo(token, de = 1) {
+    for (let c = de; c <= 6; c++) {
       if (token !== sequencia) return;
       alterna(c, true);
-      await espera((DURACAO[c] + 0.9) * 1000 * (reduzido ? 0.1 : 1));
+      await espera((DURACAO[c] + PAUSA) * 1000 * (reduzido ? 0.1 : 1));
     }
     if (token !== sequencia) return;
     // quem está passeando pelos cômodos fica onde está: o 07 é um toque
@@ -1106,8 +1097,62 @@ float bayer4(vec2 p) {
     desligaTudo();
     for (let c = 1; c <= 7; c++) estado.prog[c] = 0;
     vaiPara(POSES[0], 0);
-    await espera(reduzido ? 100 : 700);
+    await espera(reduzido ? 100 : COMECO * 1000);
     if (token === sequencia) montaTudo(token);
+  }
+
+  // assume o lugar do vídeo da abertura, no instante t dele (em segundos): mesmas peças, mesma
+  // câmera, e a montagem segue daí. Sem t: tudo montado, no ângulo do render (o fim do vídeo).
+  // Com livre, a câmera fica parada onde está, na mão do visitante. Devolve uma promessa que se
+  // cumpre no primeiro quadro desenhado: só então o vídeo pode sair da frente.
+  function assume({ t = null, livre = false } = {}) {
+    noComando = true;
+    const token = ++sequencia;
+    cameraDoVisitante = livre;
+    const { prog, fase } = t === null ? { prog: { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1 }, fase: 7 } : noInstante(P.id, t);
+    const { inicio } = roteiro(P.id);
+    for (let c = 1; c <= 6; c++) { estado.prog[c] = prog[c]; estado.ativo[c] = c <= fase; }
+    estado.ativo[7] = fase === 7 && !livre;
+    ultimaFase = livre ? Math.min(fase, 6) : fase;
+    vaiPara(POSES[fase], 0);
+    if (t !== null && fase) {
+      const duracao = fase === 7 ? VOO_RESULTADO : VOO;
+      const andado = (t - inicio[fase]) / duracao;
+      if (andado < 1) {
+        vaiPara(POSES[fase - 1], 0);
+        vaiPara(POSES[fase], duracao);
+        voo.t = andado;
+        if (livre) {
+          const e = ease.inOutCubic(andado);
+          camera.position.lerpVectors(voo.de.pos, voo.para.pos, e);
+          controls.target.lerpVectors(voo.de.alvo, voo.para.alvo, e);
+          camera.fov = THREE.MathUtils.lerp(voo.de.fov, voo.para.fov, e);
+          camera.updateProjectionMatrix();
+          voo = null;
+        }
+      }
+    }
+    marcaComodo(null);
+    marca();
+    primeiroQuadro = true;   // paredes e teto já na posição, sem transição
+    sujo = Math.max(sujo, 3);
+    const desenhada = new Promise((r) => { avisaPronta = r; });
+    qualidade.amostras = [];
+    qualidade.espera = performance.now() + 1500;
+    if (!rodando) { rodando = true; relogio.update(); requestAnimationFrame(quadro); }
+    if (t !== null) {
+      (async () => {
+        if (fase < 7) await espera((inicio[fase + 1] - t) * 1000);
+        if (token === sequencia) montaTudo(token, fase + 1);
+      })();
+    }
+    return desenhada;
+  }
+  // volta para trás do vídeo (ele vai tocar de novo)
+  function recolhe() {
+    sequencia++;
+    noComando = false;
+    voo = null;
   }
 
   // vai para um dos cômodos (P.comodos), pelo nome: a galeria de renders usa
@@ -1134,8 +1179,8 @@ float bayer4(vec2 p) {
   new IntersectionObserver(([en]) => { naTela = en.isIntersecting; if (naTela) sujo = Math.max(sujo, 3); }).observe(palco);
   let primeiroQuadro = true;
   let sujo = 3;
-  let avisaPronta = null;
-  const cenaPronta = new Promise((r) => { avisaPronta = r; });
+  let rodando = false;
+  let avisaPronta = () => {};   // chamada no primeiro quadro desenhado depois de assume()
 
   // contexto passado aos ganchos do projeto (src/projetos). Sem o THREE inteiro: guardar o
   // namespace num objeto impede o build de descartar as partes do three que ninguém usa;
@@ -1246,6 +1291,16 @@ float bayer4(vec2 p) {
     sujo = Math.max(sujo, 3);
   }
   let escalaAmbiente = -1;
+  // volta ao ambiente neutro de antes da primeira foto (só a gravação da abertura usa)
+  function ambienteNeutro() {
+    for (const p of pecas) for (const m of p.mats) m.envMap = scene.environment;
+    for (const f of fotos) {
+      if (f.tipo === 'espelho') for (const m of f.mats) m.userData.u.uCaixa.value = 0;
+      else f.a.u.uCaixa.value = 0;
+    }
+    capturado = false;
+    escalaAmbiente = -1;
+  }
 
   // ---------------------------------------------------------------- quadro a quadro
   // luzes da etapa 05 (as do projeto, as fitas de LED, o preenchimento da noite)
@@ -1256,6 +1311,7 @@ float bayer4(vec2 p) {
   // degrau: resolução, depois a oclusão ambiente, depois resolução 1. Nunca volta a subir.
   const qualidade = { degrau: 0, amostras: [], ultimo: 0, espera: 0 };
   function medeQuadro(agora) {
+    if (!noComando) return;
     const dq = agora - qualidade.ultimo;
     qualidade.ultimo = agora;
     if (DEBUG || qualidade.degrau >= 3 || agora < qualidade.espera) return;
@@ -1285,8 +1341,13 @@ float bayer4(vec2 p) {
 
   function quadro() {
     relogio.update();
-    const dt = Math.min(relogio.getDelta(), 0.05);
+    avanca(Math.min(relogio.getDelta(), 0.05));
+    requestAnimationFrame(quadro);
+  }
 
+  // um passo da cena: a montagem, o corte, a luz e a câmera andam dt segundos, e ela é
+  // desenhada se algo mudou (sem desenha, quem fotografa os cômodos e desenha é quem chamou)
+  function avanca(dt, desenha = !GRAVA) {
     // progresso de cada categoria
     for (let c = 1; c <= 6; c++) {
       const alvo = estado.ativo[c] ? 1 : 0;
@@ -1432,7 +1493,7 @@ float bayer4(vec2 p) {
     }
     // cômodos e espelhos: fotografados de novo quando a montagem para de mudar (a primeira vez,
     // com a montagem completa), uma foto por quadro
-    if (fotos.length && naTela) {
+    if (fotos.length && naTela && desenha) {
       const assin = sp;
       const agora = performance.now();
       if (assin !== capturas.assin) { capturas.assin = assin; capturas.desde = agora; capturas.fila = []; }
@@ -1444,13 +1505,15 @@ float bayer4(vec2 p) {
       if (capturas.fila.length && !voo) fotografa(capturas.fila.shift());
     }
     // só desenha quando algo mudou: parada, a maquete não gasta nada
-    if (naTela && (sujo > 0 || primeiroQuadro)) {
+    const mudou = sujo > 0 || primeiroQuadro;
+    if (!desenha) { primeiroQuadro = false; sujo = Math.max(0, sujo - 1); return mudou; }
+    if (naTela && mudou) {
       composer.render(dt);
       medeQuadro(performance.now());
       sujo = Math.max(0, sujo - 1);
       if (primeiroQuadro) { primeiroQuadro = false; avisaPronta(); }
     }
-    requestAnimationFrame(quadro);
+    return mudou;
   }
 
   // ---------------------------------------------------------------- carregamento
@@ -1521,17 +1584,47 @@ float bayer4(vec2 p) {
       await renderer.compileAsync(scene, camera);
       for (const l of noturnas) l.visible = true;
     } catch (e) { /* segue: compila no primeiro quadro */ }
-    barra.classList.add('pronto');
+    if (!emEspera) barra.classList.add('pronto');
+    if (GRAVA) {
+      const { preparaGravacao } = await import('./grava.js');
+      preparaGravacao({ P, scene, camera, renderer, composer, sol, ao, FUNDO, FUNDOS, POSES, estado, fotos, pecas, avanca, fotografa, ambienteNeutro, vaiPara, trava: () => { cameraDoVisitante = false; } });
+      return;
+    }
+    if (emEspera) { await aquece(); return; }
+    rodando = true;
     requestAnimationFrame(quadro);
     if (DEBUG) expoe();
     inicia({ demonstracao: !DEBUG });
+  }
+
+  // Atrás do vídeo: tudo o que travaria no primeiro uso já acontece aqui (enviar a geometria e as
+  // texturas à placa de vídeo, fotografar os cômodos, o primeiro desenho de dia e de noite). Uma
+  // coisa por vez, com uma folga entre elas, para o vídeo não engasgar.
+  async function aquece() {
+    const folga = () => espera(60);
+    vaiPara(POSES[7], 0);
+    for (let i = 0; i < 4; i++) avanca(0.05, false);
+    for (const f of fotos) { await folga(); fotografa(f); }
+    avanca(0, false);
+    capturas.assin = capturas.feita = anterior.prog;
+    const acesas = noturnas.map((l) => l.visible);
+    await folga();
+    for (const l of noturnas) l.visible = false;
+    composer.render(0);
+    noturnas.forEach((l, i) => { l.visible = acesas[i]; });
+    await folga();
+    composer.render(0);
+    await folga();
+    barra.classList.add('pronto');
   }
 
   const progresso = (ev) => {
     if (ev.total) barra.firstElementChild.style.width = `${(ev.loaded / ev.total) * 100}%`;
   };
   const modeloEmMetros = carregaModelo(P.modelo, P.glbGlobal, progresso);
-  Promise.all([modeloEmMetros, mapasProntos]).then(([gltf]) => montaCena(gltf)).catch((e) => console.error(e));
+  // cumprida quando a maquete pode aparecer sem travar
+  const preparada = Promise.all([modeloEmMetros, mapasProntos]).then(([gltf]) => montaCena(gltf));
+  preparada.catch((e) => console.error(e));
 
   // ---------------------------------------------------------------- ferramentas de calibração (?debug)
   function expoe() {
@@ -1557,5 +1650,5 @@ float bayer4(vec2 p) {
     window['__' + P.id] = api;
   }
 
-  return { cenaPronta, comodo };
+  return { preparada, assume, recolhe, comodo };
 }

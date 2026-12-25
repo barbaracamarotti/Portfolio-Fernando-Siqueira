@@ -35,11 +35,12 @@ O servidor cai de vez em quando (`ERR_CONNECTION_REFUSED` no Playwright). É só
 |---|---|
 | `foto.cjs <url> <saida> [js] [espera] [w] [h]` | foto de qualquer estado (`__solar.*`, `__apto505.*`; `CARTAO=<id>` espera o card certo), da página inteira ou de um elemento |
 | `luz.sh <nome> "<js>"` | foto na pose do render, tabela por região e lado a lado (ver `calibracao.md`) |
-| `fluxo_pagina.cjs [url] [pasta]` | página do projeto: a maquete monta sozinha até o render, tirar a 05 esconde o render, botão de cômodo, galeria, visor (seta, Esc, foco), "Ver na maquete" (rode uma vez por projeto) |
+| `abertura.cjs <url> <cenário> [pasta] [cel]` | a abertura em vídeo: `inteiro`, `meio` (toque no meio do vídeo), `cedo` (clique antes de o 3D estar pronto), `recusa` (autoplay recusado), `semvideo`, `reduzido` e `tema`; rode os cenários em paralelo, dois a dois |
+| `fluxo_pagina.cjs [url] [pasta]` | página do projeto: o vídeo chega ao render e a maquete assume, tirar a 05 esconde o render, botão de cômodo, galeria, visor (seta, Esc, foco), "Ver na maquete" (rode uma vez por projeto) |
 | `celular_tema.cjs [url] [pasta] [página]` | iPhone 13 (maquete e barra das fases cabendo, galeria), tema escuro pela lâmpada da página inicial, mantido depois de recarregar e na página do projeto, e o globo (`.luz`) voltando ao claro |
 
 Com `?debug` a página começa com a maquete montada (sem a demonstração) e expõe
-`window.__<id>`; sem ele, a demonstração monta tudo sozinha. No celular, o esperado é a
+`window.__<id>`; sem ele, o vídeo da abertura mostra a montagem e a maquete assume no fim. No celular, o esperado é a
 barra das fases com cerca de 93 px e o palco ocupando o resto da tela.
 
 Resultado esperado do `fluxo_pagina.cjs` (505 e Solar):

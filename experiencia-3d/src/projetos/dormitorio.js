@@ -240,7 +240,6 @@ export default {
   chao: -0.161,
   limites: { alvo: [[-1.3, 0.05, -1.05], [1.3, 2.5, 1.05]], cam: [[-8, 0.12, -8], [8, 9, 8]] },
   distanciaMax: 10,
-  duracao: { 1: 2.6, 2: 3.2, 3: 2.6, 4: 2.4, 5: 2.6, 6: 3.0, 7: 0.1 },
   poses: {
     // planta vista de cima, com o guarda-roupa no alto da tela (como o render 19)
     0: { pos: [0, 5.6, -0.01], alvo: [0, 0, 0], fov: 30 },

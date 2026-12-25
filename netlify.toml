@@ -26,6 +26,11 @@
     Cache-Control = "public, max-age=86400, must-revalidate"
 
 [[headers]]
+  for = "/abertura/*"
+  [headers.values]
+    Cache-Control = "public, max-age=86400, must-revalidate"
+
+[[headers]]
   for = "/texturas/*"
   [headers.values]
     Cache-Control = "public, max-age=86400, must-revalidate"

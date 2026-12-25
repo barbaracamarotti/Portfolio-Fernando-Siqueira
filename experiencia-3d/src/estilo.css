@@ -278,13 +278,36 @@ button { font: inherit; }
   touch-action: none; cursor: grab; outline: none;
 }
 .cena:active { cursor: grabbing; }
+/* vídeo da abertura: cobre a maquete 3D enquanto ela carrega e se prepara */
+.video-abertura {
+  position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+  object-fit: cover; background: var(--papel);
+  transition: opacity .3s ease;
+}
+.maquete-pronta .video-abertura { cursor: grab; }
 .render-final {
   position: absolute; inset: 0; width: 100%; height: 100%;
   object-fit: cover; opacity: 0; pointer-events: none;
-  transition: opacity 1.4s ease;
+  transition: opacity 1.4s ease, transform 1.8s cubic-bezier(.4, 0, .1, 1) .5s;
 }
+/* pular a animação e, quando o navegador não deixa o vídeo tocar sozinho, ver a montagem */
+.pular, .assistir {
+  position: absolute; cursor: pointer; margin: 0;
+  border: 1px solid var(--linha); border-radius: 2px;
+  background: color-mix(in srgb, var(--papel) 88%, transparent);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  color: var(--tinta); font: inherit; font-size: .72rem; letter-spacing: .03em;
+}
+.pular { right: .9rem; bottom: .9rem; padding: .42rem .7rem; }
+.assistir { left: 50%; bottom: 1.6rem; transform: translateX(-50%); min-height: 44px; padding: 0 1.3rem; font-size: .85rem; }
+.pular:hover, .assistir:hover { border-color: var(--tinta); }
+.pular:focus-visible, .assistir:focus-visible { outline: 2px solid var(--destaque); outline-offset: 2px; }
+.pular[hidden], .assistir[hidden], .render-final:not(.visivel) ~ .assistir { display: none; }
+/* um clique esperando a maquete ficar pronta */
+.aguardando, .aguardando button { cursor: progress; }
+.aguardando .carregando { height: 3px; }
 .render-final.visivel { opacity: 1; }
-.carregando { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; transition: opacity .6s ease; }
+.carregando { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; pointer-events: none; transition: opacity .6s ease; }
 .carregando span { display: block; height: 100%; width: 0; background: var(--tinta); transition: width .3s ease; }
 .carregando.pronto { opacity: 0; }
 /* aviso: a maquete é um estudo; a versão final são os renders da galeria, logo abaixo.
@@ -524,6 +547,9 @@ a.abrir { color: inherit; text-decoration: none; }
   .comodos::-webkit-scrollbar { display: none; }
   .aviso { top: calc(.6rem + 32px + .45rem); bottom: auto; left: .6rem; max-width: calc(100% - 1.2rem); padding: .34rem .55rem; font-size: .66rem; }
   .comodos button { min-height: 32px; padding: 0 .6rem; font-size: .7rem; }
+  /* acima da barra das fases */
+  .pular { right: .6rem; bottom: calc(6.4rem + env(safe-area-inset-bottom)); }
+  .assistir { bottom: 7.2rem; }
   /* carimbo: no card da página inicial o "Ver projeto" vai para uma linha só dele */
   .carimbo { grid-template-columns: 3rem minmax(0, 1fr); }
   .carimbo > * { padding: .8rem .9rem; }
@@ -553,5 +579,5 @@ a.abrir { color: inherit; text-decoration: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .render-final, .fase, .fase::after, .capa img, .foto img, .abrir-seta, .proximo-seta, .visor[open] { transition: none !important; animation: none !important; }
+  .render-final, .video-abertura, .fase, .fase::after, .capa img, .foto img, .abrir-seta, .proximo-seta, .visor[open] { transition: none !important; animation: none !important; }
 }

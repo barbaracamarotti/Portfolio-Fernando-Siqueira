@@ -1,14 +1,9 @@
-// Página de um projeto: a maquete 3D que se monta fase a fase (experiencia.js), a galeria
+// Página de um projeto: a abertura em vídeo (abertura.js), a maquete 3D (experiencia.js), a galeria
 // de renders (galeria.js) e o botão de luz que troca o tema (o mesmo da lâmpada da abertura).
-import * as THREE from 'three';
-import { criaExperiencia } from './experiencia.js';
+// O three.js vem depois, em maquete.js: a página abre e o vídeo da abertura começa sem ele.
+import { iniciaAbertura } from './abertura.js';
 import { iniciaGaleria } from './galeria.js';
 
-const PROJETOS = {
-  solar: () => import('./projetos/solar.js'),
-  apto505: () => import('./projetos/apto505.js'),
-  dormitorio: () => import('./projetos/dormitorio.js'),
-};
 const reduzido = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const cartao = document.querySelector('.cartao[data-projeto]');
 
@@ -32,28 +27,20 @@ luz.addEventListener('click', () => {
   rotulaLuz();
 });
 
-PROJETOS[cartao.dataset.projeto]().then(({ default: P }) => {
-  // texturas procedurais (ferramentas/texturas.py) deste projeto
-  const MAPAS = {};
-  const texLoader = new THREE.TextureLoader();
-  const carregaMapa = (arquivo) => texLoader.loadAsync(new URL(`texturas/${arquivo}.webp`, document.baseURI).href)
-    .then((t) => {
-      t.wrapS = t.wrapT = THREE.RepeatWrapping;
-      t.anisotropy = 8;
-      t.colorSpace = THREE.NoColorSpace;
-      return t;
-    });
-  const mapasProntos = Promise.all(P.mapas.map(async (nome) => {
-    const [d, n] = await Promise.all([carregaMapa(nome + '_d'), carregaMapa(nome + '_n')]);
-    MAPAS[nome] = { d, n };
-  })).catch((e) => console.warn('texturas indisponíveis, seguindo sem elas', e));
+// a maquete 3D carrega por trás do vídeo da abertura (abertura.js). Com ?debug (calibração e
+// testes) não há vídeo: ela se monta ao vivo, como antes
+const DEBUG = new URLSearchParams(location.search).has('debug');
+const abertura = DEBUG ? null : iniciaAbertura(cartao, { reduzido });
+const espera = (ms) => new Promise((r) => { setTimeout(r, ms); });
+const maquete = Promise.race([abertura?.comecou, espera(abertura ? 4000 : 0)])
+  .then(() => import('./maquete.js'))
+  .then(({ carregaMaquete }) => carregaMaquete(cartao, { emEspera: !!abertura }));
+maquete.then(async (exp) => { await exp.preparada; abertura?.pronta(exp); })
+  .catch((e) => { console.error(e); cartao.querySelector('.carregando').classList.add('pronto'); });
 
-  const exp = criaExperiencia(cartao, P, { mapas: MAPAS, mapasProntos });
-
-  iniciaGaleria(document.querySelector('.galeria'), {
-    verNaMaquete(comodo) {
-      cartao.scrollIntoView({ behavior: reduzido ? 'auto' : 'smooth', block: 'start' });
-      exp.comodo(comodo);
-    },
-  });
+iniciaGaleria(document.querySelector('.galeria'), {
+  verNaMaquete(comodo) {
+    cartao.scrollIntoView({ behavior: reduzido ? 'auto' : 'smooth', block: 'start' });
+    maquete.then((exp) => exp.comodo(comodo));
+  },
 });

@@ -89,8 +89,8 @@ Estrutura (gerada igual para os dois projetos; para um novo, copie `505.html`):
   inteira (as imagens saem de `ferramentas/renders.py`);
 - `nav.proximo` para o outro projeto e `dialog.visor`.
 
-`projeto.js` carrega só o arquivo do projeto da página (`import()` dinâmico), as texturas
-dele e a maquete, e liga a galeria (`src/galeria.js`): o visor mostra a miniatura na hora e
+`projeto.js` começa a abertura em vídeo, depois carrega `maquete.js` (`import()` dinâmico: o
+three.js, o arquivo do projeto e as texturas dele) e liga a galeria (`src/galeria.js`): o visor mostra a miniatura na hora e
 troca pela grande, conta "05 / 15", anda com as setas, o teclado e o deslizar, fecha no
 Esc ou clicando fora, e carrega as vizinhas antes. "Ver na maquete" sobe até a maquete e
 leva a câmera ao cômodo.
@@ -98,22 +98,41 @@ leva a câmera ao cômodo.
 Os renders da galeria são do escritório (podem ir para o repositório), regravados sem
 metadados (PIL, JPEG progressivo); a planta é recortada no desenho.
 
-A maquete se monta sozinha ao carregar (a demonstração, `inicia()`); um clique numa fase
-interrompe e deixa combinar. Com `?debug`, começa montada.
+### Abertura em vídeo (`src/abertura.js`)
+
+Pedido do usuário: a animação inicial travava, então ela virou um vídeo em alta qualidade, e o 3D
+carrega enquanto ele toca. Três estados: `video` → `resultado` (o render por cima do último
+quadro) → `entregue` (a maquete no comando). O que faz a troca não aparecer:
+- **os mesmos tempos** no vídeo, nas fases e na maquete (`src/roteiro.js`), e `assume({ t })`, que
+  põe peças, câmera e paredes do 3D no instante exato do vídeo;
+- o vídeo só sai depois do **primeiro quadro** do 3D desenhado (a promessa de `assume`);
+- no fim, a troca acontece **por baixo do render**, que já cobre tudo; ele entra com o aumento que
+  o `object-fit: cover` deu ao vídeo e volta ao tamanho dele devagar;
+- `aquece()` faz atrás do vídeo o que travaria no primeiro uso, uma coisa por vez, com folga.
+
+O modo de pouca energia do iPhone e do iPad **recusa o autoplay**, mesmo sem som: `play()` rejeita,
+e a página abre no render com "Ver a montagem". O 3D só baixa depois que o vídeo começa.
+
+Gravação (`src/grava.js` e `ferramentas/grava-abertura.cjs`): quadro a quadro, sem relógio. O
+SwiftShader usa um núcleo só, então são quatro navegadores em paralelo. O fundo entra depois da
+cena, e um desenho serve para os dois temas. Grave de um build à parte: com o servidor de
+desenvolvimento, salvar um arquivo recarrega a página no meio.
+
+Com `?debug` não há vídeo: a maquete começa montada (`&grava`: modo de gravação).
 
 ### Fases
 
 O pedido do usuário: deixar claro que dá para escolher o que entra. Ficou assim:
 - uma lista de **caixas de seleção** (`.marca`), cada uma com número, rótulo e
   "+ incluir" / "− retirar" ao passar o mouse;
-- uma linha terracota que enche enquanto a fase se monta (`progressoDosBotoes`);
+- uma linha terracota que enche enquanto a fase se monta (`src/fases.js`);
 - a contagem "n de 7";
 - a dica em letras miúdas: *"Observe o progresso do projeto e faça novas combinações de fases
   clicando nos botões."*;
 - os botões "Montar tudo" e "Recomeçar";
 - no celular, a maquete ocupa a tela e as fases viram uma **barra fina por cima,
   embaixo** (93 px): sete números (preenchido = incluída, linha de progresso embaixo), o
-  nome da última fase incluída (`.fase-atual`, criada no `experiencia.js`) e "Montar
+  nome da última fase incluída (`.fase-atual`, criada no `fases.js`) e "Montar
   tudo" / "Recomeçar". Pedido do usuário: "a tela fica metade coberta pelos checklists".
   Antes eram duas colunas abaixo da maquete, com 17,5rem: metade da tela.
 

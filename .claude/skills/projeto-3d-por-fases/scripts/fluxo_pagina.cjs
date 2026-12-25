@@ -3,7 +3,7 @@
 // uso: node fluxo_pagina.cjs [url=http://127.0.0.1:5173/505.html] [pasta das fotos=.]
 //
 // Confere:
-//  - a maquete carrega e se monta sozinha até o render (contagem "7 de 7");
+//  - o vídeo da abertura chega ao render e a maquete 3D assume (contagem "7 de 7");
 //  - o aviso "não é a versão final" some com o render e volta sem ele;
 //  - desligar a 05 esconde o render; um cômodo leva a câmera até ele;
 //  - galeria: o visor abre na foto clicada, a seta avança, Esc fecha e o foco volta à foto;
@@ -27,8 +27,10 @@ const NOME = path.basename(new URL(URL0).pathname, '.html') || 'pagina';
   await p.waitForFunction(() => document.querySelector('.carregando')?.classList.contains('pronto'), null, { timeout: 200000 });
   console.log('maquete carregada; contagem =', await p.textContent('.contagem'));
 
-  // a demonstração monta tudo e termina no render
-  await p.waitForFunction(() => document.querySelector('.render-final').classList.contains('visivel'), null, { timeout: 400000, polling: 500 });
+  // o vídeo da abertura termina no render, e a maquete 3D assume por baixo dele (o vídeo em
+  // detalhe é testado em abertura.cjs)
+  await p.waitForFunction(() => document.querySelector('.render-final').classList.contains('visivel')
+    && document.querySelector('.maquete-pronta') && !document.querySelector('.video-abertura'), null, { timeout: 400000, polling: 500 });
   console.log('montou sozinha até o render; contagem =', await p.textContent('.contagem'));
   await p.waitForTimeout(1500);
   await p.screenshot({ path: path.join(PASTA, `pagina-${NOME}-render.png`) });

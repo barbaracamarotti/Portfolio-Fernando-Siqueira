@@ -51,7 +51,7 @@ pivo (na âncora)  →  interno (−âncora)  →  obj
 | `ripado` | shader `uModo 2`: ripa a ripa, cada uma subindo | painéis ripados |
 
 Ritmo:
-- `DURACAO = {1: 2.6, 2: 3.4, 3: 2.6, 4: 2.0, 5: 2.6, 6: 2.6, 7: 0.1}`, em segundos por fase.
+- `DURACAO` (`src/roteiro.js`), em segundos por fase (Solar: `{1: 2.6, 2: 3.4, 3: 2.6, 4: 2.0, 5: 2.6, 6: 2.6, 7: 0.1}`).
 - `organiza()` define `atraso` e `duracao` de cada peça, como frações da fase:
   - piso em onda de 0 a 0,12;
   - paredes de 0,1 a 0,34;
@@ -220,7 +220,7 @@ Desde o 505, o motor é um só e cada projeto é um arquivo de dados.
 2. `src/projetos/<id>.js` exporta o projeto `P`: `id`, `modelo`, `glbGlobal`, `paleta`,
    `acabamento`, `emissivos`, `transparente`, `tecidos`, `textura`, `mapas`, `onda`,
    `cortina`, `NOITE`, `DIA`, `SOL`, `janelas`, `rebate`, `frente`, `geral`, `chao`,
-   `limites`, `distanciaMax`, `duracao`, `poses`, `camadas`, `organiza()` e ganchos
+   `limites`, `distanciaMax`, `poses`, `camadas`, `organiza()` e ganchos
    opcionais:
    - `paredes`: `{ segmentos, dentro(posCamera) }`, os trechos de parede do corte e
      quando a câmera está dentro (sem corte, com teto);

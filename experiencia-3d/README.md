@@ -29,9 +29,9 @@ Três páginas (Vite em modo de várias páginas, `vite.config.js`):
   se chama **Arena 10**; o id interno, os arquivos e a URL continuam `dormitorio`) (`src/projeto.js`):
   no alto, o nome do escritório, os projetos, a guia "Vamos falar da sua casa?" e o botão
   "Modo noturno" com um globo pequeno, que troca o tema (no celular ficam só os projetos e
-  o globo). Depois, a maquete
-  3D, que se monta sozinha ao carregar até o render final (um clique numa fase interrompe
-  e deixa combinar). Embaixo, a **galeria de renders** por ambiente: cada miniatura abre
+  o globo). Depois, a maquete:
+  um **vídeo** mostra a montagem até o render final enquanto o 3D carrega por trás dele (ver
+  "Abertura em vídeo"). Embaixo, a **galeria de renders** por ambiente: cada miniatura abre
   ampliada num visor (setas, teclado, deslizar o dedo, Esc ou clique fora fecha) e "Ver na
   maquete" sobe até a maquete e leva a câmera ao cômodo daquele grupo (`src/galeria.js`).
   Os renders são do escritório, regravados em WebP sem metadados
@@ -55,6 +55,34 @@ nome da última fase incluída e "Montar tudo" / "Recomeçar".
 Em 07, a câmera para no ângulo exato do render final e a imagem do Lumion aparece por
 cima: `solar-24` no Solar, `505-05` (sala e cozinha vistas do hall) no 505 e
 `dormitorio-17` (o quarto visto da porta, com o nicho de LED) no Dormitório.
+
+### Abertura em vídeo
+
+A montagem automática era desenhada ao vivo e travava em aparelho lento, justo enquanto o 3D
+carregava. Agora ela é um vídeo de 25 s, gravado quadro a quadro em alta qualidade
+(`public/abertura/`), e o three.js, as texturas e o modelo só começam a baixar depois que ele
+está tocando. O que travaria no primeiro uso (enviar a geometria à placa de vídeo, compilar os
+shaders, fotografar os cômodos) acontece atrás do vídeo (`aquece()` em `src/experiencia.js`).
+
+- As fases acompanham o vídeo. No fim, o render aparece por cima e a maquete 3D assume por baixo.
+- Com o 3D pronto, clicar numa fase ou num cômodo, ou tocar na maquete, passa para o 3D **no
+  mesmo ponto** da montagem. Se ele ainda não está pronto, o clique espera.
+- "Pular animação" vai direto ao resultado. "Montar tudo" depois de "Recomeçar" toca o vídeo.
+- Se o vídeo não pode tocar sozinho (iPhone e iPad em **modo de pouca energia**) ou a pessoa
+  pediu menos movimento, a página abre no render, com o botão "Ver a montagem".
+- Com `?debug` não há vídeo: a maquete ao vivo, para calibrar e testar.
+
+São quatro vídeos por projeto (deitado 1440×1080 e em pé 768×1280, tema claro e escuro), em AV1 e
+H.264. **Mudou a maquete, a luz, as poses ou os tempos (`src/roteiro.js`)? Grave de novo:**
+
+```bash
+npx vite build --outDir /tmp/grava && npx vite preview --outDir /tmp/grava --port 5190 &
+node ferramentas/grava-abertura.cjs http://127.0.0.1:5190 /tmp/quadros 4   # precisa do Playwright
+ferramentas/codifica-abertura.sh /tmp/quadros
+```
+
+Sem placa de vídeo leva cerca de uma hora e meia para os três (pode interromper e continuar). Para
+gravar só um: `... 4 solar-deitado solar-empe`.
 
 Navegação na maquete:
 
@@ -92,7 +120,12 @@ A roda do mouse só aproxima com o cursor sobre a maquete; fora dela, rola a pá
 | `src/fundo-cidade.svg`, `ferramentas/fundo.py` | o desenho de cidade em linhas ao fundo da abertura e o programa que o gera |
 | `solar.html`, `505.html`, `dormitorio.html` | a página de cada projeto: maquete (`article.cartao[data-projeto]`), galeria e visor |
 | `src/main.js` | a página inicial: só a lâmpada da abertura |
-| `src/projeto.js` | a página do projeto: carrega o arquivo do projeto, as texturas, a maquete, a galeria e o botão de tema |
+| `src/projeto.js` | a página do projeto: começa a abertura, carrega a maquete por trás, a galeria e o botão de tema |
+| `src/abertura.js` | o vídeo da abertura e a passagem para a maquete 3D |
+| `src/roteiro.js` | os tempos da montagem automática (vídeo, fases e maquete usam os mesmos) |
+| `src/fases.js` | os botões das fases, a contagem e a legenda do celular |
+| `src/maquete.js` | carrega o three.js, o arquivo do projeto e as texturas |
+| `src/grava.js`, `ferramentas/grava-abertura.cjs`, `codifica-abertura.sh` | gravação do vídeo da abertura |
 | `src/galeria.js` | galeria de renders e visor |
 | `src/experiencia.js` | o que é comum a todos: cena, materiais e shader, animações, fases, luz, câmera, navegação |
 | `src/projetos/solar.js`, `apto505.js`, `dormitorio.js` | os dados de cada projeto: paleta, acabamentos, texturas, luz (`NOITE`, `DIA`, `SOL`), poses, paredes, ordem da montagem e ganchos próprios |
@@ -105,7 +138,8 @@ A roda do mouse só aproxima com o cursor sobre a maquete; fora dela, rola a pá
 
 Para um projeto novo: um `src/projetos/<id>.js`, um `ferramentas/projetos/<id>.py`, uma
 página (copie `505.html`, com `data-projeto="<id>"` e os renders), a entrada em
-`vite.config.js`, em `PROJETOS` no `src/projeto.js` e na `ferramentas/previa.mjs`, o link
+`vite.config.js`, em `PROJETOS` no `src/maquete.js`, em `DURACAO` no `src/roteiro.js` e na
+`ferramentas/previa.mjs`, os vídeos da abertura, o link
 no `index.html` e na barra do alto das outras páginas, e o comando `modelo:<id>` no
 `package.json`. O processo completo, etapa por etapa, está
 na skill `.claude/skills/projeto-3d-por-fases/`.
@@ -123,7 +157,8 @@ npm run build     # gera a pasta dist/ (estática, pode ir para o Netlify)
 O `netlify.toml` na raiz do repositório já diz tudo ao Netlify: pasta base `experiencia-3d`,
 comando `npm run build`, pasta publicada `dist`, Node 22 e cache dos arquivos. No Netlify:
 "Add new site" → "Import an existing project" → GitHub → este repositório, e escolher o
-ramo que vai ao ar. Cada push nesse ramo publica de novo sozinho. Sem ligar ao GitHub, dá
+ramo que vai ao ar. O site do escritório (`portfolio-fernando-siqueira`) usa o `main`, mas o push
+não disparou a publicação: foi publicado pelo conector do Netlify, com uma cópia limpa do ramo. Sem ligar ao GitHub, dá
 para arrastar a pasta `dist/` (ou um zip dela) em app.netlify.com/drop.
 
 ## Atualizar os modelos
@@ -396,7 +431,7 @@ Em `src/projetos/<projeto>.js`:
 - Cômodos (luz rebatida e reflexo): `ambientes`; peças cortadas por cômodo: `divididas`.
 - Atalhos de vista: `comodos` (nome e pose).
 - Corte de casa de bonecas: `corte` (opcional; padrão em `CORTE` no `src/experiencia.js`).
-- Ordem e ritmo das animações: `organiza()` / `ORDEM` e `duracao`.
+- Ordem das animações: `organiza()` / `ORDEM`; tempo de cada fase: `src/roteiro.js` (grave o vídeo da abertura de novo).
 
 Em `src/experiencia.js`: volta da capa (`VOLTA`) e fundo dos temas (`FUNDOS`). Em
 `src/lampada.js`: tamanho, balanço e tempo para acender da lâmpada da abertura

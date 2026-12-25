@@ -122,6 +122,9 @@ e no Dormitório (marcadas com Dorm.).
 | metade da tela do celular coberta pelas fases | lista de fases abaixo da maquete | barra de 93 px por cima da maquete, com os números das fases |
 | botões de cômodo por baixo do "Fechar" no celular | o "Fechar" com texto ocupa quase 6rem | no celular, só o × (o nome continua para leitores de tela) |
 | a câmera "fugia" enquanto o visitante passeava | cada fase do "Montar tudo" voava para a sua pose | `cameraDoVisitante`: depois de mexer na câmera, as fases não movem mais a câmera |
+| a montagem automática trava e leva 1 min 30 em vez de 25 s | aparelho a 5 quadros por segundo; o passo é limitado a 50 ms, então a animação estica | abertura em vídeo, com o 3D se preparando atrás |
+| vídeo da abertura não toca no iPad | modo de pouca energia recusa o autoplay | `play()` rejeitado abre no render, com "Ver a montagem" |
+| pontilhado do dissolver vira sujeira no vídeo | dither de Bayer não sobrevive à compressão | na gravação, transparência de verdade (`GRAVA` no shader) |
 | celular pesado | quadro desenhado o tempo todo com o card aberto, 17 luzes no shader, dois cards carregados de início | desenho só quando algo muda; luzes da noite fora do shader de dia; qualidade adaptável; card carrega perto da tela |
 
 ## Ferramentas
