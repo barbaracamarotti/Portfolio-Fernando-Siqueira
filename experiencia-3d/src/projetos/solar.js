@@ -215,6 +215,13 @@ function criaMostrador({ centro, normal, raio }, { material }) {
   return disco;
 }
 
+// atrás das frentes do gaveteiro e da porta da bancada (x0, x1, y0, y1, z0, z1), um pouco maior
+// que elas e a 1,5 mm da face: mais fundo, a borda de cima de cada gaveta pegava luz e riscava de
+// claro. Ver fechaFresta() na experiência
+const FRESTAS = {
+  gaveteiro: [0.228, 0.603, 0.021, 0.684, 0.9378, 0.939],
+  bancada_group_40: [0.6013, 0.6025, 0.022, 0.684, 0.5255, 0.9378],
+};
 // puxadores redondos de madeira (estão no render, não no SketchUp): na quina de baixo
 // de cada porta, nas posições medidas no render solar-24. p: centro na face da porta
 const PUXADORES = {
@@ -302,6 +309,12 @@ export default {
   },
 
   preparaPeca(obj, ex, ctx) {
+    // o topo da laje e o fundo das paredes ficam no mesmo plano: com a parede cortada, o miolo
+    // escuro e a laje brigavam em riscos. A laje recua, como a camada "base" dos outros projetos
+    // (aqui ela usa o mesmo material "branco" da janela, que não pode recuar)
+    if (obj.name === 'laje') {
+      obj.traverse((o) => { if (o.isMesh) Object.assign(o.material, { polygonOffset: true, polygonOffsetFactor: 6, polygonOffsetUnits: 12 }); });
+    }
     // as dobras do fundo da cortina encostavam no caixilho da janela e o atravessavam
     if (obj.name === 'cortina') {
       // voil: dobras rasas (metade da profundidade do modelo) e afastadas do caixilho
@@ -311,6 +324,7 @@ export default {
     }
     if (ex.mostrador) obj.add(criaMostrador(ex.mostrador, ctx));
     if (PUXADORES[obj.name]) obj.add(criaPuxador(PUXADORES[obj.name], ctx));
+    if (FRESTAS[obj.name]) ctx.fechaFresta(obj, FRESTAS[obj.name]);
   },
 
   extras(ctx) {

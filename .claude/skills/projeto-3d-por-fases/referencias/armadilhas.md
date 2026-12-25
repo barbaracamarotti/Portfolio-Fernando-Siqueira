@@ -106,6 +106,9 @@ e no Dormitório (marcadas com Dorm.).
 | grafite, ripado e colcha marrons, o render é cinza-quente (Dorm.) | luz alaranjada com o mapeamento Neutral: o "pé" da curva desconta o menor canal, e nos tons escuros o azul vai a zero | luzes quase brancas (`#ffe8d0`, `#fff0e4`); o calor do render fica no piso e no teto (`corChao` da luz de céu). Conferir a saturação das regiões escuras, não só do geral |
 | colcha escura clara demais vista de lado (Dorm.) | o brilho de veludo (`sheen`) dos tecidos clareia a borda | `sheen` menor no `ACABAMENTO` do papel |
 | poça rosada sob a luminária (Dorm.) | luz quente estourada perto da lâmpada: o vermelho satura, o mapeamento puxa para o branco e o azul do LED sobra | intensidade menor (0,6) e cor mais amarela |
+| topo da parede cortada riscado de claro e escuro enquanto a câmera gira | o fundo da parede e o topo da laje no mesmo plano (z-fighting) | a laje recua: `camadas: { base: 3 }`, ou `polygonOffset` só nela quando divide o material com outra peça (Solar) |
+| riscos claros entre portas e gavetas | vão aberto de 2 a 5 mm deixa ver a parede de trás ou a borda de cima da gaveta | `fechaFresta(obj, caixa)`: chapa escura a 1,5 mm da face |
+| manchas rosadas onde o sol bate no lençol | o "screen" do bloom corta cada canal num ponto diferente acima do branco | mistura própria em `bloom.blendMode.getShaderCode`: acima do branco, o brilho não soma |
 
 ## Página e card
 

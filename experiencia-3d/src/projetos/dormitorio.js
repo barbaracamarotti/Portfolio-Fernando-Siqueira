@@ -11,6 +11,13 @@ const SALA = { xMin: -1.275, xMax: 1.275, zMin: -1.0, zMax: 1.0, alt: 2.51 };
 const RENDER = { pos: [-0.023, 1.35, -1.592] };
 const _cam = new THREE.Vector3();
 
+// vãos entre as portas do guarda-roupa (x0, x1, y0, y1, z0, z1): ver fechaFresta() na experiência
+const FRESTAS = [
+  [-0.18, -0.17, 1.694, 2.49, 0.57, 0.576],
+  [0.27, 0.279, 1.694, 2.49, 0.57, 0.576],
+  [0.77, 0.78, 0.042, 2.49, 0.57, 0.576],
+];
+
 // Antes da etapa 03 tudo é maquete branca; a etapa 03 leva cada material à cor do projeto.
 // Cores tiradas dos renders (grafite, ripado, pintura cinza quente, réguas claras de teca).
 const PALETA = {
@@ -279,7 +286,8 @@ export default {
       || _cam.set(...RENDER.pos).distanceTo(cp) < 0.35,
   },
 
-  preparaPeca(obj, ex, { material }) {
+  preparaPeca(obj, ex, { material, fechaFresta }) {
+    if (obj.name === 'armario_portas') FRESTAS.forEach((f) => fechaFresta(obj, f));
     if (obj.name === 'tapete') poeTapete(obj);
     // globo com a África e a Europa de frente para o render 16, eixo inclinado; bola de faixas
     if (obj.name === 'globo') trocaPorEsfera(obj, 'globo', desenhaMapaMundi(), { giro: Math.PI / 2 - 0.31, inclina: -0.35 });

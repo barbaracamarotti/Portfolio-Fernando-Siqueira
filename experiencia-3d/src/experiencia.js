@@ -513,6 +513,11 @@ ${GRAVA ? '' : '  if (uFade < 0.999 && bayer4(gl_FragCoord.xy) > uFade) discard;
   if (celular) sol.shadow.mapSize.set(1024, 1024);
   composer.addPass(ao);
   const bloom = new BloomEffect({ luminanceThreshold: 1.5, luminanceSmoothing: 0.25, intensity: 0.9, mipmapBlur: true, radius: 0.75 });
+  // o "screen" da biblioteca (x + y - min(x * y, 1)) corta cada canal num ponto diferente quando a
+  // luz passa do branco: o sol no lençol saía com manchas rosadas. Acima do branco, o brilho não soma
+  bloom.blendMode.getShaderCode = () => `vec4 blend(const in vec4 x, const in vec4 y, const in float opacity) {
+    return mix(x, vec4(x.rgb + y.rgb * (1.0 - min(x.rgb, 1.0)), max(x.a, y.a)), opacity);
+  }`;
   const tons = new ToneMappingEffect({ mode: ToneMappingMode.NEUTRAL });
   composer.addPass(new EffectPass(camera, bloom, tons, new SMAAEffect()));
 
@@ -664,6 +669,16 @@ ${GRAVA ? '' : '  if (uFade < 0.999 && bayer4(gl_FragCoord.xy) > uFade) discard;
     const g = new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0);
     g.translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
     return new THREE.Mesh(g, material(papel));
+  }
+
+  // fresta entre portas e gavetas: no modelo o vão de 2 a 5 mm é aberto, e por ele aparecia a
+  // parede clara de trás, em risquinhos brancos. Uma chapa escura no meio da espessura das folhas
+  // fecha o fundo; ela anda junto com a peça
+  function fechaFresta(obj, caixa) {
+    const m = caixaMesh(...caixa, 'preto');
+    obj.updateWorldMatrix(true, false);
+    m.applyMatrix4(obj.matrixWorld.clone().invert());
+    obj.add(m);
   }
 
   // fitas de LED: a fita (que acende) e uma luz de área rente a ela
@@ -1186,7 +1201,7 @@ ${GRAVA ? '' : '  if (uFade < 0.999 && bayer4(gl_FragCoord.xy) > uFade) discard;
   // namespace num objeto impede o build de descartar as partes do three que ninguém usa;
   // cada projeto importa do 'three' o que precisa
   const ctx = {
-    scene, camera, renderer, material, registra, criaSombra, caixaMesh, criaFita, profCortina,
+    scene, camera, renderer, material, registra, criaSombra, caixaMesh, fechaFresta, criaFita, profCortina,
     pecas, fitas, estado, ease, cl, get noite() { return estado.noite; },
     // pede novos quadros (uma textura que terminou de carregar, por exemplo)
     redesenha() { sujo = Math.max(sujo, 3); },
