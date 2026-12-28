@@ -11,6 +11,7 @@
 // a montagem.
 import { roteiro, noInstante } from './roteiro.js';
 import { fasesDoCartao } from './fases.js';
+import { criaTrilha } from './trilha.js';
 
 // [mais larga que alta, mais alta que larga]: proporção de cada vídeo (largura / altura)
 const FORMATO = { deitado: 1440 / 1080, empe: 768 / 1280 };
@@ -23,7 +24,8 @@ export function iniciaAbertura(cartao, { reduzido = false } = {}) {
   const canvas = palco.querySelector('.cena');
   const render = palco.querySelector('.render-final');
   const fases = fasesDoCartao(cartao);
-  const { inicio, fim } = roteiro(id);
+  const { fim } = roteiro(id);
+  const trilha = criaTrilha(id, fases);   // o que se vê das fases durante o vídeo
   const tema = () => (document.documentElement.dataset.tema === 'escuro' ? 'escuro' : 'claro');
   const formato = palco.clientWidth >= palco.clientHeight ? 'deitado' : 'empe';
 
@@ -71,9 +73,12 @@ export function iniciaAbertura(cartao, { reduzido = false } = {}) {
   }
 
   // ---------------------------------------------------------------- as fases acompanham o vídeo
+  // o que se vê é a trilha, que não para quando o 3D prende a página; por baixo, os botões são
+  // marcados aqui, para o leitor de tela e para quem assumir depois
   function acompanha() {
     if (estado !== 'video') return;
     const t = video.currentTime;
+    trilha.acompanha(t, !video.paused && video.readyState > 2);
     pinta(t);
     if (t >= fim) resultado(); else requestAnimationFrame(acompanha);
   }
@@ -147,6 +152,7 @@ export function iniciaAbertura(cartao, { reduzido = false } = {}) {
     if (video && video.currentTime >= fim - 0.5) viu = true;
     if (!video) mostraAssistir();
     pinta(fim);
+    trilha.para();
     entregaNoFim();
   }
 
@@ -179,6 +185,7 @@ export function iniciaAbertura(cartao, { reduzido = false } = {}) {
     cartao.classList.remove('em-video');
     pular.hidden = true;
     const desenhada = maquete.assume({ t, livre });
+    trilha.para();
     v.style.pointerEvents = 'none';
     await desenhada;
     v.addEventListener('transitionend', () => v.remove());

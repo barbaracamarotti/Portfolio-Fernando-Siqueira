@@ -110,6 +110,14 @@ quadro) → `entregue` (a maquete no comando). O que faz a troca não aparecer:
   o `object-fit: cover` deu ao vídeo e volta ao tamanho dele devagar;
 - `aquece()` faz atrás do vídeo o que travaria no primeiro uso, uma coisa por vez, com folga.
 
+**As fases ao lado do vídeo não dependem do JavaScript** (`src/trilha.js`). Preparar o 3D prende a
+página por instantes; o vídeo seguia e a lista parava. Agora a montagem inteira vira animações só de
+opacidade e `transform`, entregues de uma vez ao compositor, o mesmo que mostra o vídeo: uma cópia
+do botão já marcado aparece por cima, a linha enche com `scaleX`, e a contagem e a legenda são rolos
+de texto. Cada animação dura o vídeo inteiro, **sem `delay`** (o Safari só acelera a que já começou).
+O JavaScript marca os botões de verdade por baixo e acerta o passo quando está livre. Nada de
+animar largura, cor ou texto durante o vídeo: isso volta a depender da página.
+
 O modo de pouca energia do iPhone e do iPad **recusa o autoplay**, mesmo sem som: `play()` rejeita,
 e a página abre no render com "Ver a montagem". O 3D só baixa depois que o vídeo começa.
 

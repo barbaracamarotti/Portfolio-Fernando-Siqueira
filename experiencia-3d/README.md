@@ -64,7 +64,8 @@ carregava. Agora ela é um vídeo de 25 s, gravado quadro a quadro em alta quali
 está tocando. O que travaria no primeiro uso (enviar a geometria à placa de vídeo, compilar os
 shaders, fotografar os cômodos) acontece atrás do vídeo (`aquece()` em `src/experiencia.js`).
 
-- As fases acompanham o vídeo. No fim, o render aparece por cima e a maquete 3D assume por baixo.
+- As fases acompanham o vídeo mesmo enquanto o 3D ocupa a página: são animações do próprio navegador
+  (`src/trilha.js`), não um desenho quadro a quadro. No fim, o render aparece por cima e a maquete 3D assume por baixo.
 - Com o 3D pronto, clicar numa fase ou num cômodo, ou tocar na maquete, passa para o 3D **no
   mesmo ponto** da montagem. Se ele ainda não está pronto, o clique espera.
 - "Pular animação" vai direto ao resultado. "Montar tudo" depois de "Recomeçar" toca o vídeo.
@@ -124,6 +125,7 @@ A roda do mouse só aproxima com o cursor sobre a maquete; fora dela, rola a pá
 | `src/abertura.js` | o vídeo da abertura e a passagem para a maquete 3D |
 | `src/roteiro.js` | os tempos da montagem automática (vídeo, fases e maquete usam os mesmos) |
 | `src/fases.js` | os botões das fases, a contagem e a legenda do celular |
+| `src/trilha.js` | as fases no ritmo do vídeo, mesmo com a página ocupada carregando o 3D |
 | `src/maquete.js` | carrega o three.js, o arquivo do projeto e as texturas |
 | `src/grava.js`, `ferramentas/grava-abertura.cjs`, `codifica-abertura.sh` | gravação do vídeo da abertura |
 | `src/galeria.js` | galeria de renders e visor |

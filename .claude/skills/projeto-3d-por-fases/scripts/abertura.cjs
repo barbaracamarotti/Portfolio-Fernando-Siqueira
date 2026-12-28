@@ -12,6 +12,8 @@
 //   semvideo   o arquivo do vídeo não existe: abre no render e o 3D funciona
 //   reduzido   a pessoa pediu menos movimento: abre no render
 //   tema       troca de tema no meio do vídeo
+//   trava      prende a página por 8 s no meio do vídeo (como faz o 3D carregando num aparelho lento)
+//              e filma a tela: as fases têm de se marcar na hora certa mesmo assim
 // O build tem de estar servido (npx vite preview): no servidor de desenvolvimento também funciona.
 const { chromium, devices } = require('playwright');
 const path = require('path');
@@ -31,6 +33,8 @@ const NOME = `${path.basename(new URL(URL0).pathname, '.html')}-${CENARIO}${CEL 
   const diz = (...a) => console.log(NOME, `${((Date.now() - t0) / 1000).toFixed(1)}s`, ...a);
   p.on('pageerror', (e) => { erros++; diz('ERRO', e.message); });
   p.on('console', (m) => { if (m.type() === 'error' && CENARIO !== 'semvideo') { erros++; diz('console', m.text().slice(0, 300)); } });
+  // aqui só interessa a trava de propósito: a maquete não carrega
+  if (CENARIO === 'trava') await p.route('**/maquete-*.js', () => { /* sem resposta */ });
   if (CENARIO === 'semvideo') await p.route('**/abertura/**', (r) => r.fulfill({ status: 404, body: '' }));
   if (CENARIO === 'recusa') {
     await p.addInitScript(() => {
@@ -127,6 +131,46 @@ const NOME = `${path.basename(new URL(URL0).pathname, '.html')}-${CENARIO}${CEL 
     await p.click('[data-cat="6"]');
     await p.waitForTimeout(2500);
     diz('sem a 06 (esperado 5 de 7):', await estado()); await foto('2-3d');
+  } else if (CENARIO === 'trava') {
+    // filma pelo compositor, que não depende da página estar livre
+    await p.waitForFunction(() => document.querySelector('.video-abertura')?.currentTime > 0.05, null, { polling: 30 });
+    const pontos = await p.$$eval('.fase', (bs) => bs.map((e) => {
+      const m = e.querySelector('.marca').getBoundingClientRect();
+      const r = m.width ? m : e.getBoundingClientRect();
+      return [r.x + 3, r.y + 3];
+    }));
+    const cdp = await ctx.newCDPSession(p);
+    const quadros = [];
+    cdp.on('Page.screencastFrame', (f) => {
+      quadros.push({ t: f.metadata.timestamp, d: f.data });
+      cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => {});
+    });
+    await cdp.send('Page.startScreencast', { format: 'png', everyNthFrame: 2 });
+    const zero = await p.evaluate(() => {
+      const v = document.querySelector('.video-abertura');
+      setTimeout(() => { const f = performance.now() + 8000; while (performance.now() < f); }, (3 - v.currentTime) * 1000);
+      return Date.now() / 1000 - v.currentTime;
+    });
+    await p.waitForTimeout(13500);
+    await cdp.send('Page.stopScreencast');
+    const mesa = await ctx.newPage();
+    const marcou = {};
+    for (const f of quadros) {
+      const tons = await mesa.evaluate(async ([d, pts]) => {
+        const i = new Image(); i.src = `data:image/png;base64,${d}`; await i.decode();
+        const g = Object.assign(document.createElement('canvas'), { width: i.width, height: i.height }).getContext('2d');
+        g.drawImage(i, 0, 0);
+        return pts.map(([x, y]) => g.getImageData(x, y, 1, 1).data[0]);
+      }, [f.d, pontos]);
+      tons.forEach((v, k) => { if (v < 120 && !marcou[k + 1]) marcou[k + 1] = f.t - zero; });
+    }
+    const { roteiro } = await import(path.resolve(__dirname, '../../../../experiencia-3d/src/roteiro.js'));
+    const { inicio } = roteiro(await p.getAttribute('.cartao', 'data-projeto'));
+    for (const c of [2, 3]) {   // as que começam com a página presa
+      const atraso = (marcou[c] ?? Infinity) - inicio[c];
+      diz(`fase 0${c}: marcou em ${marcou[c]?.toFixed(2)} s (roteiro ${inicio[c].toFixed(1)} s)`, atraso < 0.8 ? 'no ritmo' : 'ATRASADA');
+      if (!(atraso < 0.8)) erros++;
+    }
   } else if (CENARIO === 'tema') {
     await seguraVideo();
     await p.waitForTimeout(3000);

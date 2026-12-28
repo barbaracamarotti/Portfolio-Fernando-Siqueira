@@ -1589,16 +1589,15 @@ ${GRAVA ? '' : '  if (uFade < 0.999 && bayer4(gl_FragCoord.xy) > uFade) discard;
     marca();
     redimensiona();
     vaiPara(POSES[0], 0);
-    // compila os shaders antes do primeiro quadro (sem travar a lâmpada da abertura), nas duas
-    // versões: com as luzes da noite e sem elas
+    // compila os shaders antes do primeiro quadro, nas duas versões: com as luzes da noite e sem elas
     const doDia = new Set([ceu, sol, rebate, ...luzesJanela]);
     scene.traverse((o) => { if (o.isLight && !doDia.has(o)) noturnas.push(o); });
     try {
-      await renderer.compileAsync(scene, camera);
+      await compila();
       for (const l of noturnas) l.visible = false;
-      await renderer.compileAsync(scene, camera);
-      for (const l of noturnas) l.visible = true;
+      await compila();
     } catch (e) { /* segue: compila no primeiro quadro */ }
+    for (const l of noturnas) l.visible = true;
     if (!emEspera) barra.classList.add('pronto');
     if (GRAVA) {
       const { preparaGravacao } = await import('./grava.js');
@@ -1612,11 +1611,44 @@ ${GRAVA ? '' : '  if (uFade < 0.999 && bayer4(gl_FragCoord.xy) > uFade) discard;
     inicia({ demonstracao: !DEBUG });
   }
 
+  // Compila os programas da cena aos poucos, para a página continuar respondendo. O compileAsync do
+  // three prende tudo de uma vez quando o navegador não compila em paralelo, e compila para a tela:
+  // aqui a cena só é desenhada em buffers (composer e fotos dos cômodos), que pedem outro programa.
+  async function compila() {
+    const paralelo = renderer.extensions.has('KHR_parallel_shader_compile');
+    const prontos = new Set(renderer.info.programs);
+    const termina = async () => {
+      for (const prog of renderer.info.programs.filter((x) => !prontos.has(x))) {
+        prontos.add(prog);
+        while (!prog.isReady()) await espera(16);
+        prog.getUniforms();   // a primeira consulta espera a compilação acabar: uma por vez
+        await espera(0);
+      }
+    };
+    const vistos = new Set();
+    const malhas = [];
+    scene.traverse((o) => {
+      if (!o.material) return;
+      const chave = [o.type, ...[o.material].flat().map((m) => m.uuid), ...Object.keys(o.geometry.attributes)].join();
+      if (!vistos.has(chave)) { vistos.add(chave); malhas.push(o); }
+    });
+    let desde = performance.now();
+    for (const o of malhas) {
+      renderer.setRenderTarget(composer.inputBuffer);
+      renderer.compile(o, camera, scene);
+      renderer.setRenderTarget(null);
+      if (!paralelo) await termina();
+      else if (performance.now() - desde > 12) { await espera(0); desde = performance.now(); }
+    }
+    await termina();
+  }
+
   // Atrás do vídeo: tudo o que travaria no primeiro uso já acontece aqui (enviar a geometria e as
   // texturas à placa de vídeo, fotografar os cômodos, o primeiro desenho de dia e de noite). Uma
   // coisa por vez, com uma folga entre elas, para o vídeo não engasgar.
   async function aquece() {
     const folga = () => espera(60);
+    for (const { d, n } of Object.values(mapas)) for (const t of [d, n]) { renderer.initTexture(t); await espera(0); }
     vaiPara(POSES[7], 0);
     for (let i = 0; i < 4; i++) avanca(0.05, false);
     for (const f of fotos) { await folga(); fotografa(f); }

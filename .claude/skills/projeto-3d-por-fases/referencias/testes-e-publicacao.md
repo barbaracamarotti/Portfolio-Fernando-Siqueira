@@ -35,7 +35,7 @@ O servidor cai de vez em quando (`ERR_CONNECTION_REFUSED` no Playwright). É só
 |---|---|
 | `foto.cjs <url> <saida> [js] [espera] [w] [h]` | foto de qualquer estado (`__solar.*`, `__apto505.*`; `CARTAO=<id>` espera o card certo), da página inteira ou de um elemento |
 | `luz.sh <nome> "<js>"` | foto na pose do render, tabela por região e lado a lado (ver `calibracao.md`) |
-| `abertura.cjs <url> <cenário> [pasta] [cel]` | a abertura em vídeo: `inteiro`, `meio` (toque no meio do vídeo), `cedo` (clique antes de o 3D estar pronto), `recusa` (autoplay recusado), `semvideo`, `reduzido` e `tema`; rode os cenários em paralelo, dois a dois |
+| `abertura.cjs <url> <cenário> [pasta] [cel]` | a abertura em vídeo: `inteiro`, `meio` (toque no meio do vídeo), `cedo` (clique antes de o 3D estar pronto), `recusa` (autoplay recusado), `semvideo`, `reduzido`, `tema` e `trava` (prende a página por 8 s e filma a tela: as fases têm de seguir o vídeo); rode os cenários em paralelo, dois a dois |
 | `fluxo_pagina.cjs [url] [pasta]` | página do projeto: o vídeo chega ao render e a maquete assume, tirar a 05 esconde o render, botão de cômodo, galeria, visor (seta, Esc, foco), "Ver na maquete" (rode uma vez por projeto) |
 | `celular_tema.cjs [url] [pasta] [página]` | iPhone 13 (maquete e barra das fases cabendo, galeria), tema escuro pela lâmpada da página inicial, mantido depois de recarregar e na página do projeto, e o globo (`.luz`) voltando ao claro |
 

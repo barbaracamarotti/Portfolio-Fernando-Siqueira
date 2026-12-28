@@ -217,9 +217,9 @@ button { font: inherit; }
   margin: 0; display: flex; justify-content: space-between; align-items: baseline;
   font-size: .72rem; font-weight: 600; letter-spacing: .16em; text-transform: uppercase;
 }
-.contagem { font: italic 400 .95rem var(--serifa); letter-spacing: 0; text-transform: none; color: var(--apagado); }
+.contagem, .rolo-contagem { font: italic 400 .95rem/1.2 var(--serifa); letter-spacing: 0; text-transform: none; color: var(--apagado); }
 .dica { margin: 0; font-size: .72rem; line-height: 1.5; color: var(--apagado); max-width: 17rem; }
-.fase-atual { display: none; }
+.fase-atual, .rolo { display: none; }
 
 .etapas ol { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--linha); }
 .fase {
@@ -244,20 +244,35 @@ button { font: inherit; }
 .fase .num { font: .8rem var(--serifa); letter-spacing: .04em; }
 .fase .acao { font-size: .64rem; letter-spacing: .12em; text-transform: uppercase; color: var(--apagado); opacity: 0; transition: opacity .2s ease; }
 .fase .acao::before { content: '+ incluir'; }
-.fase[aria-pressed="true"] .acao::before { content: '− retirar'; }
+:is(.fase[aria-pressed="true"], .fase-acesa) .acao::before { content: '− retirar'; }
 /* linha de progresso: enche enquanto a fase se monta */
-.fase::after {
-  content: ''; position: absolute; left: 0; bottom: -1px; height: 1px;
-  width: calc(var(--p, 0) * 100%); background: var(--destaque);
+.fase-linha {
+  position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; background: var(--destaque);
+  transform: scaleX(var(--p, 0)); transform-origin: left;
 }
-.fase[data-cat="7"]::after { transition: width 1.4s ease; }
+.fase[data-cat="7"] .fase-linha { transition: transform 1.4s ease; }
+/* durante o vídeo da abertura (src/trilha.js): o botão já marcado aparece por cima do vazio, e a
+   contagem e a legenda são rolos de texto. Só opacidade e transform, que não dependem do JavaScript */
+.fase-acesa {
+  position: absolute; inset: 0; box-sizing: border-box; pointer-events: none;
+  display: none; grid-template-columns: inherit; align-items: inherit; justify-items: inherit; gap: inherit;
+  padding: inherit; background: var(--papel); color: var(--tinta); opacity: 0;
+}
+.em-video .fase-acesa { display: grid; will-change: opacity; }
+.em-video .fase-linha { will-change: transform; }
+.rolo { overflow: hidden; }
+.rolo, .rolo-tira > span { height: 1.2em; white-space: nowrap; }   /* a altura do texto original */
+.rolo-tira, .rolo-tira > span { display: block; }
+.em-video .rolo-tira { will-change: transform; }
+.em-video .contagem { display: none; }
+.em-video .rolo-contagem { display: block; text-align: right; }
 .fase:hover, .fase:focus-visible { color: var(--tinta); }
 .fase:hover .acao, .fase:focus-visible .acao { opacity: 1; }
 .fase:focus-visible { outline: 2px solid var(--destaque); outline-offset: -2px; }
 .fase[aria-pressed="true"] { color: var(--tinta); }
-.fase[aria-pressed="true"] .marca { background: var(--tinta); border-color: var(--tinta); }
-.fase[aria-pressed="true"] .marca::after { transform: rotate(45deg) scale(1); }
-.fase[aria-pressed="true"] .num { color: var(--destaque); }
+:is(.fase[aria-pressed="true"], .fase-acesa) .marca { background: var(--tinta); border-color: var(--tinta); }
+:is(.fase[aria-pressed="true"], .fase-acesa) .marca::after { transform: rotate(45deg) scale(1); }
+:is(.fase[aria-pressed="true"], .fase-acesa) .num { color: var(--destaque); }
 @media (hover: none) { .fase .acao { opacity: .8; } }
 
 .acoes { display: flex; gap: .5rem; margin-top: auto; flex-wrap: wrap; }
@@ -522,11 +537,12 @@ a.abrir { color: inherit; text-decoration: none; }
   }
   .etapas-cabeca { grid-column: 1; grid-row: 1; gap: 0; min-width: 0; }
   .etapas-titulo, .dica { display: none; }
-  .fase-atual {
-    display: block; margin: 0; min-width: 0;
+  .fase-atual { display: block; }
+  .fase-atual, .rolo-legenda {
+    margin: 0; min-width: 0;
     font: italic 1.02rem/1.2 var(--serifa); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
-  .fase-atual .num { margin-right: .35rem; font: .72rem var(--serifa); font-style: normal; color: var(--destaque); }
+  :is(.fase-atual, .rolo-legenda) .num { margin-right: .35rem; font: .72rem var(--serifa); font-style: normal; color: var(--destaque); }
   .etapas ol { grid-column: 1 / -1; grid-row: 2; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .3rem; border-top: 0; }
   .fase {
     grid-template-columns: 1fr; justify-items: center; gap: 0;
@@ -535,9 +551,12 @@ a.abrir { color: inherit; text-decoration: none; }
   }
   .fase .marca, .fase .rotulo, .fase .acao { display: none; }
   .fase .num { font-size: .8rem; }
-  .fase::after { bottom: 0; height: 2px; }
+  .fase-linha { bottom: 0; height: 2px; }
   .fase[aria-pressed="true"] { background: var(--tinta); border-color: var(--tinta); }
-  .fase[aria-pressed="true"] .num { color: var(--papel); }
+  .fase-acesa { inset: -1px; background: var(--tinta); border-radius: 2px; }
+  :is(.fase[aria-pressed="true"], .fase-acesa) .num { color: var(--papel); }
+  .em-video .fase-atual { display: none; }
+  .em-video .rolo-legenda { display: block; }
   .acoes { grid-column: 2; grid-row: 1; margin: 0; flex-wrap: nowrap; gap: .3rem; }
   .acoes button { min-height: 30px; padding: 0 .65rem; font-size: .72rem; letter-spacing: .02em; }
   .comodos {
@@ -579,5 +598,5 @@ a.abrir { color: inherit; text-decoration: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .render-final, .video-abertura, .fase, .fase::after, .capa img, .foto img, .abrir-seta, .proximo-seta, .visor[open] { transition: none !important; animation: none !important; }
+  .render-final, .video-abertura, .fase, .fase-linha, .capa img, .foto img, .abrir-seta, .proximo-seta, .visor[open] { transition: none !important; animation: none !important; }
 }
